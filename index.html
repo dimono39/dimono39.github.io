@@ -1,651 +1,335 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Мои проекты — PRO каталог</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            background: #0d1117;
-            color: #c9d1d9;
-            padding: 40px 20px;
-        }
-        .container { max-width: 1200px; margin: 0 auto; }
-        .header {
-            border-bottom: 1px solid #30363d;
-            padding-bottom: 20px;
-            margin-bottom: 30px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 16px;
-        }
-        .header h1 {
-            font-size: 32px;
-            font-weight: 600;
-            background: linear-gradient(135deg, #58a6ff, #3fb950);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .header .badge {
-            background: #21262d;
-            padding: 6px 14px;
-            border-radius: 20px;
-            font-size: 14px;
-            color: #8b949e;
-        }
-        .header .badge i { margin-right: 6px; }
-        
-        .controls {
-            display: flex;
-            gap: 12px;
-            margin-bottom: 30px;
-            flex-wrap: wrap;
-        }
-        .search-input {
-            flex: 1;
-            padding: 12px 20px;
-            border: 1px solid #30363d;
-            border-radius: 8px;
-            background: #161b22;
-            color: #c9d1d9;
-            font-size: 16px;
-            min-width: 200px;
-        }
-        .search-input:focus {
-            outline: none;
-            border-color: #58a6ff;
-        }
-        .filter-btn {
-            padding: 12px 20px;
-            border: 1px solid #30363d;
-            border-radius: 8px;
-            background: #161b22;
-            color: #c9d1d9;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .filter-btn:hover {
-            background: #1c2333;
-            border-color: #58a6ff;
-        }
-        .filter-btn.active {
-            background: #238636;
-            border-color: #238636;
-        }
-        
-        .category-section {
-            margin-bottom: 40px;
-        }
-        .category-title {
-            font-size: 24px;
-            font-weight: 600;
-            color: #f0f6fc;
-            margin-bottom: 16px;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            cursor: pointer;
-        }
-        .category-title .count {
-            font-size: 14px;
-            color: #8b949e;
-            font-weight: 400;
-        }
-        
-        .project-card {
-            background: #161b22;
-            border: 1px solid #30363d;
-            border-radius: 12px;
-            padding: 16px 20px;
-            margin-bottom: 12px;
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            transition: all 0.2s ease;
-        }
-        .project-card:hover {
-            background: #1c2333;
-            border-color: #58a6ff;
-            transform: translateX(4px);
-        }
-        .project-icon { font-size: 28px; min-width: 40px; text-align: center; }
-        .project-info { flex: 1; }
-        .project-name {
-            font-size: 18px;
-            font-weight: 500;
-            color: #f0f6fc;
-        }
-        .project-name a {
-            color: #f0f6fc;
-            text-decoration: none;
-        }
-        .project-name a:hover { color: #58a6ff; }
-        .project-tech {
-            font-size: 13px;
-            color: #8b949e;
-            background: #21262d;
-            padding: 2px 10px;
-            border-radius: 12px;
-            display: inline-block;
-            margin-left: 10px;
-        }
-        .project-desc {
-            font-size: 14px;
-            color: #8b949e;
-            margin-top: 4px;
-            line-height: 1.4;
-        }
-        .project-desc .feature-tag {
-            display: inline-block;
-            background: #1f2937;
-            padding: 2px 8px;
-            border-radius: 12px;
-            font-size: 11px;
-            margin-right: 4px;
-            color: #58a6ff;
-        }
-        .project-meta {
-            font-size: 12px;
-            color: #484f58;
-            display: flex;
-            gap: 16px;
-            margin-top: 4px;
-            flex-wrap: wrap;
-        }
-        .new-badge {
-            background: #238636;
-            color: white;
-            font-size: 10px;
-            padding: 2px 10px;
-            border-radius: 20px;
-            text-transform: uppercase;
-            font-weight: 700;
-            margin-left: 10px;
-        }
-        .no-link { opacity: 0.6; cursor: default; }
-        .no-link .project-name { color: #8b949e; }
-        
-        .edit-hint {
-            background: #1f2937;
-            border-left: 3px solid #58a6ff;
-            padding: 12px 16px;
-            border-radius: 6px;
-            margin-bottom: 30px;
-            font-size: 14px;
-            color: #8b949e;
-        }
-        .edit-hint code {
-            background: #0d1117;
-            padding: 2px 8px;
-            border-radius: 4px;
-            color: #f0f6fc;
-        }
-        
-        .footer {
-            margin-top: 40px;
-            padding-top: 20px;
-            border-top: 1px solid #21262d;
-            font-size: 13px;
-            color: #484f58;
-            text-align: center;
-        }
-        
-        .empty-state {
-            text-align: center;
-            padding: 60px;
-            color: #484f58;
-        }
-        .empty-state i { font-size: 48px; margin-bottom: 16px; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Каталог учебных и инженерных проектов: школьное питание ФЦМПО, анализ результатов, Arduino, игры и калькуляторы.">
+<title>Проекты — dimono39</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel-2:#1c2333; --border:#30363d;
+    --text:#c9d1d9; --muted:#8b949e; --title:#f0f6fc;
+    --accent:#58a6ff; --green:#3fb950;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    background:var(--bg); color:var(--text);
+    padding:40px 20px 60px; min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .container{max-width:1100px;margin:0 auto}
+  header{
+    border-bottom:1px solid var(--border);padding-bottom:24px;margin-bottom:28px;
+    display:flex;justify-content:space-between;align-items:flex-end;
+    flex-wrap:wrap;gap:16px;
+  }
+  h1{
+    font-size:34px;font-weight:700;letter-spacing:-.5px;
+    background:linear-gradient(135deg,var(--accent),var(--green));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    background-clip:text;
+  }
+  .subtitle{color:var(--muted);font-size:14px;margin-top:6px}
+  .stats{display:flex;gap:10px;flex-wrap:wrap}
+  .stat{
+    background:var(--panel);border:1px solid var(--border);border-radius:20px;
+    padding:7px 14px;font-size:13px;color:var(--muted);
+  }
+  .stat b{color:var(--title);font-weight:600}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:34px}
+  .search{
+    flex:1;min-width:220px;padding:11px 16px;border-radius:8px;
+    border:1px solid var(--border);background:var(--panel);color:var(--text);
+    font-size:15px;outline:none;transition:border-color .15s;
+  }
+  .search:focus{border-color:var(--accent)}
+  .filter{
+    padding:11px 16px;border-radius:8px;border:1px solid var(--border);
+    background:var(--panel);color:var(--text);font-size:14px;cursor:pointer;
+    transition:all .15s;
+  }
+  .filter:hover{border-color:var(--accent);background:var(--panel-2)}
+  .filter.active{background:#238636;border-color:#238636;color:#fff}
+  section{margin-bottom:38px}
+  h2{
+    font-size:20px;font-weight:600;color:var(--title);margin-bottom:14px;
+    display:flex;align-items:center;gap:10px;
+  }
+  h2 .count{font-size:13px;color:var(--muted);font-weight:400}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+  .card{
+    background:var(--panel);border:1px solid var(--border);border-radius:12px;
+    padding:16px 18px;display:flex;gap:14px;transition:all .15s;
+  }
+  .card:hover{background:var(--panel-2);border-color:var(--accent);transform:translateY(-2px)}
+  .card .icon{font-size:26px;line-height:1.2;flex-shrink:0}
+  .card .body{min-width:0}
+  .card .name{font-size:16px;font-weight:600;margin-bottom:4px}
+  .card .name a{color:var(--title);text-decoration:none}
+  .card .name a:hover{color:var(--accent);text-decoration:underline}
+  .card .ver{
+    font-size:11px;color:var(--muted);border:1px solid var(--border);
+    border-radius:10px;padding:1px 7px;margin-left:6px;vertical-align:middle;
+    white-space:nowrap;
+  }
+  .card p{font-size:13.5px;line-height:1.5;color:var(--muted);margin-bottom:9px}
+  .tags{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{
+    font-size:11px;color:var(--accent);background:rgba(88,166,255,.1);
+    border:1px solid rgba(88,166,255,.25);border-radius:6px;padding:2px 7px;
+  }
+  .path{
+    display:block;font-size:11px;color:#6e7681;margin-top:8px;
+    font-family:ui-monospace,Consolas,monospace;
+  }
+  .empty{color:var(--muted);padding:30px 0;text-align:center;display:none}
+  footer{
+    border-top:1px solid var(--border);padding-top:20px;margin-top:20px;
+    color:var(--muted);font-size:13px;display:flex;justify-content:space-between;
+    flex-wrap:wrap;gap:10px;
+  }
+  footer a{color:var(--accent);text-decoration:none}
+  footer a:hover{text-decoration:underline}
+  @media(max-width:600px){
+    body{padding:24px 14px 40px}
+    h1{font-size:27px}
+    .grid{grid-template-columns:1fr}
+  }
+</style>
 </head>
 <body>
 <div class="container">
-    <div class="header">
-        <h1><i class="fas fa-folder-open"></i> Мои проекты — PRO каталог</h1>
-        <div>
-            <span class="badge"><i class="fas fa-code"></i> <span id="totalProjects">0</span></span>
-            <span class="badge"><i class="fas fa-folder"></i> <span id="totalCategories">0</span></span>
-        </div>
+  <header>
+    <div>
+      <h1>Проекты</h1>
+      <div class="subtitle">Учебные и инженерные разработки — школьное питание, аналитика, Arduino, игры</div>
     </div>
-    
-    <div class="controls">
-        <input type="text" id="searchInput" class="search-input" placeholder="🔍 Поиск по названию, описанию, технологиям...">
-        <button class="filter-btn active" data-filter="all">📋 Все</button>
-        <button class="filter-btn" data-filter="school-food">🍽️ 🍽️ Школьное питание</button>
-        <button class="filter-btn" data-filter="arduino">🤖 🤖 Arduino</button>
-        <button class="filter-btn" data-filter="games">🎮 🎮 Игры</button>
-        <button class="filter-btn" data-filter="moto-calc">🏍️ 🏍️ Мото-калькуляторы</button>
-        <button class="filter-btn" data-filter="tools">🔧 🔧 Инструменты</button>
-        <button class="filter-btn" data-filter="website">🌐 🌐 Сайты</button>
-        <button class="filter-btn" data-filter="other">📁 📁 Прочее</button>
-        <button class="filter-btn" data-filter="archive">📦 📦 Архив</button>
-
+    <div class="stats">
+      <div class="stat"><b id="total">0</b> проектов</div>
+      <div class="stat"><b id="cats">0</b> категорий</div>
     </div>
-    
-    <div class="edit-hint">
-        <i class="fas fa-info-circle"></i>
-        Описания проектов генерируются автоматически на основе содержимого.
-        Для ручного редактирования отредактируйте файл <code>projects_meta.json</code>
-    </div>
+  </header>
 
-    <div class="category-section" data-category="school-food">
-        <div class="category-title">
-            🍽️ 🍽️ Школьное питание
-            <span class="count">(2)</span>
-        </div>
+  <div class="controls">
+    <input class="search" id="search" type="search" placeholder="Поиск по названию, описанию, технологии…" autocomplete="off">
+    <div id="filters" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+  </div>
 
-        <div class="project-card" data-name="school-food-system">
-            <div class="project-icon">🌐</div>
-            <div class="project-info">
-                <div class="project-name">
-                    <a href="/school-food-system/">school-food-system</a>
-                    <span class="project-tech">Node.js, ExcelJS, Chart.js</span>
-                    <span class="new-badge">новое</span>
-                </div>
-                <div class="project-desc">🛠️ Стек: Node.js, ExcelJS, Chart.js. ✨ Особенности: калькулятор, генерация меню, автопроверка, экспорт данных. 📌 pro система управления школьным питанием. 📄 HTML-файлов: 1</div>
-                <div class="project-desc"><span class="feature-tag">калькулятор</span><span class="feature-tag">генерация меню</span><span class="feature-tag">автопроверка</span><span class="feature-tag">экспорт данных</span></div>
-                <div class="project-meta">
-                    <span>🕐 19.06.2026 13:58</span>
-                    <span>🔗 /school-food-system/</span>
-                    <span>📄 0 файлов</span>
-                </div>
-            </div>
-        </div>
+  <div id="app"></div>
+  <div class="empty" id="empty">Ничего не найдено</div>
 
-        <div class="project-card" data-name="school-menu-system">
-            <div class="project-icon">🌐</div>
-            <div class="project-info">
-                <div class="project-name">
-                    <a href="/school-menu-system/">school-menu-system</a>
-                    <span class="project-tech">Node.js, Chart.js</span>
-                    <span class="new-badge">новое</span>
-                </div>
-                <div class="project-desc">🛠️ Стек: Node.js, Chart.js. ✨ Особенности: генерация меню, автопроверка, аналитика, генерация отчётов, экспорт данных. 📌 единая система школьного питания pro | фцмпо. 📄 HTML-файлов: 1</div>
-                <div class="project-desc"><span class="feature-tag">генерация меню</span><span class="feature-tag">автопроверка</span><span class="feature-tag">аналитика</span><span class="feature-tag">генерация отчётов</span></div>
-                <div class="project-meta">
-                    <span>🕐 19.06.2026 13:58</span>
-                    <span>🔗 /school-menu-system/</span>
-                    <span>📄 0 файлов</span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="category-section" data-category="arduino">
-        <div class="category-title">
-            🤖 🤖 Arduino
-            <span class="count">(3)</span>
-        </div>
-
-        <div class="project-card" data-name="analysis-report">
-            <div class="project-icon">📁</div>
-            <div class="project-info">
-                <div class="project-name">
-                    <span class="no-link">analysis-report</span>
-                    <span class="project-tech">HTML</span>
-                    <span class="new-badge">новое</span>
-                </div>
-                <div class="project-desc">✨ Особенности: калькулятор, аналитика. 📌 анализ зависимостей - 709 функций. 📄 HTML-файлов: 1</div>
-                <div class="project-desc"><span class="feature-tag">калькулятор</span><span class="feature-tag">аналитика</span></div>
-                <div class="project-meta">
-                    <span>🕐 19.06.2026 13:58</span>
-                    <span>🔗 нет index-файла</span>
-                    <span>📄 0 файлов</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="project-card" data-name="arduino-blocks">
-            <div class="project-icon">🌐</div>
-            <div class="project-info">
-                <div class="project-name">
-                    <a href="/arduino-blocks/">arduino-blocks</a>
-                    <span class="project-tech">Blockly, Arduino</span>
-                    <span class="new-badge">новое</span>
-                </div>
-                <div class="project-desc">🛠️ Стек: Blockly, Arduino. ✨ Особенности: генерация кода, экспорт данных. 📌 arduino blocks - визуальное программирование. 📄 HTML-файлов: 1</div>
-                <div class="project-desc"><span class="feature-tag">генерация кода</span><span class="feature-tag">экспорт данных</span></div>
-                <div class="project-meta">
-                    <span>🕐 19.06.2026 13:58</span>
-                    <span>🔗 /arduino-blocks/</span>
-                    <span>📄 0 файлов</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="project-card" data-name="arduino-blocks-v2">
-            <div class="project-icon">🌐</div>
-            <div class="project-info">
-                <div class="project-name">
-                    <a href="/arduino-blocks-v2/">arduino-blocks-v2</a>
-                    <span class="project-tech">Blockly, Arduino, Node.js</span>
-                    <span class="new-badge">новое</span>
-                </div>
-                <div class="project-desc">🛠️ Стек: Blockly, Arduino, Node.js. ✨ Особенности: генерация кода. 📌 arduino blocks pro - визуальное программирование мк. 📄 HTML-файлов: 1</div>
-                <div class="project-desc"><span class="feature-tag">генерация кода</span></div>
-                <div class="project-meta">
-                    <span>🕐 19.06.2026 13:58</span>
-                    <span>🔗 /arduino-blocks-v2/</span>
-                    <span>📄 0 файлов</span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="category-section" data-category="tools">
-        <div class="category-title">
-            🔧 🔧 Инструменты
-            <span class="count">(1)</span>
-        </div>
-
-        <div class="project-card" data-name="было">
-            <div class="project-icon">🌐</div>
-            <div class="project-info">
-                <div class="project-name">
-                    <a href="/было/">было</a>
-                    <span class="project-tech">Node.js, Chart.js</span>
-                    <span class="new-badge">новое</span>
-                </div>
-                <div class="project-desc">🛠️ Стек: Node.js, Chart.js. ✨ Особенности: генерация меню, автопроверка, калькулятор, аналитика, генерация отчётов. 📌 📊 система анализа образовательных результатов. 📄 HTML-файлов: 1</div>
-                <div class="project-desc"><span class="feature-tag">генерация меню</span><span class="feature-tag">автопроверка</span><span class="feature-tag">калькулятор</span><span class="feature-tag">аналитика</span></div>
-                <div class="project-meta">
-                    <span>🕐 19.06.2026 13:58</span>
-                    <span>🔗 /было/</span>
-                    <span>📄 0 файлов</span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="category-section" data-category="website">
-        <div class="category-title">
-            🌐 🌐 Сайты
-            <span class="count">(1)</span>
-        </div>
-
-        <div class="project-card" data-name="было">
-            <div class="project-icon">🌐</div>
-            <div class="project-info">
-                <div class="project-name">
-                    <a href="/было/">было</a>
-                    <span class="project-tech">Node.js, Chart.js</span>
-                    <span class="new-badge">новое</span>
-                </div>
-                <div class="project-desc">🛠️ Стек: Node.js, Chart.js. ✨ Особенности: генерация меню, автопроверка, калькулятор, аналитика, генерация отчётов. 📌 📊 система анализа образовательных результатов. 📄 HTML-файлов: 1</div>
-                <div class="project-desc"><span class="feature-tag">генерация меню</span><span class="feature-tag">автопроверка</span><span class="feature-tag">калькулятор</span><span class="feature-tag">аналитика</span></div>
-                <div class="project-meta">
-                    <span>🕐 19.06.2026 14:13</span>
-                    <span>🔗 /было/</span>
-                    <span>📄 0 файлов</span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="category-section" data-category="other">
-        <div class="category-title">
-            📁 📁 Прочее
-            <span class="count">(10)</span>
-        </div>
-
-        <div class="project-card" data-name="android">
-            <div class="project-icon">📁</div>
-            <div class="project-info">
-                <div class="project-name">
-                    <span class="no-link">android</span>
-                    <span class="project-tech">HTML</span>
-                    <span class="new-badge">новое</span>
-                </div>
-                <div class="project-desc">Проект без описания</div>
-                
-                <div class="project-meta">
-                    <span>🕐 19.06.2026 14:13</span>
-                    <span>🔗 нет index-файла</span>
-                    <span>📄 0 файлов</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="project-card" data-name="ios">
-            <div class="project-icon">📁</div>
-            <div class="project-info">
-                <div class="project-name">
-                    <span class="no-link">ios</span>
-                    <span class="project-tech">HTML</span>
-                    <span class="new-badge">новое</span>
-                </div>
-                <div class="project-desc">Проект без описания</div>
-                
-                <div class="project-meta">
-                    <span>🕐 19.06.2026 14:13</span>
-                    <span>🔗 нет index-файла</span>
-                    <span>📄 0 файлов</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="project-card" data-name="json">
-            <div class="project-icon">📁</div>
-            <div class="project-info">
-                <div class="project-name">
-                    <span class="no-link">json</span>
-                    <span class="project-tech">Python</span>
-                    <span class="new-badge">новое</span>
-                </div>
-                <div class="project-desc">🛠️ Стек: Python. ✨ Особенности: калькулятор, аналитика, автопроверка, игровой движок</div>
-                <div class="project-desc"><span class="feature-tag">калькулятор</span><span class="feature-tag">аналитика</span><span class="feature-tag">автопроверка</span><span class="feature-tag">игровой движок</span></div>
-                <div class="project-meta">
-                    <span>🕐 19.06.2026 14:13</span>
-                    <span>🔗 нет index-файла</span>
-                    <span>📄 0 файлов</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="project-card" data-name="modules">
-            <div class="project-icon">📁</div>
-            <div class="project-info">
-                <div class="project-name">
-                    <span class="no-link">modules</span>
-                    <span class="project-tech">HTML</span>
-                    <span class="new-badge">новое</span>
-                </div>
-                <div class="project-desc">✨ Особенности: автопроверка, калькулятор, аналитика, игровой движок, генерация отчётов. 📌 расширенный аналитический отчёт - ${data.test.subject}</div>
-                <div class="project-desc"><span class="feature-tag">автопроверка</span><span class="feature-tag">калькулятор</span><span class="feature-tag">аналитика</span><span class="feature-tag">игровой движок</span></div>
-                <div class="project-meta">
-                    <span>🕐 19.06.2026 14:13</span>
-                    <span>🔗 нет index-файла</span>
-                    <span>📄 0 файлов</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="project-card" data-name="report">
-            <div class="project-icon">📁</div>
-            <div class="project-info">
-                <div class="project-name">
-                    <span class="no-link">report</span>
-                    <span class="project-tech">Python, Node.js</span>
-                    <span class="new-badge">новое</span>
-                </div>
-                <div class="project-desc">🛠️ Стек: Python, Node.js. ✨ Особенности: калькулятор. 📌 copy/paste detector report</div>
-                <div class="project-desc"><span class="feature-tag">калькулятор</span></div>
-                <div class="project-meta">
-                    <span>🕐 19.06.2026 14:13</span>
-                    <span>🔗 нет index-файла</span>
-                    <span>📄 0 файлов</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="project-card" data-name="sdc">
-            <div class="project-icon">📁</div>
-            <div class="project-info">
-                <div class="project-name">
-                    <span class="no-link">sdc</span>
-                    <span class="project-tech">Python</span>
-                    <span class="new-badge">новое</span>
-                </div>
-                <div class="project-desc">🛠️ Стек: Python. ✨ Особенности: калькулятор, аналитика, автопроверка, игровой движок</div>
-                <div class="project-desc"><span class="feature-tag">калькулятор</span><span class="feature-tag">аналитика</span><span class="feature-tag">автопроверка</span><span class="feature-tag">игровой движок</span></div>
-                <div class="project-meta">
-                    <span>🕐 19.06.2026 14:13</span>
-                    <span>🔗 нет index-файла</span>
-                    <span>📄 0 файлов</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="project-card" data-name="templates">
-            <div class="project-icon">📁</div>
-            <div class="project-info">
-                <div class="project-name">
-                    <span class="no-link">templates</span>
-                    <span class="project-tech">Python</span>
-                    <span class="new-badge">новое</span>
-                </div>
-                <div class="project-desc">🛠️ Стек: Python. ✨ Особенности: калькулятор, аналитика, генерация кода, автопроверка</div>
-                <div class="project-desc"><span class="feature-tag">калькулятор</span><span class="feature-tag">аналитика</span><span class="feature-tag">генерация кода</span><span class="feature-tag">автопроверка</span></div>
-                <div class="project-meta">
-                    <span>🕐 19.06.2026 14:13</span>
-                    <span>🔗 нет index-файла</span>
-                    <span>📄 0 файлов</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="project-card" data-name="windows11">
-            <div class="project-icon">📁</div>
-            <div class="project-info">
-                <div class="project-name">
-                    <span class="no-link">windows11</span>
-                    <span class="project-tech">HTML</span>
-                    <span class="new-badge">новое</span>
-                </div>
-                <div class="project-desc">Проект без описания</div>
-                
-                <div class="project-meta">
-                    <span>🕐 19.06.2026 14:13</span>
-                    <span>🔗 нет index-файла</span>
-                    <span>📄 0 файлов</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="project-card" data-name="библиотека">
-            <div class="project-icon">📁</div>
-            <div class="project-info">
-                <div class="project-name">
-                    <span class="no-link">Библиотека</span>
-                    <span class="project-tech">HTML</span>
-                    <span class="new-badge">новое</span>
-                </div>
-                <div class="project-desc">Проект без описания</div>
-                
-                <div class="project-meta">
-                    <span>🕐 19.06.2026 14:13</span>
-                    <span>🔗 нет index-файла</span>
-                    <span>📄 0 файлов</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="project-card" data-name="новая папка">
-            <div class="project-icon">📁</div>
-            <div class="project-info">
-                <div class="project-name">
-                    <span class="no-link">Новая папка</span>
-                    <span class="project-tech">HTML</span>
-                    <span class="new-badge">новое</span>
-                </div>
-                <div class="project-desc">Проект без описания</div>
-                
-                <div class="project-meta">
-                    <span>🕐 19.06.2026 14:13</span>
-                    <span>🔗 нет index-файла</span>
-                    <span>📄 0 файлов</span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="footer">
-        <i class="fas fa-robot"></i> Сгенерировано 19.06.2026 в 14:13 •
-        <span style="color:#58a6ff;">PRO Управление проектами v2.0</span>
-        <br>
-        <small>Всего проектов: 17 • Категорий: 5</small>
-    </div>
+  <footer>
+    <span>© dimono39 · GitHub Pages</span>
+    <span><a href="https://github.com/dimono39/dimono39.github.io" target="_blank" rel="noopener">Исходники на GitHub</a></span>
+  </footer>
 </div>
 
 <script>
-    // Поиск и фильтрация
-    const searchInput = document.getElementById('searchInput');
-    const filterBtns = document.querySelectorAll('.filter-btn');
-    const projectCards = document.querySelectorAll('.project-card');
-    const categorySections = document.querySelectorAll('.category-section');
-    
-    let currentFilter = 'all';
-    
-    // Обновляем общее количество
-    document.getElementById('totalProjects').textContent = projectCards.length;
-    document.getElementById('totalCategories').textContent = categorySections.length;
-    
-    searchInput.addEventListener('input', function() {
-        const query = this.value.toLowerCase();
-        projectCards.forEach(card => {
-            const name = card.dataset.name || '';
-            const text = card.textContent.toLowerCase();
-            const match = name.includes(query) || text.includes(query);
-            card.style.display = match ? 'flex' : 'none';
-        });
-        updateCategoryCounts();
-    });
-    
-    filterBtns.forEach(btn => {
-        btn.addEventListener('click', function() {
-            filterBtns.forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
-            currentFilter = this.dataset.filter;
-            applyFilters();
-        });
-    });
-    
-    function applyFilters() {
-        const query = searchInput.value.toLowerCase();
-        categorySections.forEach(section => {
-            const category = section.dataset.category;
-            const cards = section.querySelectorAll('.project-card');
-            let visible = 0;
-            
-            cards.forEach(card => {
-                const name = card.dataset.name || '';
-                const text = card.textContent.toLowerCase();
-                const matchSearch = name.includes(query) || text.includes(query);
-                const matchCategory = currentFilter === 'all' || category === currentFilter;
-                const show = matchSearch && matchCategory;
-                card.style.display = show ? 'flex' : 'none';
-                if (show) visible++;
-            });
-            
-            // Показываем/скрываем секцию
-            section.style.display = visible > 0 ? 'block' : 'none';
-        });
+const CATEGORIES = {
+  food:     { title: "Школьное питание",     icon: "🍽️" },
+  analysis: { title: "Анализ результатов",  icon: "📊" },
+  arduino:  { title: "Arduino",             icon: "🤖" },
+  games:    { title: "Игры",                icon: "🎮" },
+  moto:     { title: "Мото-калькуляторы",   icon: "🏍️" },
+  tools:    { title: "Инструменты",         icon: "🔧" }
+};
+
+const PROJECTS = [
+  {
+    name: "PRO Редактор меню", cat: "food", icon: "📝", ver: "v7.4",
+    url: "projects/editor/", path: "projects/editor/",
+    desc: "Редактор типового меню ФЦМПО: создание ежедневного меню, календарь питания, генератор, проверка СанПиН.",
+    tags: ["HTML", "JavaScript", "ExcelJS"]
+  },
+  {
+    name: "Редактор меню — PWA", cat: "food", icon: "📲", ver: "PWA",
+    url: "projects/editor-pwa/editor.html", path: "projects/editor-pwa/",
+    desc: "Модульная сборка редактора: устанавливается как приложение, работает офлайн, разбита на модули.",
+    tags: ["PWA", "Service Worker", "Modules"]
+  },
+  {
+    name: "proftm", cat: "food", icon: "🍲",
+    url: "projects/proftm/", path: "projects/proftm/",
+    desc: "PRO-генератор ежедневных меню с полной системой проверки по 16 правилам: веса, калорийность, БЖУ.",
+    tags: ["Генератор меню", "Проверка ФЦМПО"]
+  },
+  {
+    name: "progen1", cat: "food", icon: "📈",
+    url: "projects/progen1/", path: "projects/progen1/",
+    desc: "Генератор меню PRO с дашбордом и аналитикой: календарь питания, типовое меню, визуализация.",
+    tags: ["Дашборд", "Chart.js"]
+  },
+  {
+    name: "generator", cat: "food", icon: "⚙️",
+    url: "projects/generator/", path: "projects/generator/",
+    desc: "Базовый генератор ежедневных меню, совместимый с ФЦМПО. Используется как модуль в системе анализа.",
+    tags: ["Генератор меню"]
+  },
+  {
+    name: "sverka", cat: "food", icon: "🔍",
+    url: "projects/sverka/", path: "projects/sverka/",
+    desc: "Анализ соответствия фактического меню требованиям ФЦМПО: веса, калорийность, баланс БЖУ.",
+    tags: ["Сверка меню"]
+  },
+  {
+    name: "sverka_lol", cat: "food", icon: "✅",
+    url: "projects/sverka-lol/", path: "projects/sverka-lol/",
+    desc: "Полная проверка меню по 17 правилам СанПиН: дубликаты блюд, вес порций, соответствие разделам.",
+    tags: ["СанПиН", "17 правил"]
+  },
+  {
+    name: "baz", cat: "food", icon: "🗂️",
+    url: "projects/baz/", path: "projects/baz/",
+    desc: "Проверка наличия файлов меню на сайтах пищеблоков: findex, tm2026-sm.xlsx, kp2026.xlsx.",
+    tags: ["Валидация", "Кэширование"]
+  },
+  {
+    name: "client", cat: "food", icon: "🛰️",
+    url: "projects/client/", path: "projects/client/",
+    desc: "Клиент мониторинга питания: подключается к серверу и показывает данные по коду пищеблока.",
+    tags: ["API", "Мониторинг"]
+  },
+  {
+    name: "school-food-system", cat: "food", icon: "🏫",
+    url: "projects/school-food-system/", path: "projects/school-food-system/",
+    desc: "Единая система управления школьным питанием: генератор, редактор и аналитика в одном интерфейсе.",
+    tags: ["Node.js", "ExcelJS", "Chart.js"]
+  },
+  {
+    name: "school-menu-system", cat: "food", icon: "📋",
+    url: "projects/school-menu-system/", path: "projects/school-menu-system/",
+    desc: "Управление школьным меню с табличным редактором и экспортом в Excel.",
+    tags: ["Node.js", "Chart.js"]
+  },
+  {
+    name: "Система анализа результатов", cat: "analysis", icon: "📊", ver: "PWA",
+    url: "projects/analysis/", path: "projects/analysis/",
+    desc: "Анализ контрольных, ВПР, ОГЭ, ЕГЭ и функциональной грамотности: графики, отчёты, библиотека материалов.",
+    tags: ["Chart.js", "PWA", "Отчёты"]
+  },
+  {
+    name: "arduino-blocks", cat: "arduino", icon: "🤖",
+    url: "projects/arduino-blocks/", path: "projects/arduino-blocks/",
+    desc: "Визуальное программирование Arduino на Blockly: перетаскивание блоков и генерация C++ кода.",
+    tags: ["Blockly", "Arduino"]
+  },
+  {
+    name: "arduino-blocks-v2", cat: "arduino", icon: "🧩", ver: "v2",
+    url: "projects/arduino-blocks-v2/", path: "projects/arduino-blocks-v2/",
+    desc: "Обновлённая версия: пользовательские блоки, автосохранение проектов, улучшенная навигация.",
+    tags: ["Blockly", "Arduino"]
+  },
+  {
+    name: "game1 — платформер", cat: "games", icon: "🎮",
+    url: "projects/game1/", path: "projects/game1/",
+    desc: "Платформер на чистом JavaScript: физика, анимация, монеты, враги и мобильное управление.",
+    tags: ["Canvas", "JavaScript"]
+  },
+  {
+    name: "Неоновый странник", cat: "games", icon: "🌌",
+    url: "projects/game-neon/", path: "projects/game-neon/",
+    desc: "Неоновый раннер с интеграцией Gemini AI.",
+    tags: ["Canvas", "AI"]
+  },
+  {
+    name: "MotoCalc Ultra", cat: "moto", icon: "🏍️",
+    url: "projects/run/", path: "projects/run/",
+    desc: "Калькулятор для самодельной техники: база двигателей 7–32 л.с., подбор звёзд, скорость и тяга.",
+    tags: ["Калькулятор", "База двигателей"]
+  },
+  {
+    name: "MotoCalc Pro", cat: "moto", icon: "⚡",
+    url: "projects/run1/", path: "projects/run1/",
+    desc: "Калькулятор с автосохранением и историей расчётов, быстрые пресеты для разных типов техники.",
+    tags: ["Калькулятор", "История"]
+  },
+  {
+    name: "MotoCalc — библиотека", cat: "moto", icon: "📐",
+    url: "projects/run2/", path: "projects/run2/",
+    desc: "Расширенный калькулятор с библиотекой реальных двигателей и графиками характеристик.",
+    tags: ["Графики", "Двигатели"]
+  },
+  {
+    name: "Mind Map Assistant", cat: "tools", icon: "🧠",
+    url: "projects/mindmap/", path: "projects/mindmap/",
+    desc: "Помощник для построения интеллект-карт учителя. Требует запуска прокси-сервера (server.js).",
+    tags: ["Mind map", "Node.js"]
+  },
+  {
+    name: "XLS → XLSX", cat: "tools", icon: "📄",
+    url: "projects/xls-to-xlsx/", path: "projects/xls-to-xlsx/",
+    desc: "Конвертер старых файлов Excel в новый формат с сохранением форматирования. Работает в браузере.",
+    tags: ["XLSX", "Конвертер"]
+  }
+];
+
+const app = document.getElementById("app");
+const filtersBox = document.getElementById("filters");
+const searchInput = document.getElementById("search");
+let activeCat = "all";
+
+function esc(s){
+  return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+}
+
+function matches(p, q){
+  if(!q) return true;
+  const hay = (p.name + " " + p.desc + " " + p.tags.join(" ") + " " + p.path).toLowerCase();
+  return hay.includes(q);
+}
+
+function render(){
+  const q = searchInput.value.trim().toLowerCase();
+  const cats = Object.keys(CATEGORIES).filter(c => activeCat === "all" || c === activeCat);
+  let shown = 0, html = "";
+
+  for(const cat of cats){
+    const list = PROJECTS.filter(p => p.cat === cat && matches(p, q));
+    if(!list.length) continue;
+    shown += list.length;
+    html += `<section data-cat="${cat}">
+      <h2>${CATEGORIES[cat].icon} ${CATEGORIES[cat].title} <span class="count">${list.length}</span></h2>
+      <div class="grid">`;
+
+    for(const p of list){
+      html += `<article class="card">
+        <div class="icon">${p.icon}</div>
+        <div class="body">
+          <div class="name"><a href="${esc(p.url)}">${esc(p.name)}</a>${p.ver ? `<span class="ver">${esc(p.ver)}</span>` : ""}</div>
+          <p>${esc(p.desc)}</p>
+          <div class="tags">${p.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
+          <span class="path">${esc(p.path)}</span>
+        </div>
+      </article>`;
     }
-    
-    function updateCategoryCounts() {
-        categorySections.forEach(section => {
-            const visible = section.querySelectorAll('.project-card[style*="flex"]').length;
-            const title = section.querySelector('.category-title .count');
-            if (title) {
-                title.textContent = `(${visible})`;
-            }
-        });
-    }
+    html += `</div></section>`;
+  }
+
+  app.innerHTML = html;
+  document.getElementById("empty").style.display = shown ? "none" : "block";
+}
+
+function buildFilters(){
+  const all = `<button class="filter active" data-cat="all">Все</button>`;
+  filtersBox.innerHTML = all + Object.entries(CATEGORIES)
+    .map(([k,v]) => `<button class="filter" data-cat="${k}">${v.icon} ${v.title}</button>`).join("");
+
+  filtersBox.querySelectorAll(".filter").forEach(btn => {
+    btn.addEventListener("click", () => {
+      filtersBox.querySelectorAll(".filter").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeCat = btn.dataset.cat;
+      render();
+    });
+  });
+}
+
+document.getElementById("total").textContent = PROJECTS.length;
+document.getElementById("cats").textContent = Object.keys(CATEGORIES).length;
+buildFilters();
+render();
+searchInput.addEventListener("input", render);
 </script>
 </body>
 </html>
