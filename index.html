@@ -51,6 +51,16 @@
   }
   .filter:hover{border-color:var(--accent);background:var(--panel-2)}
   .filter.active{background:#238636;border-color:#238636;color:#fff}
+  .jump{
+    display:flex;gap:6px;flex-wrap:wrap;margin-bottom:22px;position:sticky;top:0;z-index:10;
+    background:rgba(13,17,23,.94);padding:10px 0;backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--border);
+  }
+  .jump a{
+    color:var(--muted);font-size:13px;text-decoration:none;padding:5px 10px;
+    border-radius:6px;border:1px solid transparent;white-space:nowrap;
+  }
+  .jump a:hover{color:var(--accent);background:var(--panel);border-color:var(--border)}
   section{margin-bottom:38px}
   h2{
     font-size:20px;font-weight:600;color:var(--title);margin-bottom:14px;
@@ -110,6 +120,8 @@
       <div class="stat"><b id="cats">0</b> категорий</div>
     </div>
   </header>
+
+  <nav class="jump" id="jump" aria-label="Категории проектов"></nav>
 
   <div class="controls">
     <input class="search" id="search" type="search" placeholder="Поиск по названию, описанию, технологии…" autocomplete="off">
@@ -209,6 +221,12 @@ const PROJECTS = [
     tags: ["Chart.js", "PWA", "Отчёты"]
   },
   {
+    name: "Аналитика питания", cat: "analysis", icon: "🗺️",
+    url: "projects/mm/", path: "projects/mm/",
+    desc: "Дашборд по районам и школам Свердловской области: показатели П35/П36 по месяцам, загрузка и разбор xlsx.",
+    tags: ["Дашборд", "XLSX", "Chart.js"]
+  },
+  {
     name: "arduino-blocks", cat: "arduino", icon: "🤖",
     url: "projects/arduino-blocks/", path: "projects/arduino-blocks/",
     desc: "Визуальное программирование Arduino на Blockly: перетаскивание блоков и генерация C++ кода.",
@@ -288,7 +306,7 @@ function render(){
     const list = PROJECTS.filter(p => p.cat === cat && matches(p, q));
     if(!list.length) continue;
     shown += list.length;
-    html += `<section data-cat="${cat}">
+    html += `<section id="cat-${cat}" data-cat="${cat}">
       <h2>${CATEGORIES[cat].icon} ${CATEGORIES[cat].title} <span class="count">${list.length}</span></h2>
       <div class="grid">`;
 
@@ -325,8 +343,14 @@ function buildFilters(){
   });
 }
 
+function buildJump(){
+  document.getElementById("jump").innerHTML = Object.entries(CATEGORIES)
+    .map(([k,v]) => `<a href="#cat-${k}">${v.icon} ${v.title}</a>`).join("");
+}
+
 document.getElementById("total").textContent = PROJECTS.length;
 document.getElementById("cats").textContent = Object.keys(CATEGORIES).length;
+buildJump();
 buildFilters();
 render();
 searchInput.addEventListener("input", render);
