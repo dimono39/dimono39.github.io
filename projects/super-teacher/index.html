@@ -67,6 +67,19 @@
   .worldname{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#9be7c4;margin-bottom:2px}
   .worldcol .lvl{text-align:left;padding:8px 12px}
   .worldcol.secrets .worldname{color:#ffd166}
+  .menu-links{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .shop-balance{font-size:18px;color:#ffd166}
+  .shop-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;max-width:780px;width:100%}
+  .shop-item{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:12px;text-align:left}
+  .shop-item h4{margin:0 0 4px;font-size:15px;color:#fff}
+  .shop-item p{margin:0 0 8px;font-size:12px;color:#cfe9dd;opacity:.85;line-height:1.4}
+  .shop-item .bought{font-size:11px;color:#9be7c4}
+  .shop-item button{width:100%;margin-top:6px;border:0;border-radius:8px;padding:8px;font-family:inherit;font-weight:700;
+    cursor:pointer;background:linear-gradient(#8ef0b8,#3fbf7a);color:#06251a}
+  .shop-item button:disabled{opacity:.4;cursor:not-allowed}
+  .records{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:720px;width:100%;font-size:14px}
+  .records div{display:flex;justify-content:space-between;background:rgba(255,255,255,.05);padding:8px 12px;border-radius:8px}
+  .records b{color:#ffd166}
   .hint{font-size:clamp(10px,1.3vw,13px);color:#9fc4b5;line-height:1.7}
   .kbd{display:inline-block;border:1px solid rgba(255,255,255,.3);border-bottom-width:2px;border-radius:5px;
     padding:0 6px;font-size:.92em;color:#e9fff6;background:rgba(255,255,255,.07);margin:0 1px}
@@ -134,6 +147,10 @@
       Ветер страниц, мигающие блоки, магниты, лёд и лазеры. Собирай <b>пятёрки</b> и <b>звонки</b>!</p>
     <div class="levels" id="levelBtns"></div>
     <button class="btn" id="btnStart">Начать урок ▶</button>
+    <div class="menu-links">
+      <button class="btn ghost" id="btnShop">🛍 Магазин</button>
+      <button class="btn ghost" id="btnRecords">🏆 Рекорды</button>
+    </div>
     <div class="hint">
       <span class="kbd">←</span><span class="kbd">→</span> / <span class="kbd">A</span><span class="kbd">D</span> — идти ·
       <span class="kbd">Space</span>/<span class="kbd">↑</span> — прыжок ·
@@ -178,6 +195,21 @@
     <div class="stats" id="winStats"></div>
     <button class="btn" id="btnAgain">Ещё раз ▶</button>
     <button class="btn ghost" id="btnWinMenu">В меню</button>
+  </div>
+
+  <!-- МАГАЗИН -->
+  <div class="screen hidden" id="scr-shop">
+    <h2 class="title" style="font-size:clamp(22px,3.6vw,38px)">Педагогический магазин</h2>
+    <div class="shop-balance">Пятёрки в кошельке: <b id="shopBalance">0</b></div>
+    <div class="shop-list" id="shopList"></div>
+    <button class="btn" id="btnShopClose">Назад</button>
+  </div>
+
+  <!-- РЕКОРДЫ -->
+  <div class="screen hidden" id="scr-records">
+    <h2 class="title" style="font-size:clamp(22px,3.6vw,38px)">Рекорды по урокам</h2>
+    <div class="records" id="recordsList"></div>
+    <button class="btn" id="btnRecClose">Назад</button>
   </div>
 </div>
 
@@ -853,6 +885,19 @@ function secretServer() {
   return L;
 }
 
+function secretGold() {
+  const L = new Level(60, 'gold', 'Золотой звонок', 150);
+  L.ground(0,59);
+  L.plat(8,12,4); L.plat(14,10,4); L.plat(26,12,4); L.plat(32,10,4); L.plat(38,12,4); L.plat(44,10,4);
+  L.blinkPlat(20,10,3); L.blinkPlat(50,9,3);
+  L.laser(18,9,1,6,2.0,0); L.laser(30,9,1,6,2.0,1.0); L.laser(42,9,1,6,2.0,0.5);
+  L.coins(9,11,3); L.coins(27,11,3); L.coins(39,11,3);
+  L.star(15,9); L.star(33,9); L.star(45,9);
+  L.bell(55,13);
+  L.finish(56);
+  L.enemy(24); L.enemy(48);
+  return L;
+}
 const WORLDS = [
   { name:'Школа', icon:'🏫', sub:'коридор · класс · спортзал' },
   { name:'Предметы', icon:'📚', sub:'литература · математика · физика' },
@@ -874,7 +919,8 @@ const STAGES = [
 const SECRETS = [
   { id:'S-1', name:'Учительская', build: secretStaff, need:3 },
   { id:'S-2', name:'Чердак', build: secretAttic, need:6 },
-  { id:'S-3', name:'Серверная', build: secretServer, need:9 }
+  { id:'S-3', name:'Серверная', build: secretServer, need:8 },
+  { id:'S-4', name:'Золотой звонок', build: secretGold, need:9 }
 ];
 
 
@@ -895,6 +941,10 @@ const game = {
   bells: 0,
   done: 0,
   best: 0,
+  bank: 0,
+  upgrades: { heart:0, feather:0, magnet:0, chance:0, bonus:0 },
+  records: {},
+  revived: false,
   shake: 0,
   flash: 0,
   bubble: null,
@@ -949,10 +999,12 @@ function startRun(levelIdx) {
   game.score = 0;
   game.coins = 0;
   game.stars = 0;
-  game.lives = 3;
+  game.lives = 3 + (game.upgrades.heart || 0);
+  game.revived = false;
   game.state = 'playing';
   hideScreens();
   loadLevel(levelIdx || 0);
+  if (game.upgrades.feather) game.player.feather = 25;
   say('start');
   Sound.init();
   Music.start(game.level.theme);
@@ -1010,6 +1062,16 @@ function fall() {
 }
 
 function gameOver() {
+  if (game.upgrades.chance > 0 && !game.revived) {
+    game.revived = true;
+    game.lives = 1;
+    respawn();
+    updateHUD();
+    Sound.power();
+    popup(game.player.x + 13, game.player.y, 'Второй шанс!', '#9be7c4');
+    say('hurt');
+    return;
+  }
   game.state = 'gameover';
   Music.stop();
   Sound.gameover();
@@ -1029,10 +1091,13 @@ function completeLevel() {
   Sound.complete();
 
   const timeLeft = Math.max(0, Math.ceil(game.time));
-  const bonus = 500 + timeLeft * 10 + game.stars * 100;
+  const bonus = Math.round((500 + timeLeft * 10 + game.stars * 100) * (1 + 0.1 * (game.upgrades.bonus || 0)));
   game.score += bonus;
 
   const isSecret = game.stageIndex >= STAGES.length;
+  const isGolden = isSecret && game.stageIndex === ALL_STAGES.length - 1;
+  const stId = ALL_STAGES[game.stageIndex] ? ALL_STAGES[game.stageIndex].id : '';
+  if (stId && (!game.records[stId] || game.score > game.records[stId])) game.records[stId] = game.score;
   if (!isSecret) {
     game.done = Math.max(game.done, game.stageIndex + 1);
   }
@@ -1040,18 +1105,8 @@ function completeLevel() {
   saveProgress();
   updateHUD();
 
-  if (!isSecret && game.stageIndex === STAGES.length - 1) {
-    game.state = 'win';
-    Sound.win();
-    $('winScore').textContent = game.score;
-    $('winStats').innerHTML =
-      '<span>5 Пятёрки: <b>' + game.coins + '</b></span>' +
-      '<span>⭐ Звёзды: <b>' + game.stars + '</b></span>' +
-      '<span>🔔 Звонки: <b>' + game.bells + '</b></span>' +
-      '<span>🥊 Боссы: <b>3</b></span>';
-    showScreen('scr-win');
-    return;
-  }
+  if (!isSecret && game.stageIndex === STAGES.length - 1) { showWin(false); return; }
+  if (isGolden) { showWin(true); return; }
 
   $('completePrize').textContent = isSecret ? '🔔 Секретный урок пройден!' : PRIZES[game.stageIndex];
   $('completePhrase').textContent = pick(PHRASES.complete);
@@ -1064,6 +1119,26 @@ function completeLevel() {
   showScreen('scr-complete');
 }
 
+function showWin(golden) {
+  game.state = 'win';
+  Music.stop();
+  Sound.win();
+  $('winScore').textContent = game.score;
+  $('winStats').innerHTML =
+    '<span>5 Пятёрки: <b>' + game.coins + '</b></span>' +
+    '<span>⭐ Звёзды: <b>' + game.stars + '</b></span>' +
+    '<span>🔔 Звонки: <b>' + game.bells + '</b></span>' +
+    '<span>🥊 Боссы: <b>3</b></span>';
+  const prize = document.querySelector ? document.querySelector('#scr-win .prize') : null;
+  if (prize) {
+    prize.textContent = golden ? '🔔 Золотой звонок' : '🏆 Кубок «Супер учитель»';
+    prize.style.color = golden ? '#ffe066' : '';
+  }
+  const title = document.querySelector ? document.querySelector('#scr-win .title') : null;
+  if (title) title.textContent = golden ? 'Золотой звонок!' : 'Вы — Супер учитель!';
+  showScreen('scr-win');
+}
+
 function saveBest() {
   if (game.score > game.best) {
     game.best = game.score;
@@ -1074,6 +1149,9 @@ function saveProgress() {
   try {
     localStorage.setItem('super-teacher-done', String(game.done));
     localStorage.setItem('super-teacher-bells', String(game.bells));
+    localStorage.setItem('super-teacher-bank', String(game.bank));
+    localStorage.setItem('super-teacher-upgrades', JSON.stringify(game.upgrades));
+    localStorage.setItem('super-teacher-records', JSON.stringify(game.records));
   } catch (e) {}
 }
 function loadStored() {
@@ -1084,7 +1162,72 @@ function loadStored() {
     if (!isNaN(d)) game.done = clamp(d, 0, STAGES.length);
     const bl = parseInt(localStorage.getItem('super-teacher-bells') || '0', 10);
     if (!isNaN(bl)) game.bells = clamp(bl, 0, 9);
+    const bk = parseInt(localStorage.getItem('super-teacher-bank') || '0', 10);
+    if (!isNaN(bk)) game.bank = Math.max(0, bk);
+    const up = JSON.parse(localStorage.getItem('super-teacher-upgrades') || '{}');
+    for (const k in game.upgrades) if (typeof up[k] === 'number') game.upgrades[k] = up[k];
+    const rec = JSON.parse(localStorage.getItem('super-teacher-records') || '{}');
+    if (rec && typeof rec === 'object') game.records = rec;
   } catch (e) {}
+}
+
+/* ============================================================
+   МАГАЗИН
+   ============================================================ */
+const SHOP_ITEMS = [
+  { id:'heart', name:'❤️ Запасное сердце', desc:'Стартовых сердец +1 (до 5).', cost:40, max:2 },
+  { id:'feather', name:'🪶 Перо в портфеле', desc:'Двойной прыжок доступен с первого шага.', cost:80, max:1 },
+  { id:'magnet', name:'🧲 Магнит для пятёрок', desc:'Пятёрки собираются с большего расстояния.', cost:60, max:2 },
+  { id:'chance', name:'🛟 Второй шанс', desc:'Одно возрождение за урок, когда сердца кончились.', cost:120, max:1 },
+  { id:'bonus', name:'📈 Надбавка за старание', desc:'+10% к бонусным очкам за урок.', cost:90, max:2 }
+];
+
+function openShop() {
+  const list = $('shopList');
+  list.innerHTML = '';
+  $('shopBalance').textContent = game.bank;
+  for (const it of SHOP_ITEMS) {
+    const lvl = game.upgrades[it.id] || 0;
+    const maxed = lvl >= it.max;
+    const cost = it.cost * (lvl + 1);
+    const div = document.createElement('div');
+    div.className = 'shop-item';
+    div.innerHTML = '<h4>' + it.name + '</h4><p>' + it.desc + '</p>' +
+      '<div class="bought">Куплено: ' + lvl + ' / ' + it.max + '</div>';
+    const b = document.createElement('button');
+    b.textContent = maxed ? 'Максимум' : 'Купить за ' + cost + ' 5';
+    b.disabled = maxed || game.bank < cost;
+    if (!maxed) b.addEventListener('click', () => buyUpgrade(it.id));
+    div.appendChild(b);
+    list.appendChild(div);
+  }
+  showScreen('scr-shop');
+}
+
+function buyUpgrade(id) {
+  const it = SHOP_ITEMS.find(x => x.id === id);
+  if (!it) return;
+  const lvl = game.upgrades[id] || 0;
+  if (lvl >= it.max) return;
+  const cost = it.cost * (lvl + 1);
+  if (game.bank < cost) return;
+  game.bank -= cost;
+  game.upgrades[id] = lvl + 1;
+  saveProgress();
+  Sound.power();
+  openShop();
+}
+
+function openRecords() {
+  const list = $('recordsList');
+  list.innerHTML = '';
+  for (const st of ALL_STAGES) {
+    const rec = game.records[st.id] || 0;
+    const div = document.createElement('div');
+    div.innerHTML = '<span>' + st.id + ' · ' + st.name + '</span><b>' + (rec || '—') + '</b>';
+    list.appendChild(div);
+  }
+  showScreen('scr-records');
 }
 
 /* ============================================================
@@ -1372,7 +1515,7 @@ function bumpBlock(c, r) {
 function awardPrize(x, y) {
   const roll = Math.random();
   if (roll < 0.45) {
-    game.coins++; game.score += 100;
+    game.coins++; game.bank++; game.score += 100;
     popup(x, y - 20, '+100 5', '#ffd166');
   } else if (roll < 0.68) {
     if (game.lives < 5) { game.lives++; popup(x, y - 20, '+1 ❤️', '#ff8fa3'); }
@@ -1395,12 +1538,13 @@ function updateItems(dt) {
   const p = game.player;
   for (const it of game.level.items) {
     if (it.dead) continue;
-    const box = { x: it.x - it.r - 4, y: it.y - it.r - 4, w: (it.r + 4) * 2, h: (it.r + 4) * 2 };
+    const mag = 4 + (game.upgrades.magnet || 0) * 18;
+    const box = { x: it.x - it.r - mag, y: it.y - it.r - mag, w: (it.r + mag) * 2, h: (it.r + mag) * 2 };
     if (!overlap(p, box)) continue;
 
     it.dead = true;
     if (it.kind === 'coin') {
-      game.coins++; game.score += 100;
+      game.coins++; game.bank++; game.score += 100;
       Sound.coin(); say('coin', 0.22);
       burst(it.x, it.y, '#ffd166', 7);
     } else if (it.kind === 'star') {
@@ -1599,7 +1743,7 @@ function startBoss() {
     x: (a.x0 + a.x1) / 2 - info.w / 2, y: 15 * TILE - info.h,
     w: info.w, h: info.h, hp: info.hp, maxhp: info.hp,
     vy: 0, dir: -1, t: 0, timer: 1.6, shotT: 2.4, invuln: 0,
-    alive: true, deadT: 0, onGround: true, baseY: 0
+    alive: true, deadT: 0, onGround: true, baseY: 0, phase: 1
   };
   if (game.boss.type === 'generator') game.boss.y -= 55;
   game.boss.baseY = game.boss.y;
@@ -1618,6 +1762,14 @@ function updateBoss(dt) {
   b.timer -= dt;
   b.invuln = Math.max(0, b.invuln - dt);
 
+  if (b.alive && b.phase === 1 && b.hp <= Math.ceil(b.maxhp / 2)) {
+    b.phase = 2;
+    game.shake = 0.4;
+    Sound.power();
+    popup(b.x + b.w / 2, b.y - 18, 'Фаза 2!', '#ff7b6b');
+    burst(b.x + b.w / 2, b.y + b.h / 2, '#ff7b6b', 22);
+  }
+
   if (!b.alive) {
     b.deadT += dt;
     if (b.deadT > 1.5) completeLevel();
@@ -1627,21 +1779,21 @@ function updateBoss(dt) {
   if (b.type === 'clock') {
     b.vy = Math.min(b.vy + GRAVITY * dt, MAX_FALL);
     b.dir = p.x < b.x ? -1 : 1;
-    b.x += b.dir * 95 * dt;
-    if (b.timer <= 0 && b.onGround) { b.vy = -800; b.timer = 1.9; }
+    b.x += b.dir * (b.phase === 2 ? 132 : 95) * dt;
+    if (b.timer <= 0 && b.onGround) { b.vy = -800; b.timer = b.phase === 2 ? 1.3 : 1.9; }
     b.y += b.vy * dt;
     if (b.y + b.h >= 15 * TILE) {
       b.y = 15 * TILE - b.h;
       if (!b.onGround) {
         game.shake = 0.35;
         burst(b.x + b.w / 2, b.y + b.h, '#c9b184', 14);
-        if (p.onGround && Math.abs(p.x - b.x) < 210) hurt();
+        if (p.onGround && Math.abs(p.x - b.x) < (b.phase === 2 ? 280 : 210)) hurt();
       }
       b.vy = 0; b.onGround = true;
     } else b.onGround = false;
     b.shotT -= dt;
     if (b.shotT <= 0 && game.level.enemies.length < 14) {
-      b.shotT = 7;
+      b.shotT = b.phase === 2 ? 4.5 : 7;
       game.level.enemies.push({ type:'dvoika', x:b.x + b.w / 2, y:13 * TILE, w:30, h:30,
         vy:0, dir:-1, speed:70, alive:true, t:0, stompable:true });
     }
@@ -1650,7 +1802,7 @@ function updateBoss(dt) {
     b.x += Math.sin(b.t * 1.3) * 46 * dt;
     b.timer -= dt;
     if (b.timer <= 0) {
-      b.timer = 2.9;
+      b.timer = b.phase === 2 ? 2.0 : 2.9;
       const dx = (p.x + p.w / 2) - (b.x + b.w / 2);
       p.vx += Math.sign(dx) * 430;
       p.vy -= 140;
@@ -1659,22 +1811,22 @@ function updateBoss(dt) {
     }
     b.shotT -= dt;
     if (b.shotT <= 0) {
-      b.shotT = 2.7;
-      for (let k = -1; k <= 1; k++) {
-        game.shots.push({ x:b.x + b.w / 2, y:b.y + b.h / 2, vx:k * 130, vy:170, r:8, life:5, type:'orb' });
+      b.shotT = b.phase === 2 ? 1.9 : 2.7;
+      for (let k = b.phase === 2 ? -2 : -1; k <= (b.phase === 2 ? 2 : 1); k++) {
+        game.shots.push({ x:b.x + b.w / 2, y:b.y + b.h / 2, vx:k * 130, vy:b.phase === 2 ? 220 : 170, r:8, life:5, type:'orb' });
       }
     }
   } else {
     b.vy = Math.min(b.vy + GRAVITY * dt, MAX_FALL);
     b.dir = p.x < b.x ? -1 : 1;
-    b.x += b.dir * 62 * dt;
-    if (b.timer <= 0 && b.onGround) { b.vy = -660; b.timer = 2.1; }
+    b.x += b.dir * (b.phase === 2 ? 88 : 62) * dt;
+    if (b.timer <= 0 && b.onGround) { b.vy = -660; b.timer = b.phase === 2 ? 1.6 : 2.1; }
     b.y += b.vy * dt;
     if (b.y + b.h >= 15 * TILE) { b.y = 15 * TILE - b.h; b.vy = 0; b.onGround = true; }
     else b.onGround = false;
     b.shotT -= dt;
     if (b.shotT <= 0) {
-      b.shotT = 1.7;
+      b.shotT = b.phase === 2 ? 1.15 : 1.7;
       game.shots.push({ x:b.x + b.w / 2, y:b.y + 18, vx:b.dir * 270, vy:-40, r:7, life:4, type:'paper' });
       if (b.hp <= 3) game.shots.push({ x:b.x + b.w / 2, y:b.y + 18, vx:b.dir * 270, vy:90, r:7, life:4, type:'paper' });
     }
@@ -1771,12 +1923,13 @@ function update(dt) {
    ============================================================ */
 const THEME_BASE = {
   library:'class', math:'class', lab:'gym', winter:'nature',
-  stage:'gym', staff:'corridor', attic:'corridor', server:'gym'
+  stage:'gym', staff:'corridor', attic:'corridor', server:'gym', gold:'gym'
 };
 const THEME_TINT = {
   library:'rgba(120,70,30,.10)', math:'rgba(20,40,110,.40)', lab:'rgba(8,16,40,.58)',
   winter:'rgba(210,235,255,.30)', stage:'rgba(70,10,70,.34)',
-  staff:'rgba(255,220,150,.10)', attic:'rgba(60,40,20,.38)', server:'rgba(0,40,60,.58)'
+  staff:'rgba(255,220,150,.10)', attic:'rgba(60,40,20,.38)', server:'rgba(0,40,60,.58)',
+  gold:'rgba(255,200,60,.24)'
 };
 
 function drawThemeTint() {
@@ -1859,6 +2012,13 @@ function drawThemeExtras() {
     for (let i = 0; i < 5; i++) {
       const x = i * 280 - (cam * 0.3) % 280;
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 180, 300); ctx.stroke();
+    }
+  } else if (theme === 'gold') {
+    for (let i = 0; i < 46; i++) {
+      const x = (i * 173 + game.t * 26) % W;
+      const y = (i * 97 + Math.sin(game.t + i) * 40 + 120) % 400;
+      ctx.fillStyle = 'rgba(255,230,140,' + (0.3 + 0.5 * Math.abs(Math.sin(game.t * 2 + i))) + ')';
+      ctx.beginPath(); ctx.arc(x, y, 1.5 + (i % 3), 0, 7); ctx.fill();
     }
   }
 }
@@ -2923,6 +3083,10 @@ $('btnAgain').addEventListener('click', () => startRun(0));
 $('btnWinMenu').addEventListener('click', showMenu);
 $('btnPause').addEventListener('click', togglePause);
 $('btnMute').addEventListener('click', toggleMute);
+$('btnShop').addEventListener('click', openShop);
+$('btnRecords').addEventListener('click', openRecords);
+$('btnShopClose').addEventListener('click', showMenu);
+$('btnRecClose').addEventListener('click', showMenu);
 
 /* ============================================================
    ДИАГНОСТИКА (?diag=1)
@@ -3016,10 +3180,13 @@ try {
       startBoss();
     }
   }
+  if (q.has('shop')) openShop();
+  if (q.has('records')) openRecords();
   if (q.has('diag') || q.has('demo')) {
     window.__game = game;
     window.__input = input;
     window.__diag = validateAll();
+
   }
 } catch (e) {}
 
