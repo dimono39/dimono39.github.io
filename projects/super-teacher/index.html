@@ -1233,7 +1233,7 @@ function openRecords() {
 /* ============================================================
    ЭКРАНЫ
    ============================================================ */
-const SCREENS = ['scr-menu','scr-pause','scr-complete','scr-gameover','scr-win'];
+const SCREENS = ['scr-menu','scr-pause','scr-complete','scr-gameover','scr-win','scr-shop','scr-records'];
 function hideScreens() {
   SCREENS.forEach(id => $(id).classList.add('hidden'));
   $('hud').style.opacity = '1';
@@ -1729,9 +1729,9 @@ function updateLasers(dt) {
 }
 
 const BOSS_INFO = {
-  clock: { name: 'Будильник-чемпион', hp: 5, w: 60, h: 58 },
-  generator: { name: 'Генератор', hp: 5, w: 66, h: 62 },
-  director: { name: 'Директор', hp: 6, w: 56, h: 68 }
+  clock: { name: 'Будильник-чемпион', hp: 4, w: 60, h: 58 },
+  generator: { name: 'Генератор', hp: 4, w: 66, h: 62 },
+  director: { name: 'Директор', hp: 5, w: 56, h: 68 }
 };
 
 function startBoss() {
@@ -1748,6 +1748,11 @@ function startBoss() {
   if (game.boss.type === 'generator') game.boss.y -= 55;
   game.boss.baseY = game.boss.y;
   game.shots = [];
+  // передышка перед боссом: +1 сердце и яблоко в центре арены
+  game.lives = Math.min(5, game.lives + 1);
+  game.player.invuln = 1.6;
+  game.level.items.push({ kind:'apple', x:(a.x0 + a.x1) / 2, y:15 * TILE - 46, r:11 });
+  updateHUD();
   Music.start('gym');
   say('start');
   game.shake = 0.3;
@@ -1779,21 +1784,21 @@ function updateBoss(dt) {
   if (b.type === 'clock') {
     b.vy = Math.min(b.vy + GRAVITY * dt, MAX_FALL);
     b.dir = p.x < b.x ? -1 : 1;
-    b.x += b.dir * (b.phase === 2 ? 132 : 95) * dt;
-    if (b.timer <= 0 && b.onGround) { b.vy = -800; b.timer = b.phase === 2 ? 1.3 : 1.9; }
+    b.x += b.dir * (b.phase === 2 ? 108 : 82) * dt;
+    if (b.timer <= 0 && b.onGround) { b.vy = -800; b.timer = b.phase === 2 ? 1.7 : 2.3; }
     b.y += b.vy * dt;
     if (b.y + b.h >= 15 * TILE) {
       b.y = 15 * TILE - b.h;
       if (!b.onGround) {
         game.shake = 0.35;
         burst(b.x + b.w / 2, b.y + b.h, '#c9b184', 14);
-        if (p.onGround && Math.abs(p.x - b.x) < (b.phase === 2 ? 280 : 210)) hurt();
+        if (p.onGround && Math.abs(p.x - b.x) < (b.phase === 2 ? 185 : 140)) hurt();
       }
       b.vy = 0; b.onGround = true;
     } else b.onGround = false;
     b.shotT -= dt;
     if (b.shotT <= 0 && game.level.enemies.length < 14) {
-      b.shotT = b.phase === 2 ? 4.5 : 7;
+      b.shotT = b.phase === 2 ? 6.5 : 9;
       game.level.enemies.push({ type:'dvoika', x:b.x + b.w / 2, y:13 * TILE, w:30, h:30,
         vy:0, dir:-1, speed:70, alive:true, t:0, stompable:true });
     }
@@ -1802,7 +1807,7 @@ function updateBoss(dt) {
     b.x += Math.sin(b.t * 1.3) * 46 * dt;
     b.timer -= dt;
     if (b.timer <= 0) {
-      b.timer = b.phase === 2 ? 2.0 : 2.9;
+      b.timer = b.phase === 2 ? 2.4 : 3.4;
       const dx = (p.x + p.w / 2) - (b.x + b.w / 2);
       p.vx += Math.sign(dx) * 430;
       p.vy -= 140;
@@ -1811,22 +1816,22 @@ function updateBoss(dt) {
     }
     b.shotT -= dt;
     if (b.shotT <= 0) {
-      b.shotT = b.phase === 2 ? 1.9 : 2.7;
+      b.shotT = b.phase === 2 ? 2.3 : 3.2;
       for (let k = b.phase === 2 ? -2 : -1; k <= (b.phase === 2 ? 2 : 1); k++) {
-        game.shots.push({ x:b.x + b.w / 2, y:b.y + b.h / 2, vx:k * 130, vy:b.phase === 2 ? 220 : 170, r:8, life:5, type:'orb' });
+        game.shots.push({ x:b.x + b.w / 2, y:b.y + b.h / 2, vx:k * 120, vy:b.phase === 2 ? 195 : 160, r:8, life:5, type:'orb' });
       }
     }
   } else {
     b.vy = Math.min(b.vy + GRAVITY * dt, MAX_FALL);
     b.dir = p.x < b.x ? -1 : 1;
-    b.x += b.dir * (b.phase === 2 ? 88 : 62) * dt;
-    if (b.timer <= 0 && b.onGround) { b.vy = -660; b.timer = b.phase === 2 ? 1.6 : 2.1; }
+    b.x += b.dir * (b.phase === 2 ? 70 : 52) * dt;
+    if (b.timer <= 0 && b.onGround) { b.vy = -660; b.timer = b.phase === 2 ? 1.9 : 2.5; }
     b.y += b.vy * dt;
     if (b.y + b.h >= 15 * TILE) { b.y = 15 * TILE - b.h; b.vy = 0; b.onGround = true; }
     else b.onGround = false;
     b.shotT -= dt;
     if (b.shotT <= 0) {
-      b.shotT = b.phase === 2 ? 1.15 : 1.7;
+      b.shotT = b.phase === 2 ? 1.55 : 2.1;
       game.shots.push({ x:b.x + b.w / 2, y:b.y + 18, vx:b.dir * 270, vy:-40, r:7, life:4, type:'paper' });
       if (b.hp <= 3) game.shots.push({ x:b.x + b.w / 2, y:b.y + 18, vx:b.dir * 270, vy:90, r:7, life:4, type:'paper' });
     }
