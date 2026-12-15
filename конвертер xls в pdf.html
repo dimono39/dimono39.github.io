@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XLSX → PDF (пакетно, ZIP, кириллица)</title>
+
+<!-- 1. jsPDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<!-- 2. jspdf-autotable -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+<!-- 3. SheetJS -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<!-- 4. JSZip -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<style>
+  :root {
+    --bg: #f5f7fb; --card: #ffffff; --accent: #2563eb; --accent-hover: #1d4ed8;
+    --text: #1f2937; --muted: #6b7280; --border: #e5e7eb; --ok: #059669; --err: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+    display: flex; align-items: flex-start; justify-content: center; padding: 24px;
+  }
+  .app {
+    background: var(--card); border-radius: 16px; box-shadow: 0 10px 40px rgba(0,0,0,.08);
+    max-width: 760px; width: 100%; padding: 32px;
+  }
+  h1 { margin: 0 0 8px; font-size: 22px; }
+  p.sub { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+  .drop {
+    border: 2px dashed var(--border); border-radius: 12px; padding: 36px 20px;
+    text-align: center; cursor: pointer; transition: all .15s; background: #fafbff;
+  }
+  .drop:hover, .drop.drag { border-color: var(--accent); background: #eef4ff; }
+  .drop strong { font-size: 15px; }
+  .drop .hint { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .file-list { margin-top: 16px; display: none; }
+  .file-list.show { display: block; }
+  .file-item {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+    background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px;
+    margin-bottom: 6px; font-size: 13px;
+  }
+  .file-item .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-item .remove { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; }
+  .options { margin: 18px 0; display: flex; gap: 16px; flex-wrap: wrap; }
+  .options label { font-size: 14px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .btn {
+    width: 100%; padding: 14px; background: var(--accent); color: #fff; border: none;
+    border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: background .15s;
+  }
+  .btn:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn:disabled { background: #cbd5e1; cursor: not-allowed; }
+  .status { margin-top: 14px; font-size: 14px; text-align: center; min-height: 20px; }
+  .status.ok { color: var(--ok); }
+  .status.err { color: var(--err); }
+  .progress { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; margin-top: 10px; display: none; }
+  .progress.show { display: block; }
+  .progress-bar { height: 100%; background: var(--accent); width: 0%; transition: width .2s; }
+  .results { margin-top: 16px; display: none; }
+  .results.show { display: block; }
+  .results-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px; gap: 10px;
+  }
+  .results-head h3 { margin: 0; font-size: 15px; }
+  .btn-zip {
+    background: #059669; color: #fff; border: none; border-radius: 8px;
+    padding: 9px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-zip:hover:not(:disabled) { background: #047857; }
+  .btn-zip:disabled { background: #cbd5e1; cursor: not-allowed; }
+  .result-item {
+    display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+    background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px;
+    margin-bottom: 6px; font-size: 13px;
+  }
+  .result-item.has-warning {
+    background: #fffbeb; border-color: #fde68a;
+  }
+  .result-item .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .result-item .warn-badge {
+    font-size: 11px; color: #b45309; background: #fef3c7;
+    padding: 2px 8px; border-radius: 10px; white-space: nowrap;
+  }
+  .result-item a {
+    background: var(--accent); color: #fff; text-decoration: none;
+    padding: 6px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; white-space: nowrap;
+  }
+  .result-item a:hover { background: var(--accent-hover); }
+  input[type=file] { display: none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>📄 XLSX → PDF (пакетно, ZIP, кириллица)</h1>
+  <p class="sub">Файлы не покидают браузер. Большие листы (> 500 строк) не рендерятся таблицей, чтобы избежать сбоя.</p>
+
+  <div class="drop" id="drop">
+    <div><strong>Перетащите .xlsx сюда</strong> или нажмите для выбора</div>
+    <div class="hint">Поддерживаются .xlsx и .xls, можно выбрать несколько</div>
+  </div>
+
+  <input type="file" id="fileInput" accept=".xlsx,.xls" multiple />
+  <div class="file-list" id="fileList"></div>
+
+  <div class="options">
+    <label><input type="checkbox" id="optLandscape" checked /> Альбомная ориентация</label>
+    <label><input type="checkbox" id="optHeaders" checked /> Первая строка — заголовок</label>
+  </div>
+
+  <button class="btn" id="convertBtn" disabled>Конвертировать все в PDF</button>
+  <div class="progress" id="progress"><div class="progress-bar" id="progressBar"></div></div>
+  <div class="status" id="status"></div>
+
+  <div class="results" id="results">
+    <div class="results-head">
+      <h3>Готовые файлы</h3>
+      <button class="btn-zip" id="zipBtn" disabled>📦 Скачать всё в ZIP</button>
+    </div>
+    <div id="resultsList"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    document.getElementById("status").textContent = "Ошибка: jsPDF не загрузился.";
+    document.getElementById("status").className = "status err";
+    return;
+  }
+  if (!window.XLSX) {
+    document.getElementById("status").textContent = "Ошибка: SheetJS (XLSX) не загрузился.";
+    document.getElementById("status").className = "status err";
+    return;
+  }
+  if (!window.JSZip) {
+    document.getElementById("status").textContent = "Ошибка: JSZip не загрузился.";
+    document.getElementById("status").className = "status err";
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+
+  // ★ Пороги безопасности
+  const MAX_ROWS_FOR_TABLE = 500;    // строк на лист
+  const MAX_COLS_FOR_TABLE = 30;     // колонок на лист
+
+  const drop        = document.getElementById("drop");
+  const fileInput   = document.getElementById("fileInput");
+  const fileListEl  = document.getElementById("fileList");
+  const convertBtn  = document.getElementById("convertBtn");
+  const statusEl    = document.getElementById("status");
+  const progressEl  = document.getElementById("progress");
+  const progressBar = document.getElementById("progressBar");
+  const optLand     = document.getElementById("optLandscape");
+  const optHead     = document.getElementById("optHeaders");
+  const resultsEl   = document.getElementById("results");
+  const resultsList = document.getElementById("resultsList");
+  const zipBtn      = document.getElementById("zipBtn");
+
+  let files = [];
+  let lastResults = [];
+  let fontBase64Cache = null;
+
+  // ---------- Шрифт DejaVu Sans ----------
+  async function getFontBase64() {
+    if (fontBase64Cache) return fontBase64Cache;
+    const fontUrl = "https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf/DejaVuSans.ttf";
+    const res = await fetch(fontUrl);
+    if (!res.ok) throw new Error("Не удалось загрузить шрифт DejaVu Sans.");
+    const buf = await res.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    let binary = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    fontBase64Cache = btoa(binary);
+    return fontBase64Cache;
+  }
+
+  // ---------- Drag & Drop ----------
+  drop.addEventListener("click", () => fileInput.click());
+  drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("drag"); });
+  drop.addEventListener("dragleave", () => drop.classList.remove("drag"));
+  drop.addEventListener("drop", (e) => {
+    e.preventDefault(); drop.classList.remove("drag");
+    addFiles(e.dataTransfer.files);
+  });
+  fileInput.addEventListener("change", (e) => { addFiles(e.target.files); fileInput.value = ""; });
+
+  function addFiles(fileList) {
+    for (const f of fileList) {
+      const name = f.name.toLowerCase();
+      if (!name.endsWith(".xlsx") && !name.endsWith(".xls")) {
+        setStatus("Пропущен файл (не Excel): " + f.name, "err");
+        continue;
+      }
+      const dup = files.some((ex) => ex.name === f.name && ex.size === f.size);
+      if (!dup) files.push(f);
+    }
+    renderFileList();
+  }
+
+  function renderFileList() {
+    fileListEl.innerHTML = "";
+    if (files.length === 0) {
+      fileListEl.classList.remove("show");
+      convertBtn.disabled = true;
+      return;
+    }
+    fileListEl.classList.add("show");
+    files.forEach((f, idx) => {
+      const div = document.createElement("div");
+      div.className = "file-item";
+      div.innerHTML = '<span class="name">' + escapeHtml(f.name) +
+        " (" + formatSize(f.size) + ')</span>' +
+        '<button class="remove" data-idx="' + idx + '" title="Убрать">✕</button>';
+      fileListEl.appendChild(div);
+    });
+    convertBtn.disabled = false;
+  }
+
+  fileListEl.addEventListener("click", (e) => {
+    const btn = e.target.closest(".remove");
+    if (!btn) return;
+    files.splice(parseInt(btn.dataset.idx, 10), 1);
+    renderFileList();
+  });
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function formatSize(b) {
+    if (b < 1024) return b + " Б";
+    if (b < 1048576) return (b / 1024).toFixed(1) + " КБ";
+    return (b / 1048576).toFixed(2) + " МБ";
+  }
+  function setStatus(text, type) {
+    statusEl.textContent = text || "";
+    statusEl.className = "status" + (type ? " " + type : "");
+  }
+  function timestampName() {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, "0");
+    return "pdf_" + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) +
+           "_" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + ".zip";
+  }
+
+  // ---------- Пакетная конвертация ----------
+  convertBtn.addEventListener("click", async () => {
+    if (files.length === 0) return;
+
+    convertBtn.disabled = true;
+    zipBtn.disabled = true;
+    setStatus("Загружаю шрифт с кириллицей…");
+    progressEl.classList.add("show");
+    progressBar.style.width = "5%";
+    resultsList.innerHTML = "";
+    resultsEl.classList.remove("show");
+    lastResults = [];
+
+    let fontBase64;
+    try {
+      fontBase64 = await getFontBase64();
+    } catch (err) {
+      setStatus("Ошибка загрузки шрифта: " + err.message, "err");
+      convertBtn.disabled = false;
+      return;
+    }
+
+    const total = files.length;
+    let success = 0, failed = 0, skippedSheets = 0;
+
+    for (let i = 0; i < total; i++) {
+      const file = files[i];
+      setStatus("Обработка " + (i + 1) + " / " + total + ": " + file.name);
+      progressBar.style.width = (10 + (i / total) * 85).toFixed(1) + "%";
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const wb = XLSX.read(buffer, { type: "array", cellDates: true });
+        const result = buildPdfBlobUrl(wb, fontBase64);
+        const outName = file.name.replace(/\.(xlsx|xls)$/i, "") + ".pdf";
+        lastResults.push({
+          name: outName,
+          url: result.url,
+          skipped: result.skipped,
+        });
+        skippedSheets += result.skipped;
+        success++;
+      } catch (err) {
+        console.error("Ошибка при обработке " + file.name, err);
+        failed++;
+      }
+      await new Promise((r) => setTimeout(r, 30));
+    }
+
+    progressBar.style.width = "100%";
+
+    if (lastResults.length) {
+      resultsList.innerHTML = lastResults.map((r) => {
+        const warn = r.skipped > 0
+          ? '<span class="warn-badge" title="Пропущено листов из-за размера">' +
+            "⚠️ " + r.skipped + "</span>"
+          : "";
+        return '<div class="result-item' + (r.skipped > 0 ? " has-warning" : "") + '">' +
+          '<span class="name">' + escapeHtml(r.name) + "</span>" +
+          warn +
+          '<a href="' + r.url + '" download="' + escapeHtml(r.name) + '">Скачать</a>' +
+        "</div>";
+      }).join("");
+      resultsEl.classList.add("show");
+      zipBtn.disabled = lastResults.length === 0;
+    }
+
+    let msg = "✅ Готово: " + success + " из " + total + ".";
+    if (skippedSheets > 0) {
+      msg += " Пропущено листов из-за размера: " + skippedSheets + ".";
+    }
+    if (failed > 0) {
+      msg += " Ошибок: " + failed + " (см. консоль).";
+    }
+    setStatus(msg, failed > 0 ? "err" : "ok");
+
+    convertBtn.disabled = false;
+    setTimeout(() => {
+      progressEl.classList.remove("show");
+      progressBar.style.width = "0%";
+    }, 1200);
+  });
+
+  // ---------- Скачивание всех PDF в ZIP ----------
+  zipBtn.addEventListener("click", async () => {
+    if (!lastResults.length) return;
+    zipBtn.disabled = true;
+    setStatus("Упаковываю в ZIP…");
+
+    try {
+      const zip = new JSZip();
+      const usedNames = new Set();
+
+      for (const r of lastResults) {
+        let entryName = r.name;
+        let counter = 1;
+        while (usedNames.has(entryName)) {
+          entryName = r.name.replace(/\.pdf$/i, "") + " (" + counter + ").pdf";
+          counter++;
+        }
+        usedNames.add(entryName);
+
+        const resp = await fetch(r.url);
+        const blob = await resp.blob();
+        zip.file(entryName, blob);
+      }
+
+      const zipBlob = await zip.generateAsync({
+        type: "blob",
+        compression: "DEFLATE",
+        compressionOptions: { level: 6 },
+      });
+
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(zipBlob);
+      a.download = timestampName();
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        URL.revokeObjectURL(a.href);
+        a.remove();
+      }, 1000);
+
+      setStatus("✅ ZIP-архив сохранён (" + lastResults.length + " файлов).", "ok");
+    } catch (err) {
+      console.error(err);
+      setStatus("Ошибка ZIP: " + err.message, "err");
+    } finally {
+      zipBtn.disabled = false;
+    }
+  });
+
+  // ---------- Генерация PDF для одной книги ----------
+  // Возвращает { url, skipped } — количество пропущенных листов
+  function buildPdfBlobUrl(workbook, fontBase64) {
+    const orientation = optLand.checked ? "landscape" : "portrait";
+    const useHeaders  = optHead.checked;
+
+    const pdf = new jsPDF({ orientation, unit: "mm", format: "a4" });
+
+    if (typeof pdf.autoTable !== "function") {
+      throw new Error("pdf.autoTable не найден. Проверьте порядок загрузки скриптов.");
+    }
+
+    // Регистрируем кириллический шрифт
+    pdf.addFileToVFS("DejaVuSans.ttf", fontBase64);
+    pdf.addFont("DejaVuSans.ttf", "DejaVuSans", "normal");
+    pdf.setFont("DejaVuSans");
+
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+    const margin = 10;
+    let firstSheet = true;
+    let skipped = 0;
+
+    workbook.SheetNames.forEach((sheetName) => {
+      const sheet = workbook.Sheets[sheetName];
+      const rows = XLSX.utils.sheet_to_json(sheet, {
+        header: 1, raw: false, defval: "", blankrows: false,
+      });
+      if (!rows.length) return;
+
+      // ★ Проверка размеров: защита от переполнения стека в jspdf-autotable
+      const colCount = rows.reduce((max, row) => Math.max(max, row.length), 0);
+      const rowCount = rows.length;
+      const tooBig = rowCount > MAX_ROWS_FOR_TABLE || colCount > MAX_COLS_FOR_TABLE;
+
+      if (!firstSheet) pdf.addPage();
+      firstSheet = false;
+
+      pdf.setFontSize(13);
+      pdf.setTextColor(30, 41, 59);
+      pdf.setFont("DejaVuSans");
+      pdf.text("Лист: " + sheetName, margin, margin + 5);
+
+      if (tooBig) {
+        // Пропускаем рендеринг таблицы, но выводим понятное предупреждение
+        skipped++;
+        pdf.setFontSize(10);
+        pdf.setTextColor(180, 83, 9); // янтарный
+        pdf.text(
+          "⚠️ Лист слишком большой для PDF-таблицы " +
+          "(" + rowCount + " строк × " + colCount + " колонок). " +
+          "Лимит: " + MAX_ROWS_FOR_TABLE + " строк, " + MAX_COLS_FOR_TABLE + " колонок. " +
+          "Сократите данные в Excel и повторите конвертацию.",
+          margin, margin + 15, { maxWidth: pageW - margin * 2 }
+        );
+        // Выводим первые 20 строк как текстовый список для наглядности
+        const preview = rows.slice(0, 20);
+        let y = margin + 30;
+        pdf.setFontSize(8);
+        pdf.setTextColor(100);
+        preview.forEach((row) => {
+          if (y > pageH - margin - 5) return;
+          const line = row.map((c) => String(c)).join(" | ").slice(0, 150);
+          pdf.text(line, margin, y, { maxWidth: pageW - margin * 2 });
+          y += 5;
+        });
+        if (rowCount > 20) {
+          if (y <= pageH - margin - 5) {
+            pdf.setTextColor(150);
+            pdf.text("… и ещё " + (rowCount - 20) + " строк", margin, y);
+          }
+        }
+        return; // переходим к следующему листу
+      }
+
+      // Обычный рендеринг таблицы
+      pdf.autoTable({
+        startY: margin + 10,
+        head: useHeaders ? [rows[0]] : undefined,
+        body: useHeaders ? rows.slice(1) : rows,
+        margin: { left: margin, right: margin, top: margin + 5, bottom: margin },
+        styles: {
+          font: "DejaVuSans",
+          fontSize: 8,
+          cellPadding: 1.5,
+          overflow: "linebreak",
+          valign: "top",
+          textColor: [31, 41, 55],
+          lineColor: [229, 231, 235],
+          lineWidth: 0.1,
+        },
+        headStyles: {
+          font: "DejaVuSans",
+          fillColor: [37, 99, 235],
+          textColor: [255, 255, 255],
+          fontStyle: "bold",
+          fontSize: 8,
+        },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        theme: "grid",
+        tableWidth: pageW - margin * 2,
+      });
+
+      const pages = pdf.internal.getNumberOfPages();
+      for (let i = 1; i <= pages; i++) {
+        pdf.setPage(i);
+        pdf.setFontSize(8);
+        pdf.setTextColor(150);
+        pdf.setFont("DejaVuSans");
+        pdf.text(i + " / " + pages, pageW - margin, pageH - 5, { align: "right" });
+      }
+    });
+
+    return { url: pdf.output("bloburl"), skipped: skipped };
+  }
+})();
+</script>
+</body>
+</html>
