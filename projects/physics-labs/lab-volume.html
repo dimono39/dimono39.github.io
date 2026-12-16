@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Интерактивная лабораторная работа по физике для 7 класса: измеряем объём твёрдого тела с помощью мензурки и воды.">
+<meta name="theme-color" content="#080d14">
+<title>Измерение объёма твёрдого тела — лабораторная №4</title>
+<link rel="icon" href="../../favicon.ico">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/theme.js"></script>
+</head>
+<body>
+<div class="shell">
+  <header class="site-header">
+    <a class="backlink" href="index.html">← Все лабораторные</a>
+    <div class="top-actions">
+      <a class="top-link" href="../../index.html">Проекты</a>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Переключить на светлую тему">
+        <span class="theme-icon" data-theme-icon aria-hidden="true">☾</span>
+        <span data-theme-label>Тёмная</span>
+      </button>
+      <span class="pill">Лабораторная №4</span>
+    </div>
+  </header>
+
+  <main>
+    <noscript>
+      <p style="margin:0 0 18px;padding:14px 16px;border:1px solid #32465f;border-radius:12px;background:#101923;color:#c8d6e5">
+        Для интерактивной части включите JavaScript. Текст задания и формулы остаются доступны.
+      </p>
+    </noscript>
+
+    <section class="lab-hero">
+      <p class="eyebrow">Лабораторная работа №4</p>
+      <h1>Объём твёрдого <span class="grad-text">тела</span></h1>
+      <p class="lab-lead">Опустите тело на нити в мензурку с водой. Объём тела равен разности конечного и начального объёмов воды.</p>
+      <div class="hero-facts">
+        <div class="fact">
+          <span>Цель работы</span>
+          <p>Научиться измерять объём твёрдого тела с помощью измерительного цилиндра и воды.</p>
+        </div>
+        <div class="fact">
+          <span>Оборудование</span>
+          <p>Мензурка с водой, тела на нити: камень, металлический цилиндр, ключ.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="formula-strip two" aria-label="Ключевые формулы">
+      <div class="formula-card">
+        <span class="formula-name">Объём тела</span>
+        <div class="formula-expr">V = V₂ − V₁</div>
+        <p class="formula-hint">Объём тела равен разности объёмов воды после и до погружения.</p>
+      </div>
+      <div class="formula-card">
+        <span class="formula-name">Единицы объёма</span>
+        <div class="formula-expr">1 мл = 1 см³</div>
+        <p class="formula-hint">Один миллилитр равен одному кубическому сантиметру.</p>
+      </div>
+    </section>
+
+    <section class="lab-layout" aria-label="Интерактивный опыт">
+      <div class="panel scene-panel" aria-labelledby="volume-panel-title">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Опыт</span>
+            <h2 class="panel-title" id="volume-panel-title">Тело в мензурке</h2>
+          </div>
+          <span class="panel-meta">цена деления 10 мл</span>
+        </div>
+        <div class="scene-wrap">
+          <svg class="scene-svg" id="volumeSvg" viewBox="0 0 600 400" role="img" aria-labelledby="volumeTitle volumeDesc">
+            <title id="volumeTitle">Мензурка с водой и телом на нити</title>
+            <desc id="volumeDesc">Тело опускается в воду, уровень воды в мензурке поднимается.</desc>
+            <defs>
+              <clipPath id="volumeWaterClip">
+                <path d="M 208 84 L 208 328 Q 208 346 228 346 L 372 346 Q 392 346 392 328 L 392 84 Z"/>
+              </clipPath>
+            </defs>
+            <g aria-hidden="true">
+              <path class="beaker-glass" d="M 200 78 L 200 330 Q 200 354 224 354 L 376 354 Q 400 354 400 330 L 400 78 Z"/>
+              <line class="volume-string" id="volumeString" x1="300" y1="16" x2="300" y2="130"/>
+              <g id="volumeObject"></g>
+              <g clip-path="url(#volumeWaterClip)">
+                <rect class="beaker-water" id="volumeWater" x="208" y="242" width="184" height="104"/>
+                <ellipse class="beaker-water-top" id="volumeSurface" cx="300" cy="242" rx="92" ry="7"/>
+              </g>
+              <path class="beaker-outline" d="M 200 78 L 200 330 Q 200 354 224 354 L 376 354 Q 400 354 400 330 L 400 78"/>
+              <ellipse class="beaker-rim" cx="300" cy="78" rx="100" ry="11"/>
+              <g id="volumeTicks"></g>
+            </g>
+          </svg>
+        </div>
+        <div class="scene-readouts" aria-label="Текущие данные">
+          <div class="readout">
+            <span>Начальный объём V₁</span>
+            <b id="startVolumeOut">200 мл</b>
+          </div>
+          <div class="readout">
+            <span>Сейчас в сосуде</span>
+            <b id="currentVolumeOut">200 мл</b>
+          </div>
+          <div class="readout is-accent">
+            <span>Объём тела</span>
+            <b id="bodyVolumeOut">—</b>
+          </div>
+        </div>
+        <p class="stage-caption">Тело опускают на нити. Уровень воды измеряют по шкале мензурки.</p>
+      </div>
+
+      <aside class="panel control-panel" aria-labelledby="controls-title">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Ход работы</span>
+            <h2 class="panel-title" id="controls-title">Измерьте объём</h2>
+          </div>
+          <span class="panel-meta">3 шага</span>
+        </div>
+        <div class="control-steps">
+          <section class="control-step" aria-labelledby="step-1">
+            <div class="step-head">
+              <span class="step-num">1</span>
+              <div class="step-copy">
+                <h3 id="step-1">Выберите тело</h3>
+                <p>Сначала запишите начальный объём воды V₁.</p>
+              </div>
+            </div>
+            <div class="choice-row" role="group" aria-label="Тело для измерения">
+              <button class="choice-btn" type="button" data-body="stone" aria-pressed="true">Камень</button>
+              <button class="choice-btn" type="button" data-body="cylinder" aria-pressed="false">Цилиндр</button>
+              <button class="choice-btn" type="button" data-body="key" aria-pressed="false">Ключ</button>
+            </div>
+          </section>
+
+          <section class="control-step" aria-labelledby="step-2">
+            <div class="step-head">
+              <span class="step-num">2</span>
+              <div class="step-copy">
+                <h3 id="step-2">Погрузите тело</h3>
+                <p>Тело должно полностью оказаться в воде.</p>
+              </div>
+            </div>
+            <button class="btn secondary control-btn" type="button" id="toggleBtn" aria-pressed="false">Погрузить тело</button>
+          </section>
+
+          <section class="control-step" aria-labelledby="step-3">
+            <div class="step-head">
+              <span class="step-num" id="step3Num">3</span>
+              <div class="step-copy">
+                <h3 id="step-3">Запишите объём</h3>
+                <p>Прибор покажет конечный объём V₂.</p>
+              </div>
+            </div>
+            <button class="btn primary control-btn" type="button" id="recordBtn" disabled>Записать измерение</button>
+            <p class="control-hint" id="recordHint">Нажмите «Погрузить тело».</p>
+          </section>
+        </div>
+        <div class="control-footer">
+          <button class="reset-btn" type="button" id="resetBtn"><span aria-hidden="true">↺</span> Начать заново</button>
+          <p class="equipment">Мензурка, вода, тела на нити</p>
+        </div>
+      </aside>
+    </section>
+
+    <section class="data-grid" aria-label="Результаты опыта">
+      <div class="panel data-panel" aria-labelledby="journal-title">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Измерения</span>
+            <h2 class="panel-title" id="journal-title">Журнал опыта</h2>
+          </div>
+          <span class="panel-meta" id="journalBadge">0 из 3</span>
+        </div>
+        <div class="table-wrap">
+          <table class="measure-table">
+            <caption>Объём тела вычисляют по разности показаний мензурки.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Тело</th>
+                <th scope="col">V₁, мл</th>
+                <th scope="col">V₂, мл</th>
+                <th scope="col">V, мл</th>
+              </tr>
+            </thead>
+            <tbody id="journalBody"></tbody>
+          </table>
+        </div>
+        <div class="table-foot">
+          <span>Объём вытесненной воды равен объёму тела.</span>
+          <code>V = V₂ − V₁</code>
+        </div>
+      </div>
+
+      <aside class="panel insight-panel" aria-labelledby="insight-title">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Понимание</span>
+            <h2 class="panel-title" id="insight-title">Почему так получается</h2>
+          </div>
+        </div>
+        <div class="insight-body">
+          <p>Когда тело полностью погружается в воду, оно вытесняет ровно такой объём жидкости, какой занимает само.</p>
+          <ul>
+            <li>Сначала снимают показание V₁ — объём воды без тела.</li>
+            <li>Затем тело полностью погружают и снимают V₂.</li>
+            <li>Тело не должно плавать на поверхности или касаться стенок.</li>
+            <li>1 мл = 1 см³, поэтому объём сразу получается в кубических сантиметрах.</li>
+          </ul>
+        </div>
+      </aside>
+    </section>
+
+    <section class="panel result-panel" id="resultPanel" aria-labelledby="resultTitle">
+      <div class="result-main">
+        <p class="eyebrow" id="resultTitle">Объём тела</p>
+        <div class="result-number">
+          <span id="resultValue" aria-live="polite" aria-atomic="true">—</span>
+          <span class="result-unit" id="resultUnit" hidden>мл</span>
+        </div>
+        <p class="result-caption" id="resultCaption">Опустите тело в воду и запишите измерение.</p>
+      </div>
+      <div class="result-formula-block">
+        <span class="result-label">Формула</span>
+        <div class="result-formula">V = V₂ − V₁</div>
+        <p class="result-formula-note">V₁ — объём воды до погружения, V₂ — после полного погружения.</p>
+      </div>
+      <div class="result-conclusion">
+        <span class="result-label">Вывод</span>
+        <p id="conclusionText">Здесь появится вывод об объёме выбранного тела.</p>
+      </div>
+    </section>
+  </main>
+
+  <p class="sr-only" id="liveStatus" aria-live="polite" aria-atomic="true"></p>
+
+  <footer class="site-footer">
+    <span>© 2026 · Учебный проект dimono39</span>
+    <a href="index.html">← Все лабораторные</a>
+  </footer>
+</div>
+
+<script src="assets/lab-kit.js"></script>
+<script src="assets/volume.js"></script>
+</body>
+</html>

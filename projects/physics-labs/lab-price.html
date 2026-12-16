@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Интерактивная лабораторная работа по физике для 7 класса: определяем цену деления линейки, термометра, мензурки и динамометра.">
+<meta name="theme-color" content="#080d14">
+<title>Цена деления измерительного прибора — лабораторная №1</title>
+<link rel="icon" href="../../favicon.ico">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/theme.js"></script>
+</head>
+<body>
+<div class="shell">
+  <header class="site-header">
+    <a class="backlink" href="index.html">← Все лабораторные</a>
+    <div class="top-actions">
+      <a class="top-link" href="../../index.html">Проекты</a>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Переключить на светлую тему">
+        <span class="theme-icon" data-theme-icon aria-hidden="true">☾</span>
+        <span data-theme-label>Тёмная</span>
+      </button>
+      <span class="pill">Лабораторная №1</span>
+    </div>
+  </header>
+
+  <main>
+    <noscript>
+      <p style="margin:0 0 18px;padding:14px 16px;border:1px solid #32465f;border-radius:12px;background:#101923;color:#c8d6e5">
+        Для интерактивной части включите JavaScript. Текст задания и формулы остаются доступны.
+      </p>
+    </noscript>
+
+    <section class="lab-hero">
+      <p class="eyebrow">Лабораторная работа №1</p>
+      <h1>Цена деления <span class="grad-text">прибора</span></h1>
+      <p class="lab-lead">Посмотрите на увеличенные шкалы разных приборов, посчитайте деления между подписанными штрихами и определите, что показывает одно деление.</p>
+      <div class="hero-facts">
+        <div class="fact">
+          <span>Цель работы</span>
+          <p>Научиться определять цену деления измерительного прибора и понимать, от чего зависит точность измерения.</p>
+        </div>
+        <div class="fact">
+          <span>Оборудование</span>
+          <p>Линейка, термометр, мензурка и динамометр с разными шкалами.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="formula-strip two" aria-label="Ключевые формулы">
+      <div class="formula-card">
+        <span class="formula-name">Цена деления</span>
+        <div class="formula-expr">c = (a − b) / n</div>
+        <p class="formula-hint">a и b — значения соседних подписанных штрихов, n — число делений между ними.</p>
+      </div>
+      <div class="formula-card">
+        <span class="formula-name">Показание прибора</span>
+        <div class="formula-expr">x = c · k</div>
+        <p class="formula-hint">Если отсчёт начинается от нуля, показание равно цене деления, умноженной на число делений.</p>
+      </div>
+    </section>
+
+    <section class="lab-layout" aria-label="Интерактивный опыт">
+      <div class="panel scene-panel" aria-labelledby="scale-panel-title">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Шкала</span>
+            <h2 class="panel-title" id="scale-panel-title">Увеличенный фрагмент</h2>
+          </div>
+          <span class="panel-meta">шкала прибора</span>
+        </div>
+
+        <div class="scene-wrap">
+          <svg class="scene-svg" id="scaleSvg" viewBox="0 0 600 300" role="img" aria-labelledby="scaleTitle scaleDesc">
+            <title id="scaleTitle">Шкала выбранного измерительного прибора</title>
+            <desc id="scaleDesc">Увеличенный фрагмент шкалы. Между подписанными штрихами нужно посчитать деления.</desc>
+            <g aria-hidden="true">
+              <rect class="scale-frame" x="44" y="54" width="512" height="196" rx="22"/>
+              <line class="scale-baseline" id="scaleBaseline" x1="92" y1="174" x2="508" y2="174"/>
+              <g id="scaleTicks"></g>
+              <text class="scale-value" id="scaleStart" x="92" y="228">0 см</text>
+              <text class="scale-value" id="scaleEnd" x="508" y="228" text-anchor="end">1 см</text>
+              <path class="scale-bracket" id="scaleBracket" d=""/>
+              <text class="scale-bracket-label" id="scaleBracketLabel" x="300" y="106" text-anchor="middle">n = ?</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="scene-readouts" aria-label="Текущие данные">
+          <div class="readout">
+            <span>Подписанные штрихи</span>
+            <b id="marksOut">0 см — 1 см</b>
+          </div>
+          <div class="readout">
+            <span>Разность значений</span>
+            <b id="intervalOut">1 см</b>
+          </div>
+          <div class="readout is-accent">
+            <span>Цена деления</span>
+            <b id="priceOut">—</b>
+          </div>
+        </div>
+        <p class="stage-caption">Увеличенный фрагмент шкалы. Считайте промежутки между соседними подписанными штрихами.</p>
+      </div>
+
+      <aside class="panel control-panel" aria-labelledby="controls-title">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Ход работы</span>
+            <h2 class="panel-title" id="controls-title">Определите цену деления</h2>
+          </div>
+          <span class="panel-meta">3 шага</span>
+        </div>
+
+        <div class="control-steps">
+          <section class="control-step" aria-labelledby="step-1">
+            <div class="step-head">
+              <span class="step-num">1</span>
+              <div class="step-copy">
+                <h3 id="step-1">Выберите прибор</h3>
+                <p>У каждого прибора своя шкала и своя цена деления.</p>
+              </div>
+            </div>
+            <div class="choice-row" role="group" aria-label="Измерительный прибор">
+              <button class="choice-btn" type="button" data-device="ruler" aria-pressed="true">Линейка</button>
+              <button class="choice-btn" type="button" data-device="thermometer" aria-pressed="false">Термометр</button>
+              <button class="choice-btn" type="button" data-device="beaker" aria-pressed="false">Мензурка</button>
+              <button class="choice-btn" type="button" data-device="dynamometer" aria-pressed="false">Динамометр</button>
+            </div>
+          </section>
+
+          <section class="control-step" aria-labelledby="step-2">
+            <div class="step-head">
+              <span class="step-num">2</span>
+              <div class="step-copy">
+                <h3 id="step-2">Посчитайте деления</h3>
+                <p>Сколько промежутков между подписанными штрихами?</p>
+              </div>
+            </div>
+            <div class="inline-stepper">
+              <button class="round-btn" type="button" id="minusBtn" aria-label="Уменьшить число делений">−</button>
+              <div class="load-display">
+                <b class="load-word" id="divisionsOut">1 деление</b>
+                <span class="load-mass">ваш ответ</span>
+              </div>
+              <button class="round-btn" type="button" id="plusBtn" aria-label="Увеличить число делений">+</button>
+            </div>
+          </section>
+
+          <section class="control-step" aria-labelledby="step-3">
+            <div class="step-head">
+              <span class="step-num" id="step3Num">3</span>
+              <div class="step-copy">
+                <h3 id="step-3">Проверьте результат</h3>
+                <p>Верный ответ сразу попадёт в журнал.</p>
+              </div>
+            </div>
+            <button class="btn primary control-btn" type="button" id="checkBtn">Проверить</button>
+            <p class="control-hint" id="checkHint">Посчитайте промежутки и нажмите «Проверить».</p>
+          </section>
+        </div>
+
+        <div class="control-footer">
+          <button class="reset-btn" type="button" id="resetBtn"><span aria-hidden="true">↺</span> Начать заново</button>
+          <p class="equipment">Линейка, термометр, мензурка, динамометр</p>
+        </div>
+      </aside>
+    </section>
+
+    <section class="data-grid" aria-label="Результаты опыта">
+      <div class="panel data-panel" aria-labelledby="journal-title">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Измерения</span>
+            <h2 class="panel-title" id="journal-title">Журнал опыта</h2>
+          </div>
+          <span class="panel-meta" id="journalBadge">0 из 4</span>
+        </div>
+        <div class="table-wrap">
+          <table class="measure-table">
+            <caption>Сравните шкалы разных приборов.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Прибор</th>
+                <th scope="col">Штрихи</th>
+                <th scope="col">Деления</th>
+                <th scope="col">Цена деления</th>
+              </tr>
+            </thead>
+            <tbody id="journalBody"></tbody>
+          </table>
+        </div>
+        <div class="table-foot">
+          <span>Цена деления — значение одного наименьшего деления.</span>
+          <code>c = (a − b) / n</code>
+        </div>
+      </div>
+
+      <aside class="panel insight-panel" aria-labelledby="insight-title">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Понимание</span>
+            <h2 class="panel-title" id="insight-title">Почему это важно</h2>
+          </div>
+        </div>
+        <div class="insight-body">
+          <p>Цена деления показывает, <strong>чему равно одно наименьшее деление</strong> на шкале прибора.</p>
+          <div class="insight-formula">c = (a − b) / n</div>
+          <p>Например, если между 40 и 60 мл помещается 10 промежутков, то цена деления равна 2 мл.</p>
+          <ul>
+            <li>Чем меньше цена деления, тем точнее прибор.</li>
+            <li>Цена деления выражается в единицах шкалы: мм, °C, мл, Н.</li>
+            <li>Сначала считают промежутки, а не сами штрихи.</li>
+          </ul>
+        </div>
+      </aside>
+    </section>
+
+    <section class="panel result-panel" id="resultPanel" aria-labelledby="resultTitle">
+      <div class="result-main">
+        <p class="eyebrow" id="resultTitle">Цена деления</p>
+        <div class="result-number">
+          <span id="resultValue" aria-live="polite" aria-atomic="true">—</span>
+          <span class="result-unit" id="resultUnit" hidden></span>
+        </div>
+        <p class="result-caption" id="resultCaption">Выберите прибор, посчитайте деления и нажмите «Проверить».</p>
+      </div>
+      <div class="result-formula-block">
+        <span class="result-label">Формула</span>
+        <div class="result-formula">c = (a − b) / n</div>
+        <p class="result-formula-note">Разность значений двух соседних подписанных штрихов делят на число делений между ними.</p>
+      </div>
+      <div class="result-conclusion">
+        <span class="result-label">Вывод</span>
+        <p id="conclusionText">Здесь появится вывод о цене деления выбранного прибора.</p>
+      </div>
+    </section>
+  </main>
+
+  <p class="sr-only" id="liveStatus" aria-live="polite" aria-atomic="true"></p>
+
+  <footer class="site-footer">
+    <span>© 2026 · Учебный проект dimono39</span>
+    <a href="index.html">← Все лабораторные</a>
+  </footer>
+</div>
+
+<script src="assets/lab-kit.js"></script>
+<script src="assets/price.js"></script>
+</body>
+</html>

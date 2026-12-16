@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Интерактивная лабораторная работа по физике для 7 класса: выясняем условие равновесия рычага.">
+<meta name="theme-color" content="#080d14">
+<title>Условие равновесия рычага — лабораторная №10</title>
+<link rel="icon" href="../../favicon.ico">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/theme.js"></script>
+</head>
+<body>
+<div class="shell">
+  <header class="site-header">
+    <a class="backlink" href="index.html">← Все лабораторные</a>
+    <div class="top-actions">
+      <a class="top-link" href="../../index.html">Проекты</a>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Переключить на светлую тему">
+        <span class="theme-icon" data-theme-icon aria-hidden="true">☾</span>
+        <span data-theme-label>Тёмная</span>
+      </button>
+      <span class="pill">Лабораторная №10</span>
+    </div>
+  </header>
+
+  <main>
+    <noscript>
+      <p style="margin:0 0 18px;padding:14px 16px;border:1px solid #32465f;border-radius:12px;background:#101923;color:#c8d6e5">
+        Для интерактивной части включите JavaScript. Текст задания и формулы остаются доступны.
+      </p>
+    </noscript>
+
+    <section class="lab-hero">
+      <p class="eyebrow">Лабораторная работа №10</p>
+      <h1>Равновесие <span class="grad-text">рычага</span></h1>
+      <p class="lab-lead">Меняйте число грузов и плечи сил. Рычаг уравновесится, когда моменты сил слева и справа станут одинаковыми.</p>
+      <div class="hero-facts">
+        <div class="fact">
+          <span>Цель работы</span>
+          <p>Выяснить условие равновесия рычага и проверить правило моментов.</p>
+        </div>
+        <div class="fact">
+          <span>Оборудование</span>
+          <p>Рычаг на штативе, набор грузов по 1 Н, шкала плеч.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="formula-strip" aria-label="Ключевые формулы">
+      <div class="formula-card">
+        <span class="formula-name">Момент силы</span>
+        <div class="formula-expr">M = F · l</div>
+        <p class="formula-hint">F — сила в ньютонах, l — плечо в метрах.</p>
+      </div>
+      <div class="formula-card">
+        <span class="formula-name">Условие равновесия</span>
+        <div class="formula-expr">M₁ = M₂</div>
+        <p class="formula-hint">Момент, вращающий рычаг по часовой стрелке, равен противоположному моменту.</p>
+      </div>
+      <div class="formula-card">
+        <span class="formula-name">Правило моментов</span>
+        <div class="formula-expr">F₁ · l₁ = F₂ · l₂</div>
+        <p class="formula-hint">Для рычага, на который действуют две силы.</p>
+      </div>
+    </section>
+
+    <section class="lab-layout" aria-label="Интерактивный опыт">
+      <div class="panel scene-panel" aria-labelledby="lever-panel-title">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Установка</span>
+            <h2 class="panel-title" id="lever-panel-title">Рычаг с грузами</h2>
+          </div>
+          <span class="panel-meta">1 ед. плеча = 0,1 м</span>
+        </div>
+        <div class="scene-wrap">
+          <svg class="scene-svg" id="leverSvg" viewBox="0 0 600 400" role="img" aria-labelledby="leverTitle leverDesc">
+            <title id="leverTitle">Рычаг на штативе с грузами слева и справа</title>
+            <desc id="leverDesc">Грузы закреплены на разных плечах рычага.</desc>
+            <g aria-hidden="true">
+              <ellipse class="lever-shadow" cx="300" cy="372" rx="120" ry="10"/>
+              <rect class="lever-stand" x="289" y="156" width="22" height="212" rx="11"/>
+              <path class="lever-base" d="M 190 366 Q 300 338 410 366 L 410 384 Q 300 360 190 384 Z"/>
+              <path class="lever-support" d="M 274 154 L 326 154 L 300 172 Z"/>
+              <g id="leverBeamGroup">
+                <rect class="lever-beam" x="80" y="132" width="440" height="16" rx="8"/>
+                <g id="leverNotches"></g>
+                <g id="leverHooks"></g>
+              </g>
+              <circle class="lever-pivot" cx="300" cy="140" r="12"/>
+              <g id="leverStackLeft"></g>
+              <g id="leverStackRight"></g>
+            </g>
+          </svg>
+        </div>
+        <div class="scene-readouts" aria-label="Текущие данные">
+          <div class="readout">
+            <span>Момент слева M₁</span>
+            <b id="momentLeftOut">0,20 Н·м</b>
+          </div>
+          <div class="readout">
+            <span>Момент справа M₂</span>
+            <b id="momentRightOut">0,10 Н·м</b>
+          </div>
+          <div class="readout">
+            <span>Равновесие</span>
+            <b id="leverStateOut">не уравновешено</b>
+          </div>
+        </div>
+        <p class="stage-caption">Число грузов и плечо задаются для каждой стороны отдельно. Один груз создаёт силу 1 Н.</p>
+      </div>
+
+      <aside class="panel control-panel" aria-labelledby="controls-title">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Ход работы</span>
+            <h2 class="panel-title" id="controls-title">Уравновесьте рычаг</h2>
+          </div>
+          <span class="panel-meta">3 шага</span>
+        </div>
+        <div class="control-steps">
+          <section class="control-step" aria-labelledby="step-1">
+            <div class="step-head">
+              <span class="step-num">1</span>
+              <div class="step-copy">
+                <h3 id="step-1">Левая сторона</h3>
+                <p>Изменяйте число грузов и длину плеча.</p>
+              </div>
+            </div>
+            <div class="field-stack">
+              <div>
+                <div class="field-head"><span>Грузы слева</span><span class="field-output" id="leftLoadsOut">2 шт.</span></div>
+                <input class="range-input" id="leftLoads" type="range" min="1" max="4" step="1" value="2" aria-label="Число грузов слева">
+              </div>
+              <div>
+                <div class="field-head"><span>Плечо слева</span><span class="field-output" id="leftArmOut">1 ед.</span></div>
+                <input class="range-input" id="leftArm" type="range" min="1" max="4" step="1" value="1" aria-label="Плечо слева">
+              </div>
+            </div>
+          </section>
+
+          <section class="control-step" aria-labelledby="step-2">
+            <div class="step-head">
+              <span class="step-num">2</span>
+              <div class="step-copy">
+                <h3 id="step-2">Правая сторона</h3>
+                <p>Добейтесь равенства моментов.</p>
+              </div>
+            </div>
+            <div class="field-stack">
+              <div>
+                <div class="field-head"><span>Грузы справа</span><span class="field-output" id="rightLoadsOut">1 шт.</span></div>
+                <input class="range-input" id="rightLoads" type="range" min="1" max="4" step="1" value="1" aria-label="Число грузов справа">
+              </div>
+              <div>
+                <div class="field-head"><span>Плечо справа</span><span class="field-output" id="rightArmOut">1 ед.</span></div>
+                <input class="range-input" id="rightArm" type="range" min="1" max="4" step="1" value="1" aria-label="Плечо справа">
+              </div>
+            </div>
+          </section>
+
+          <section class="control-step" aria-labelledby="step-3">
+            <div class="step-head">
+              <span class="step-num" id="step3Num">3</span>
+              <div class="step-copy">
+                <h3 id="step-3">Запишите равновесие</h3>
+                <p>В журнал попадёт удачная комбинация.</p>
+              </div>
+            </div>
+            <button class="btn primary control-btn" type="button" id="recordBtn" disabled>Записать равновесие</button>
+            <p class="control-hint" id="recordHint">Моменты пока не равны.</p>
+          </section>
+        </div>
+        <div class="control-footer">
+          <button class="reset-btn" type="button" id="resetBtn"><span aria-hidden="true">↺</span> Начать заново</button>
+          <p class="equipment">Рычаг, штатив, грузы по 1 Н</p>
+        </div>
+      </aside>
+    </section>
+
+    <section class="data-grid" aria-label="Результаты опыта">
+      <div class="panel data-panel" aria-labelledby="journal-title">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Измерения</span>
+            <h2 class="panel-title" id="journal-title">Журнал опыта</h2>
+          </div>
+          <span class="panel-meta" id="journalBadge">0 опытов</span>
+        </div>
+        <div class="table-wrap">
+          <table class="measure-table">
+            <caption>n — число грузов, l — плечо в единицах по 0,1 м.</caption>
+            <thead>
+              <tr>
+                <th scope="col">№</th>
+                <th scope="col">n₁</th>
+                <th scope="col">l₁</th>
+                <th scope="col">n₂</th>
+                <th scope="col">l₂</th>
+              </tr>
+            </thead>
+            <tbody id="journalBody"></tbody>
+          </table>
+        </div>
+        <div class="table-foot">
+          <span>Сила каждого груза — 1 Н, 1 ед. плеча — 0,1 м.</span>
+          <code>F₁l₁ = F₂l₂</code>
+        </div>
+      </div>
+
+      <aside class="panel insight-panel" aria-labelledby="insight-title">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Понимание</span>
+            <h2 class="panel-title" id="insight-title">Почему рычаг уравновешивается</h2>
+          </div>
+        </div>
+        <div class="insight-body">
+          <p>Момент силы показывает, насколько эффективно сила вращает рычаг: <strong>M = F · l</strong>. Чем больше сила и чем длиннее плечо, тем больше момент.</p>
+          <div class="insight-formula">M₁ = M₂</div>
+          <p>Если моменты слева и справа равны, рычаг не вращается. Поэтому маленькая сила на длинном плече может уравновесить большую силу на коротком.</p>
+          <ul>
+            <li>Плечо — кратчайшее расстояние от оси вращения до линии действия силы.</li>
+            <li>Момент измеряют в ньютон-метрах (Н·м).</li>
+            <li>Равные грузы на равных плечах уравновешивают друг друга.</li>
+          </ul>
+        </div>
+      </aside>
+    </section>
+
+    <section class="panel result-panel" id="resultPanel" aria-labelledby="resultTitle">
+      <div class="result-main">
+        <p class="eyebrow" id="resultTitle">Условие равновесия</p>
+        <div class="result-number">
+          <span id="resultValue" aria-live="polite" aria-atomic="true">—</span>
+        </div>
+        <p class="result-caption" id="resultCaption">Уравновесьте рычаг, изменяя грузы и плечи.</p>
+      </div>
+      <div class="result-formula-block">
+        <span class="result-label">Правило моментов</span>
+        <div class="result-formula">F₁ · l₁ = F₂ · l₂</div>
+        <p class="result-formula-note">Слева и справа от оси вращения моменты сил должны быть равны.</p>
+      </div>
+      <div class="result-conclusion">
+        <span class="result-label">Вывод</span>
+        <p id="conclusionText">Здесь появится вывод об условии равновесия рычага.</p>
+      </div>
+    </section>
+  </main>
+
+  <p class="sr-only" id="liveStatus" aria-live="polite" aria-atomic="true"></p>
+
+  <footer class="site-footer">
+    <span>© 2026 · Учебный проект dimono39</span>
+    <a href="index.html">← Все лабораторные</a>
+  </footer>
+</div>
+
+<script src="assets/lab-kit.js"></script>
+<script src="assets/lever.js"></script>
+</body>
+</html>

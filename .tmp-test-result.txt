@@ -1,2 +1,0 @@
-passed: 57 / 57
-ALL OK

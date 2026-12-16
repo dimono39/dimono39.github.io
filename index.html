@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Каталог учебных и инженерных проектов: школьное питание ФЦМПО, анализ результатов, Arduino, игры и калькуляторы.">
+<meta name="description" content="Каталог учебных и инженерных проектов: школьное питание ФЦМПО, анализ результатов, математика, физика, Arduino, игры и калькуляторы.">
 <title>Проекты — dimono39</title>
 <style>
   :root{
@@ -113,7 +113,7 @@
   <header>
     <div>
       <h1>Проекты</h1>
-      <div class="subtitle">Учебные и инженерные разработки — школьное питание, аналитика, Arduino, игры</div>
+      <div class="subtitle">Учебные и инженерные разработки — школьное питание, аналитика, математика, физика, Arduino, игры</div>
     </div>
     <div class="stats">
       <div class="stat"><b id="total">0</b> проектов</div>
@@ -141,6 +141,8 @@
 const CATEGORIES = {
   food:     { title: "Школьное питание",     icon: "🍽️" },
   analysis: { title: "Анализ результатов",  icon: "📊" },
+  math:     { title: "Математика",           icon: "📐" },
+  physics:  { title: "Физика",               icon: "🧪" },
   arduino:  { title: "Arduino",             icon: "🤖" },
   games:    { title: "Игры",                icon: "🎮" },
   moto:     { title: "Мото-калькуляторы",   icon: "🏍️" },
@@ -225,6 +227,18 @@ const PROJECTS = [
     url: "projects/mm/", path: "projects/mm/",
     desc: "Дашборд по районам и школам Свердловской области: показатели П35/П36 по месяцам, загрузка и разбор xlsx.",
     tags: ["Дашборд", "XLSX", "Chart.js"]
+  },
+  {
+    name: "График функций", cat: "math", icon: "📈",
+    url: "projects/function-graph/", path: "projects/function-graph/",
+    desc: "Построитель графиков: введите формулу функции — кривая появится сразу. Несколько функций, масштабирование, подсказки и экспорт в PNG.",
+    tags: ["Математика", "Графики", "Canvas", "Формулы"]
+  },
+  {
+    name: "Лабораторные по физике", cat: "physics", icon: "🧪", ver: "11 работ",
+    url: "projects/physics-labs/", path: "projects/physics-labs/",
+    desc: "Все лабораторные работы 7 класса в браузере: пружина, плотность, давление, плавание тел, рычаг и КПД. Тёмная и светлая темы.",
+    tags: ["Физика", "7 класс", "Интерактив", "Светлая тема"]
   },
   {
     name: "arduino-blocks", cat: "arduino", icon: "🤖",

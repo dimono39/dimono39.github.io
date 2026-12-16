@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Интерактивная лабораторная работа по физике для 7 класса: определяем плотность твёрдого вещества через массу и объём.">
+<meta name="theme-color" content="#080d14">
+<title>Определение плотности твёрдого вещества — лабораторная №5</title>
+<link rel="icon" href="../../favicon.ico">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/theme.js"></script>
+</head>
+<body>
+<div class="shell">
+  <header class="site-header">
+    <a class="backlink" href="index.html">← Все лабораторные</a>
+    <div class="top-actions">
+      <a class="top-link" href="../../index.html">Проекты</a>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Переключить на светлую тему">
+        <span class="theme-icon" data-theme-icon aria-hidden="true">☾</span>
+        <span data-theme-label>Тёмная</span>
+      </button>
+      <span class="pill">Лабораторная №5</span>
+    </div>
+  </header>
+
+  <main>
+    <noscript>
+      <p style="margin:0 0 18px;padding:14px 16px;border:1px solid #32465f;border-radius:12px;background:#101923;color:#c8d6e5">
+        Для интерактивной части включите JavaScript. Текст задания и формулы остаются доступны.
+      </p>
+    </noscript>
+
+    <section class="lab-hero">
+      <p class="eyebrow">Лабораторная работа №5</p>
+      <h1>Плотность <span class="grad-text">вещества</span></h1>
+      <p class="lab-lead">Измерьте массу образца на весах и его объём с помощью мензурки. Разделив массу на объём, вы найдёте плотность вещества.</p>
+      <div class="hero-facts">
+        <div class="fact">
+          <span>Цель работы</span>
+          <p>Определить плотность твёрдого вещества по результатам измерения массы и объёма.</p>
+        </div>
+        <div class="fact">
+          <span>Оборудование</span>
+          <p>Весы, мензурка с водой, образцы из алюминия, железа и стекла.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="formula-strip two" aria-label="Ключевые формулы">
+      <div class="formula-card">
+        <span class="formula-name">Плотность</span>
+        <div class="formula-expr">ρ = m / V</div>
+        <p class="formula-hint">Массу тела делят на его объём.</p>
+      </div>
+      <div class="formula-card">
+        <span class="formula-name">Единицы плотности</span>
+        <div class="formula-expr">1 г/см³ = 1000 кг/м³</div>
+        <p class="formula-hint">Плотность показывает, какова масса единицы объёма вещества.</p>
+      </div>
+    </section>
+
+    <section class="lab-layout" aria-label="Интерактивный опыт">
+      <div class="panel scene-panel" aria-labelledby="density-panel-title">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Два измерения</span>
+            <h2 class="panel-title" id="density-panel-title">Масса и объём образца</h2>
+          </div>
+          <span class="panel-meta">цена деления 20 мл</span>
+        </div>
+        <div class="scene-wrap density-stage">
+          <div class="density-device">
+            <span class="density-device-label">Весы</span>
+            <svg class="scene-svg" viewBox="0 0 260 240" role="img" aria-labelledby="densityScaleTitle densityScaleDesc">
+              <title id="densityScaleTitle">Электронные весы с образцом</title>
+              <desc id="densityScaleDesc">На чаше весов лежит образец, на экране показывается его масса.</desc>
+              <g aria-hidden="true">
+                <ellipse class="density-scale-shadow" cx="130" cy="217" rx="78" ry="8"/>
+                <rect class="density-scale-body" x="44" y="146" width="172" height="68" rx="18"/>
+                <rect class="density-scale-plate" x="64" y="132" width="132" height="14" rx="7"/>
+                <rect class="density-scale-screen" x="72" y="160" width="116" height="36" rx="8"/>
+                <text class="density-mass-display" id="densityMassDisplay" x="130" y="186" text-anchor="middle">—</text>
+                <rect class="density-scale-led" x="60" y="201" width="9" height="3" rx="1.5"/>
+                <g id="densityMassSample"></g>
+              </g>
+            </svg>
+          </div>
+          <div class="density-device">
+            <span class="density-device-label">Мензурка</span>
+            <svg class="scene-svg" id="densityBeakerSvg" viewBox="0 0 260 240" role="img" aria-labelledby="densityBeakerTitle densityBeakerDesc">
+              <title id="densityBeakerTitle">Мензурка с водой и образцом</title>
+              <desc id="densityBeakerDesc">Образец опускается в воду, уровень воды поднимается.</desc>
+              <defs>
+                <clipPath id="densityWaterClip">
+                  <path d="M 78 56 L 78 194 Q 78 208 92 208 L 168 208 Q 182 208 182 194 L 182 56 Z"/>
+                </clipPath>
+              </defs>
+              <g aria-hidden="true">
+                <path class="beaker-glass" d="M 70 50 L 70 196 Q 70 216 90 216 L 170 216 Q 190 216 190 196 L 190 50 Z"/>
+                <line class="volume-string" id="densityString" x1="130" y1="12" x2="130" y2="64"/>
+                <g id="densityBeakerObject"></g>
+                <g clip-path="url(#densityWaterClip)">
+                  <rect class="beaker-water" id="densityWater" x="78" y="146" width="104" height="62"/>
+                  <ellipse class="beaker-water-top" id="densitySurface" cx="130" cy="146" rx="52" ry="5"/>
+                </g>
+                <path class="beaker-outline" d="M 70 50 L 70 196 Q 70 216 90 216 L 170 216 Q 190 216 190 196 L 190 50"/>
+                <ellipse class="beaker-rim" cx="130" cy="50" rx="60" ry="7"/>
+                <g id="densityTicks"></g>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <div class="scene-readouts" aria-label="Текущие данные">
+          <div class="readout">
+            <span>Масса образца</span>
+            <b id="densityMassOut">—</b>
+          </div>
+          <div class="readout">
+            <span>Объём образца</span>
+            <b id="densityVolumeOut">—</b>
+          </div>
+          <div class="readout is-accent">
+            <span>Плотность</span>
+            <b id="densityOut">—</b>
+          </div>
+        </div>
+        <p class="stage-caption">Образец сначала взвешивают, а затем полностью погружают в мензурку с водой.</p>
+      </div>
+
+      <aside class="panel control-panel" aria-labelledby="controls-title">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Ход работы</span>
+            <h2 class="panel-title" id="controls-title">Найдите плотность</h2>
+          </div>
+          <span class="panel-meta">4 шага</span>
+        </div>
+        <div class="control-steps">
+          <section class="control-step" aria-labelledby="step-1">
+            <div class="step-head">
+              <span class="step-num">1</span>
+              <div class="step-copy">
+                <h3 id="step-1">Выберите образец</h3>
+                <p>У каждого вещества своя плотность.</p>
+              </div>
+            </div>
+            <div class="choice-row" role="group" aria-label="Образец">
+              <button class="choice-btn" type="button" data-sample="aluminum" aria-pressed="true">Алюминий</button>
+              <button class="choice-btn" type="button" data-sample="iron" aria-pressed="false">Железо</button>
+              <button class="choice-btn" type="button" data-sample="glass" aria-pressed="false">Стекло</button>
+            </div>
+          </section>
+
+          <section class="control-step" aria-labelledby="step-2">
+            <div class="step-head">
+              <span class="step-num" id="step2Num">2</span>
+              <div class="step-copy">
+                <h3 id="step-2">Измерьте массу</h3>
+                <p>Положите образец на весы.</p>
+              </div>
+            </div>
+            <button class="btn secondary control-btn" type="button" id="weighBtn">Взвесить образец</button>
+            <p class="control-hint" id="weighHint">Нажмите, чтобы узнать массу образца.</p>
+          </section>
+
+          <section class="control-step" aria-labelledby="step-3">
+            <div class="step-head">
+              <span class="step-num" id="step3Num">3</span>
+              <div class="step-copy">
+                <h3 id="step-3">Измерьте объём</h3>
+                <p>Полностью погрузите образец в воду.</p>
+              </div>
+            </div>
+            <button class="btn secondary control-btn" type="button" id="volumeBtn">Измерить объём</button>
+            <p class="control-hint" id="volumeHint">Нажмите, чтобы опустить образец в мензурку.</p>
+          </section>
+
+          <section class="control-step" aria-labelledby="step-4">
+            <div class="step-head">
+              <span class="step-num" id="step4Num">4</span>
+              <div class="step-copy">
+                <h3 id="step-4">Рассчитайте плотность</h3>
+                <p>Разделите массу на объём.</p>
+              </div>
+            </div>
+            <button class="btn primary control-btn" type="button" id="densityBtn" disabled>Рассчитать плотность</button>
+            <p class="control-hint" id="densityHint">Сначала выполните оба измерения.</p>
+          </section>
+        </div>
+        <div class="control-footer">
+          <button class="reset-btn" type="button" id="resetBtn"><span aria-hidden="true">↺</span> Начать заново</button>
+          <p class="equipment">Весы, мензурка, вода, образцы</p>
+        </div>
+      </aside>
+    </section>
+
+    <section class="data-grid" aria-label="Результаты опыта">
+      <div class="panel data-panel" aria-labelledby="journal-title">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Измерения</span>
+            <h2 class="panel-title" id="journal-title">Журнал опыта</h2>
+          </div>
+          <span class="panel-meta" id="journalBadge">0 из 3</span>
+        </div>
+        <div class="table-wrap">
+          <table class="measure-table">
+            <caption>Плотность вычисляют после измерения массы и объёма.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Образец</th>
+                <th scope="col">m, г</th>
+                <th scope="col">V, см³</th>
+                <th scope="col">ρ, г/см³</th>
+              </tr>
+            </thead>
+            <tbody id="journalBody"></tbody>
+          </table>
+        </div>
+        <div class="table-foot">
+          <span>Объём воды в мензурке растёт на объём образца.</span>
+          <code>ρ = m / V</code>
+        </div>
+      </div>
+
+      <aside class="panel insight-panel" aria-labelledby="insight-title">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Понимание</span>
+            <h2 class="panel-title" id="insight-title">Что показывает плотность</h2>
+          </div>
+        </div>
+        <div class="insight-body">
+          <p>Плотность — это <strong>масса единицы объёма вещества</strong>. Она не зависит от размеров образца, если вещество одно и то же.</p>
+          <div class="insight-formula">ρ = m / V</div>
+          <ul>
+            <li>Массу измеряют в граммах, объём — в кубических сантиметрах.</li>
+            <li>1 мл = 1 см³, поэтому объём из мензурки сразу подходит для расчёта.</li>
+            <li>По плотности можно узнать вещество: у алюминия около 2,7 г/см³, у железа — около 7,8 г/см³.</li>
+          </ul>
+        </div>
+      </aside>
+    </section>
+
+    <section class="panel result-panel" id="resultPanel" aria-labelledby="resultTitle">
+      <div class="result-main">
+        <p class="eyebrow" id="resultTitle">Плотность вещества</p>
+        <div class="result-number">
+          <span id="resultValue" aria-live="polite" aria-atomic="true">—</span>
+          <span class="result-unit" id="resultUnit" hidden>г/см³</span>
+        </div>
+        <p class="result-caption" id="resultCaption">Выполните оба измерения и нажмите «Рассчитать плотность».</p>
+      </div>
+      <div class="result-formula-block">
+        <span class="result-label">Формула</span>
+        <div class="result-formula">ρ = m / V</div>
+        <p class="result-formula-note">Масса образца делится на его объём.</p>
+      </div>
+      <div class="result-conclusion">
+        <span class="result-label">Вывод</span>
+        <p id="conclusionText">Здесь появится вывод о плотности выбранного вещества.</p>
+      </div>
+    </section>
+  </main>
+
+  <p class="sr-only" id="liveStatus" aria-live="polite" aria-atomic="true"></p>
+
+  <footer class="site-footer">
+    <span>© 2026 · Учебный проект dimono39</span>
+    <a href="index.html">← Все лабораторные</a>
+  </footer>
+</div>
+
+<script src="assets/lab-kit.js"></script>
+<script src="assets/density.js"></script>
+</body>
+</html>

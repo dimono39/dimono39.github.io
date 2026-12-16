@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Интерактивная лабораторная работа по физике для 7 класса: исследуем зависимость силы трения скольжения от силы нормального давления.">
+<meta name="theme-color" content="#080d14">
+<title>Сила трения скольжения — лабораторная №7</title>
+<link rel="icon" href="../../favicon.ico">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/theme.js"></script>
+</head>
+<body>
+<div class="shell">
+  <header class="site-header">
+    <a class="backlink" href="index.html">← Все лабораторные</a>
+    <div class="top-actions">
+      <a class="top-link" href="../../index.html">Проекты</a>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Переключить на светлую тему">
+        <span class="theme-icon" data-theme-icon aria-hidden="true">☾</span>
+        <span data-theme-label>Тёмная</span>
+      </button>
+      <span class="pill">Лабораторная №7</span>
+    </div>
+  </header>
+
+  <main>
+    <noscript>
+      <p style="margin:0 0 18px;padding:14px 16px;border:1px solid #32465f;border-radius:12px;background:#101923;color:#c8d6e5">
+        Для интерактивной части включите JavaScript. Текст задания и формулы остаются доступны.
+      </p>
+    </noscript>
+
+    <section class="lab-hero">
+      <p class="eyebrow">Лабораторная работа №7</p>
+      <h1>Сила трения и <span class="grad-text">нагрузка</span></h1>
+      <p class="lab-lead">Добавляйте грузы на брусок, равномерно тяните его динамометром и следите, как меняется сила трения скольжения.</p>
+      <div class="hero-facts">
+        <div class="fact">
+          <span>Цель работы</span>
+          <p>Исследовать зависимость силы трения скольжения от силы нормального давления.</p>
+        </div>
+        <div class="fact">
+          <span>Оборудование</span>
+          <p>Динамометр, деревянный брусок, грузы по 1 Н, горизонтальная поверхность.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="formula-strip two" aria-label="Ключевые формулы">
+      <div class="formula-card">
+        <span class="formula-name">Сила трения</span>
+        <div class="formula-expr">Fтр = μ · N</div>
+        <p class="formula-hint">Сила трения скольжения пропорциональна силе нормального давления.</p>
+      </div>
+      <div class="formula-card">
+        <span class="formula-name">Коэффициент трения</span>
+        <div class="formula-expr">μ = Fтр / N</div>
+        <p class="formula-hint">Он зависит от материалов соприкасающихся поверхностей.</p>
+      </div>
+    </section>
+
+    <section class="lab-layout" aria-label="Интерактивный опыт">
+      <div class="panel scene-panel" aria-labelledby="friction-panel-title">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Опыт</span>
+            <h2 class="panel-title" id="friction-panel-title">Брусок с динамометром</h2>
+          </div>
+          <span class="panel-meta">брусок + грузы</span>
+        </div>
+        <div class="scene-wrap">
+          <svg class="scene-svg" id="frictionSvg" viewBox="0 0 600 320" role="img" aria-labelledby="frictionTitle frictionDesc">
+            <title id="frictionTitle">Брусок с грузами и динамометр на столе</title>
+            <desc id="frictionDesc">Брусок с грузами тянут горизонтальным динамометром.</desc>
+            <g aria-hidden="true">
+              <rect class="friction-table" x="18" y="250" width="564" height="16" rx="8"/>
+              <line class="friction-table-edge" x1="30" y1="250" x2="570" y2="250"/>
+              <g id="frictionAssembly">
+                <rect class="friction-block" x="140" y="200" width="100" height="50" rx="5"/>
+                <path class="friction-grain" d="M 152 213 H 226 M 152 227 H 226 M 152 240 H 212"/>
+                <g id="frictionWeights"></g>
+                <line class="friction-string" x1="240" y1="225" x2="268" y2="225"/>
+                <rect class="friction-scale-body" x="268" y="204" width="152" height="42" rx="15"/>
+                <rect class="friction-scale-face" x="280" y="211" width="128" height="28" rx="8"/>
+                <path class="friction-scale-tick" d="M 300 216 V 229 M 320 216 V 229 M 340 216 V 229 M 360 216 V 229 M 380 216 V 229"/>
+                <path class="friction-scale-spring" d="M 288 225 H 296"/>
+                <path class="friction-handle" d="M 420 225 H 452 Q 468 225 468 209 Q 468 193 452 193"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+        <div class="scene-readouts" aria-label="Текущие данные">
+          <div class="readout">
+            <span>Сила давления N</span>
+            <b id="frictionPressureOut">2,00 Н</b>
+          </div>
+          <div class="readout">
+            <span>Сила трения Fтр</span>
+            <b id="frictionOut">—</b>
+          </div>
+          <div class="readout">
+            <span>Состояние</span>
+            <b id="frictionStateOut">покоится</b>
+          </div>
+        </div>
+        <p class="stage-caption">Чтобы измерить силу трения, брусок тянут равномерно. Динамометр показывает силу тяги, равную силе трения.</p>
+      </div>
+
+      <aside class="panel control-panel" aria-labelledby="controls-title">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Ход работы</span>
+            <h2 class="panel-title" id="controls-title">Измерьте силу трения</h2>
+          </div>
+          <span class="panel-meta">3 шага</span>
+        </div>
+        <div class="control-steps">
+          <section class="control-step" aria-labelledby="step-1">
+            <div class="step-head">
+              <span class="step-num">1</span>
+              <div class="step-copy">
+                <h3 id="step-1">Нагрузите брусок</h3>
+                <p>Вес бруска — 2 Н, каждый груз добавляет ещё 1 Н.</p>
+              </div>
+            </div>
+            <div class="inline-stepper">
+              <button class="round-btn" type="button" id="minusBtn" aria-label="Убрать один груз">−</button>
+              <div class="load-display">
+                <b class="load-word" id="loadsOut">0 грузов</b>
+                <span class="load-mass" id="pressureStepOut">N = 2,00 Н</span>
+              </div>
+              <button class="round-btn" type="button" id="plusBtn" aria-label="Добавить один груз">+</button>
+            </div>
+          </section>
+
+          <section class="control-step" aria-labelledby="step-2">
+            <div class="step-head">
+              <span class="step-num" id="step2Num">2</span>
+              <div class="step-copy">
+                <h3 id="step-2">Потяните брусок</h3>
+                <p>Движение должно быть равномерным.</p>
+              </div>
+            </div>
+            <button class="btn secondary control-btn" type="button" id="pullBtn">Потянуть брусок</button>
+            <p class="control-hint" id="pullHint">Нажмите, чтобы измерить силу трения.</p>
+          </section>
+
+          <section class="control-step" aria-labelledby="step-3">
+            <div class="step-head">
+              <span class="step-num" id="step3Num">3</span>
+              <div class="step-copy">
+                <h3 id="step-3">Запишите измерение</h3>
+                <p>Сравните результаты при разной нагрузке.</p>
+              </div>
+            </div>
+            <button class="btn primary control-btn" type="button" id="recordBtn" disabled>Записать измерение</button>
+            <p class="control-hint" id="recordHint">Сначала измерьте силу трения.</p>
+          </section>
+        </div>
+        <div class="control-footer">
+          <button class="reset-btn" type="button" id="resetBtn"><span aria-hidden="true">↺</span> Начать заново</button>
+          <p class="equipment">Динамометр, брусок, грузы по 1 Н</p>
+        </div>
+      </aside>
+    </section>
+
+    <section class="data-grid" aria-label="Результаты опыта">
+      <div class="panel data-panel" aria-labelledby="journal-title">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Измерения</span>
+            <h2 class="panel-title" id="journal-title">Журнал опыта</h2>
+          </div>
+          <span class="panel-meta" id="journalBadge">0 из 5</span>
+        </div>
+        <div class="table-wrap">
+          <table class="measure-table">
+            <caption>При равномерном движении Fтяги = Fтр.</caption>
+            <thead>
+              <tr>
+                <th scope="col">№</th>
+                <th scope="col">N, Н</th>
+                <th scope="col">Fтр, Н</th>
+                <th scope="col">μ</th>
+              </tr>
+            </thead>
+            <tbody id="journalBody"></tbody>
+          </table>
+        </div>
+        <div class="table-foot">
+          <span>μ — коэффициент трения скольжения</span>
+          <code>Fтр = μN</code>
+        </div>
+      </div>
+
+      <aside class="panel insight-panel" aria-labelledby="insight-title">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Понимание</span>
+            <h2 class="panel-title" id="insight-title">От чего зависит трение</h2>
+          </div>
+        </div>
+        <div class="insight-body">
+          <p>Сила трения скольжения возникает при движении одного тела по поверхности другого. Она направлена против движения.</p>
+          <div class="insight-formula">Fтр = μN</div>
+          <p>Чем сильнее брусок прижат к столу, тем больше сила трения. При равномерном движении динамометр показывает именно её.</p>
+          <ul>
+            <li>μ зависит от материалов и качества обработки поверхностей.</li>
+            <li>Площадь соприкосновения почти не влияет на силу трения скольжения.</li>
+            <li>Трение полезно: без него мы не могли бы ходить и держать предметы.</li>
+          </ul>
+        </div>
+      </aside>
+    </section>
+
+    <section class="panel result-panel" id="resultPanel" aria-labelledby="resultTitle">
+      <div class="result-main">
+        <p class="eyebrow" id="resultTitle">Коэффициент трения</p>
+        <div class="result-number">
+          <span id="resultValue" aria-live="polite" aria-atomic="true">—</span>
+        </div>
+        <p class="result-caption" id="resultCaption">Запишите минимум два измерения с разной нагрузкой.</p>
+      </div>
+      <div class="result-formula-block">
+        <span class="result-label">Формула</span>
+        <div class="result-formula">Fтр = μ · N</div>
+        <p class="result-formula-note">При увеличении силы давления в 2 раза сила трения тоже увеличивается в 2 раза.</p>
+      </div>
+      <div class="result-conclusion">
+        <span class="result-label">Вывод</span>
+        <p id="conclusionText">Здесь появится вывод о зависимости силы трения от силы давления.</p>
+      </div>
+    </section>
+  </main>
+
+  <p class="sr-only" id="liveStatus" aria-live="polite" aria-atomic="true"></p>
+
+  <footer class="site-footer">
+    <span>© 2026 · Учебный проект dimono39</span>
+    <a href="index.html">← Все лабораторные</a>
+  </footer>
+</div>
+
+<script src="assets/lab-kit.js"></script>
+<script src="assets/friction.js"></script>
+</body>
+</html>
