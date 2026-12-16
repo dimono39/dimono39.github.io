@@ -61,6 +61,7 @@
     }
 
     updateToggles(theme);
+    window.dispatchEvent(new CustomEvent('physics-theme-change', { detail: { theme: theme } }));
     return theme;
   }
 

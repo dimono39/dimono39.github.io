@@ -1,0 +1,5 @@
+2026/12/16-12:42:46.820 af0 Creating DB C:\Users\Acer\Documents\GitHub\dimono39.github.io\.lunya-test\edge-profile3\Default\EdgeCoupons/coupons_data.db since it was missing.
+2026/12/16-12:42:46.858 af0 Reusing MANIFEST C:\Users\Acer\Documents\GitHub\dimono39.github.io\.lunya-test\edge-profile3\Default\EdgeCoupons/coupons_data.db/MANIFEST-000001
+2026/12/16-12:44:25.942 2dc Level-0 table #5: started
+2026/12/16-12:44:25.992 2dc Level-0 table #5: 683273 bytes OK
+2026/12/16-12:44:26.000 2dc Delete type=0 #3

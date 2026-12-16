@@ -630,6 +630,12 @@ summary:focus-visible {
   scroll-margin-top: 18px;
 }
 
+.labs-section.grade-block + .labs-section.grade-block {
+  margin-top: 58px;
+  padding-top: 48px;
+  border-top: 1px solid var(--border);
+}
+
 .section-head {
   display: flex;
   align-items: flex-end;
@@ -1915,6 +1921,11 @@ a.lab-card:hover .lab-open {
   .section-head {
     align-items: flex-start;
     margin-bottom: 20px;
+  }
+
+  .labs-section.grade-block + .labs-section.grade-block {
+    margin-top: 42px;
+    padding-top: 36px;
   }
 
   .lab-card {

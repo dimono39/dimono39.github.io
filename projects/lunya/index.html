@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0d2a">
+<meta name="description" content="Луня — звёздный прыжок: трёхмерный раннер-прыгун про лунного зайку. Прыгай по парящим островам, собирай звёзды, открывай новые образы. Удобно играть с телефона и компьютера.">
+<title>Луня — звёздный прыжок</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23141a4a'/%3E%3Cpath d='M32 9l6.4 13.4L53 24.2 42.5 34.5l2.5 14.8L32 42.2 19 49.3l2.5-14.8L11 24.2l14.6-1.8z' fill='%23ffd66b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="desktop">
+<svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.4l2.95 6.05 6.65.92-4.85 4.66 1.2 6.6L12 17.48l-5.95 3.15 1.2-6.6L2.4 9.37l6.65-.92z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21.1S4.7 16.8 2.3 13.6C.2 10.9 1.4 7.2 4.6 6.1c2-.7 4.1.1 7.4 2.9 3.3-2.8 5.4-3.6 7.4-2.9 3.2 1.1 4.4 4.8 2.3 7.5C19.3 16.8 12 21.1 12 21.1z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.6c0-.9 1-1.5 1.8-1L19 10.9c.8.5.8 1.7 0 2.2L8.8 20.4c-.8.5-1.8-.1-1.8-1z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4.2" height="16" rx="1.6" fill="currentColor"/><rect x="13.8" y="4" width="4.2" height="16" rx="1.6" fill="currentColor"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.6h3.4L12 5.6v12.8l-4.6-4H4z" fill="currentColor"/><path d="M15.3 9a4.4 4.4 0 0 1 0 6M17.9 6.4a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.6h3.4L12 5.6v12.8l-4.6-4H4z" fill="currentColor"/><path d="M15.6 9.4l5 5.2M20.6 9.4l-5 5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-hanger" viewBox="0 0 24 24"><path d="M12 7.2a2.2 2.2 0 1 1 2.2-2.2M12 7.2v1.7L3.2 15.4c-.9.7-.4 2.2.8 2.2h16c1.2 0 1.7-1.5.8-2.2L12 8.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11.2L12 3.8l8.5 7.4M5.6 9.8v9.4c0 .6.5 1.1 1.1 1.1h10.6c.6 0 1.1-.5 1.1-1.1V9.8M9.7 20.3v-6h4.6v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div id="app">
+  <canvas id="game" aria-label="Игровое поле"></canvas>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+  <div id="hurt" aria-hidden="true"></div>
+
+  <!-- ===================== HUD ===================== -->
+  <div id="hud" class="hud" aria-live="off">
+    <div class="hud-top">
+      <div class="hud-left">
+        <div id="hearts" class="hearts" aria-label="Жизни"></div>
+        <div class="hud-chips">
+          <div class="chip dust-chip" title="Звёздная пыль за забег"><svg class="ic"><use href="#i-star"/></svg><span id="hud-dust">0</span></div>
+        </div>
+      </div>
+      <div class="score-box">
+        <div class="score" id="hud-score">0</div>
+        <div class="score-sub"><span id="hud-dist">0 м</span><span class="dot">·</span><span>рекорд <span id="hud-best">0</span></span></div>
+        <div id="combo" class="combo" title="Множитель за серию звёзд"><span id="combo-x">×2</span><i><b id="combo-fill"></b></i></div>
+      </div>
+      <div class="hud-right">
+        <button id="btn-pause" class="hud-btn" aria-label="Пауза"><svg class="ic"><use href="#i-pause"/></svg></button>
+      </div>
+    </div>
+    <div id="combo-toast" class="combo-toast" aria-hidden="true"></div>
+    <div id="zone-toast" class="zone-toast" aria-hidden="true"><span>Новая зона</span><b id="zone-name"></b></div>
+    <div id="hint" class="hint">
+      <span class="hint-step"><b>1.</b><span class="desktop-only">Держи <kbd>Пробел</kbd> или мышь — прыжок выше.</span><span class="touch-only">Держи палец — прыжок выше.</span></span>
+      <span class="hint-step"><b>2.</b><span class="desktop-only">Нажми ещё раз в воздухе — двойной прыжок.</span><span class="touch-only">Коснись ещё раз в воздухе — двойной прыжок.</span></span>
+    </div>
+  </div>
+
+  <!-- ===================== МЕНЮ ===================== -->
+  <section id="screen-menu" class="screen">
+    <div class="menu-layout">
+      <div class="menu-card">
+        <div class="menu-kicker"><span>✦</span> космический прыгун <span>✦</span></div>
+        <h1 class="logo" aria-label="Луня — звёздный прыжок">
+          <span class="logo-main">ЛУНЯ</span>
+          <span class="logo-sub">звёздный прыжок</span>
+        </h1>
+        <p class="tagline">Прыгай по парящим островам, собирай звёзды и не дай пустоте поймать Луня.</p>
+        <div class="best-row">
+          <div class="record-pill"><span>Рекорд</span><b id="menu-best">0</b></div>
+          <div class="dust-pill" title="Звёздная пыль"><svg class="ic"><use href="#i-star"/></svg><b id="menu-dust">0</b><span>пыли</span></div>
+        </div>
+        <button id="btn-play" class="btn btn-primary btn-play">
+          <svg class="ic"><use href="#i-play"/></svg><span>Играть</span><svg class="ic ic-arrow"><use href="#i-arrow-right"/></svg>
+        </button>
+        <div class="btn-row">
+          <button id="btn-garage" class="btn btn-ghost"><svg class="ic"><use href="#i-hanger"/></svg><span>Гараж</span></button>
+          <button id="btn-sound" class="btn btn-ghost btn-sound" aria-label="Переключить звук">
+            <span class="sound-on-icon"><svg class="ic"><use href="#i-sound"/></svg></span>
+            <span class="sound-off-icon"><svg class="ic"><use href="#i-mute"/></svg></span>
+            <span class="sound-label">Звук вкл</span>
+          </button>
+        </div>
+        <div class="howto">
+          <div class="howto-item"><i>1</i><span class="desktop-only">Держи <kbd>Пробел</kbd> или мышь — прыжок выше</span><span class="touch-only">Держи палец — прыжок выше</span></div>
+          <div class="howto-item"><i>2</i><span class="desktop-only">Нажми ещё раз в воздухе — двойной прыжок</span><span class="touch-only">Коснись ещё раз в воздухе — двойной прыжок</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== ГАРАЖ ===================== -->
+  <section id="screen-garage" class="screen screen-dim hidden">
+    <div class="center-wrap">
+      <div class="modal garage-card">
+        <div class="modal-head">
+          <button id="btn-garage-back" class="hud-btn" aria-label="Назад"><svg class="ic"><use href="#i-back"/></svg></button>
+          <h2>Гараж</h2>
+          <div class="dust-pill"><svg class="ic"><use href="#i-star"/></svg><b id="garage-dust">0</b></div>
+        </div>
+        <p class="modal-sub">Собирай звёздную пыль в забегах и открывай новые образы для Луни.</p>
+        <div id="skin-list" class="skin-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== ПАУЗА ===================== -->
+  <section id="screen-pause" class="screen screen-dim hidden">
+    <div class="center-wrap">
+      <div class="modal pause-card">
+        <div class="over-kicker">Передышка</div>
+        <h2 class="modal-title">Пауза</h2>
+        <p class="modal-sub">Луня замер над островом и ждёт продолжения.</p>
+        <button id="btn-resume" class="btn btn-primary"><svg class="ic"><use href="#i-play"/></svg><span>Продолжить</span></button>
+        <div class="btn-row">
+          <button id="btn-restart" class="btn btn-ghost">Заново</button>
+          <button id="btn-pause-sound" class="btn btn-ghost btn-sound" aria-label="Переключить звук">
+            <span class="sound-on-icon"><svg class="ic"><use href="#i-sound"/></svg></span>
+            <span class="sound-off-icon"><svg class="ic"><use href="#i-mute"/></svg></span>
+            <span class="sound-label">Звук вкл</span>
+          </button>
+        </div>
+        <button id="btn-pause-menu" class="btn btn-text">Выйти в меню</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== ФИНИШ ===================== -->
+  <section id="screen-over" class="screen screen-dim hidden">
+    <div class="center-wrap">
+      <div class="modal over-card">
+        <div id="over-new-record" class="record-badge"><span>✦</span> Новый рекорд! <span>✦</span></div>
+        <div class="over-kicker">Забег окончен</div>
+        <div class="over-score" id="over-score">0</div>
+        <div class="over-score-label">очков</div>
+        <div class="over-stats">
+          <div class="stat"><span>Дистанция</span><b id="over-dist">0 м</b></div>
+          <div class="stat"><span>Звёзды</span><b id="over-stars">0</b></div>
+          <div class="stat"><span>Лучший множитель</span><b id="over-combo">×1</b></div>
+          <div class="stat"><span>Рекорд</span><b id="over-best">0</b></div>
+        </div>
+        <div class="reward"><svg class="ic"><use href="#i-star"/></svg><span>+<b id="over-dust">0</b> звёздной пыли</span></div>
+        <button id="btn-retry" class="btn btn-primary"><svg class="ic"><use href="#i-play"/></svg><span>Ещё раз</span></button>
+        <div class="btn-row">
+          <button id="btn-over-garage" class="btn btn-ghost"><svg class="ic"><use href="#i-hanger"/></svg><span>Гараж</span></button>
+          <button id="btn-over-menu" class="btn btn-ghost"><svg class="ic"><use href="#i-home"/></svg><span>В меню</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div id="loading" class="loading">
+    <div class="loading-logo">ЛУНЯ</div>
+    <div class="loading-spinner" aria-hidden="true"></div>
+    <div class="loading-text">Зажигаем звёзды…</div>
+  </div>
+
+  <div id="fatal" class="fatal hidden">
+    <div class="modal fatal-card">
+      <h2>Не получилось запустить 3D</h2>
+      <p id="fatal-text">Похоже, браузер не поддерживает WebGL или он отключён. Попробуй открыть игру в Chrome, Edge, Safari или Firefox посвежее.</p>
+      <button class="btn btn-primary" onclick="location.reload()"><span>Попробовать снова</span></button>
+    </div>
+  </div>
+  <noscript><div class="fatal"><div class="modal fatal-card"><h2>Нужен JavaScript</h2><p>Включи JavaScript, чтобы играть в «Луню».</p></div></div></noscript>
+</div>
+
+<script src="js/gl.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
