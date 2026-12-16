@@ -1029,7 +1029,7 @@
 
     for (let k = info.xFrom; k <= info.xTo; k += 1) {
       const value = k * info.xStep;
-      if (info.hasYAxis && k === 0) continue;
+      if (info.hasXAxis && info.hasYAxis && k === 0) continue;
       const px = xToPx(value);
       if (px < 14 || px > W - 14) continue;
       ctx.fillText(formatTick(value, xDecimals), px, xLabelY);
@@ -1057,7 +1057,7 @@
 
     for (let k = info.yFrom; k <= info.yTo; k += 1) {
       const value = k * info.yStep;
-      if (info.hasXAxis && k === 0) continue;
+      if (info.hasXAxis && info.hasYAxis && k === 0) continue;
       const py = yToPx(value);
       if (py < 10 || py > H - 10) continue;
       ctx.fillText(formatTick(value, yDecimals), yLabelX, py);
