@@ -447,10 +447,10 @@
     </div>
   </div>
   <div class="header-actions">
-    <div class="month-switch" role="group" aria-label="Выбор месяца">
-      <button type="button" class="icon-btn" data-action="prev-month" aria-label="Предыдущий месяц" title="Предыдущий месяц">‹</button>
-      <select id="monthSelect" aria-label="Месяц отчёта"></select>
-      <button type="button" class="icon-btn" data-action="next-month" aria-label="Следующий месяц" title="Следующий месяц">›</button>
+    <div class="month-switch" role="group" aria-label="Выбор периода">
+      <button type="button" class="icon-btn" data-action="prev-month" aria-label="Предыдущий период" title="Предыдущий период">‹</button>
+      <select id="monthSelect" aria-label="Период отчёта"></select>
+      <button type="button" class="icon-btn" data-action="next-month" aria-label="Следующий период" title="Следующий период">›</button>
     </div>
     <button type="button" class="btn ghost small" data-action="reload" title="Загрузить файлы .xlsx заново">Обновить</button>
     <button type="button" class="btn ghost small icon" data-action="toggle-theme" aria-label="Переключить светлую/тёмную тему" title="Тема">◐</button>
@@ -515,7 +515,7 @@
     <div class="section-head">
       <div class="section-title">
         <h2>Проблемные школы</h2>
-        <p>Школы, не выполнившие П35 и/или П36 в выбранном месяце</p>
+        <p>Школы, не выполнившие П35 и/или П36 в выбранном периоде</p>
       </div>
       <div class="toolbar">
         <div class="field">
@@ -553,23 +553,58 @@
 "use strict";
 /* ============================================================================
    Аналитика питания: районы и школы (П35 / П36)
-   Данные: файлы «мм <месяц>.xlsx» рядом с index.html (лист TDSheet).
+   Данные: файлы «мм <месяц>.xlsx» / «мм <месяц> <год>.xlsx» рядом с index.html
+   (лист TDSheet). Месяцы без года в имени относятся к 2026 году.
    ========================================================================== */
 
 /* ---------------------------------------------------------------------------
    1. КОНФИГУРАЦИЯ
    ------------------------------------------------------------------------- */
 const MONTHS = [
-  { label: "Январь",   dative: "январю",    prep: "январе",   file: "мм январь.xlsx" },
-  { label: "Февраль",  dative: "февралю",   prep: "феврале",  file: "мм февраль.xlsx" },
-  { label: "Март",     dative: "марту",     prep: "марте",    file: "мм март.xlsx" },
-  { label: "Апрель",   dative: "апрелю",    prep: "апреле",   file: "мм апрель.xlsx" },
-  { label: "Май",      dative: "маю",       prep: "мае",      file: "мм май.xlsx" },
-  { label: "Сентябрь", dative: "сентябрю",  prep: "сентябре", file: "мм сентябрь.xlsx" },
-  { label: "Октябрь",  dative: "октябрю",   prep: "октябре",  file: "мм октябрь.xlsx" },
-  { label: "Ноябрь",   dative: "ноябрю",    prep: "ноябре",   file: "мм ноябрь.xlsx" },
-  { label: "Декабрь",   dative: "декабрю",    prep: "декабре",   file: "мм декабрь.xlsx" }
+  { label: "Октябрь 2025", name: "Октябрь",  year: 2025, dative: "октябрю 2025 года",  prep: "октябре 2025 года",  file: "мм октябрь 2025.xlsx" },
+  { label: "Ноябрь 2025",  name: "Ноябрь",   year: 2025, dative: "ноябрю 2025 года",   prep: "ноябре 2025 года",   file: "мм ноябрь 2025.xlsx" },
+  { label: "Декабрь 2025", name: "Декабрь",  year: 2025, dative: "декабрю 2025 года",  prep: "декабре 2025 года",  file: "мм декабрь 2025.xlsx" },
+  { label: "Январь 2026",  name: "Январь",   year: 2026, dative: "январю 2026 года",   prep: "январе 2026 года",   file: "мм январь.xlsx" },
+  { label: "Февраль 2026", name: "Февраль",  year: 2026, dative: "февралю 2026 года",  prep: "феврале 2026 года",  file: "мм февраль.xlsx" },
+  { label: "Март 2026",    name: "Март",     year: 2026, dative: "марту 2026 года",     prep: "марте 2026 года",    file: "мм март.xlsx" },
+  { label: "Апрель 2026",  name: "Апрель",   year: 2026, dative: "апрелю 2026 года",   prep: "апреле 2026 года",   file: "мм апрель.xlsx" },
+  { label: "Май 2026",     name: "Май",      year: 2026, dative: "маю 2026 года",      prep: "мае 2026 года",      file: "мм май.xlsx" },
+  { label: "Сентябрь 2026", name: "Сентябрь", year: 2026, dative: "сентябрю 2026 года", prep: "сентябре 2026 года", file: "мм сентябрь.xlsx" },
+  { label: "Октябрь 2026", name: "Октябрь",  year: 2026, dative: "октябрю 2026 года",  prep: "октябре 2026 года",  file: "мм октябрь.xlsx" },
+  { label: "Ноябрь 2026",  name: "Ноябрь",   year: 2026, dative: "ноябрю 2026 года",   prep: "ноябре 2026 года",   file: "мм ноябрь.xlsx" },
+  { label: "Декабрь 2026", name: "Декабрь",  year: 2026, dative: "декабрю 2026 года",  prep: "декабре 2026 года",  file: "мм декабрь.xlsx" }
 ];
+
+const YEARS = Array.from(new Set(MONTHS.map(m => m.year))).sort((a, b) => a - b);
+const REPORTING_MONTH_NAMES = ["Январь", "Февраль", "Март", "Апрель", "Май", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
+
+function yearFile(year) {
+  return `year:${year}`;
+}
+
+function isYearFile(file) {
+  return /^year:\d{4}$/.test(String(file || ""));
+}
+
+function yearOfFile(file) {
+  return isYearFile(file) ? Number(String(file).slice(5)) : null;
+}
+
+function yearPeriod(year) {
+  return {
+    label: `${year} год`,
+    name: String(year),
+    year,
+    isYear: true,
+    file: yearFile(year),
+    dative: `${year} году`,
+    prep: `${year} году`
+  };
+}
+
+function yearMonths(year) {
+  return MONTHS.filter(m => m.year === year);
+}
 
 const THRESHOLDS = {
   timely: 90,          // ФМ: своевременная выкладка, %
@@ -610,6 +645,7 @@ const state = {
 
 const store = {
   months: new Map(),      // file -> разобранные данные месяца
+  years: new Map(),       // год -> сводные данные за год (строятся из месяцев)
   index: new Map(),       // код пищеблока -> карточка школы
   indexDirty: true,
   errors: new Map(),      // file -> ошибка загрузки
@@ -672,7 +708,10 @@ function plural(n, one, few, many) {
 }
 
 function monthOf(file) {
-  return MONTHS.find(m => m.file === file) || null;
+  const month = MONTHS.find(m => m.file === file);
+  if (month) return month;
+  if (isYearFile(file)) return yearPeriod(yearOfFile(file));
+  return null;
 }
 
 function labelOf(file) {
@@ -680,7 +719,19 @@ function labelOf(file) {
   return m ? m.label : file;
 }
 
+function periodData(file) {
+  if (!file) return null;
+  if (isYearFile(file)) return getYearData(yearOfFile(file));
+  return store.months.get(file) || null;
+}
+
 function prevMonthFile(file = state.monthFile) {
+  if (isYearFile(file)) {
+    const year = yearOfFile(file);
+    const years = YEARS.filter(y => y < year).sort((a, b) => b - a);
+    for (const y of years) if (getYearData(y)) return yearFile(y);
+    return null;
+  }
   const idx = MONTHS.findIndex(m => m.file === file);
   if (idx <= 0) return null;
   for (let i = idx - 1; i >= 0; i--) {
@@ -689,8 +740,20 @@ function prevMonthFile(file = state.monthFile) {
   return null;
 }
 
+function nextMonthFile(file = state.monthFile) {
+  if (isYearFile(file)) {
+    const year = yearOfFile(file);
+    const years = YEARS.filter(y => y > year).sort((a, b) => a - b);
+    for (const y of years) if (getYearData(y)) return yearFile(y);
+    return null;
+  }
+  const idx = MONTHS.findIndex(m => m.file === file);
+  if (idx < 0 || idx >= MONTHS.length - 1) return null;
+  return MONTHS[idx + 1].file;
+}
+
 function currentData() {
-  return store.months.get(state.monthFile) || null;
+  return periodData(state.monthFile);
 }
 
 function round1(n) {
@@ -1009,6 +1072,166 @@ function buildQuality(data) {
 }
 
 /* ---------------------------------------------------------------------------
+   4.1. СВОДКА ЗА ГОД
+   Годовые показатели считаются по суммарным дням месяцев года:
+   своевременность и «без ошибок» — средневзвешенные по дням,
+   ТМ — доля засчитанных дней за весь период.
+   ------------------------------------------------------------------------- */
+function buildYearData(year) {
+  const months = yearMonths(year);
+  const loaded = months
+    .map(month => ({ month, data: store.months.get(month.file) }))
+    .filter(item => item.data);
+  if (!loaded.length) return null;
+
+  const groups = new Map();
+  for (const { month, data } of loaded) {
+    for (const district of data.districts) {
+      for (const school of district.schools) {
+        const key = school.code || `name:${normStr(school.displayName).toLowerCase()}`;
+        let group = groups.get(key);
+        if (!group) {
+          group = {
+            code: school.code || null,
+            latest: school,
+            districtCounts: new Map(),
+            entries: [],
+            monthFiles: new Set(),
+            days: 0,
+            timelyWeighted: 0,
+            noErrorsWeighted: 0,
+            tm: 0,
+            fmMonths: 0,
+            tmMonths: 0
+          };
+          groups.set(key, group);
+        }
+        group.latest = school;
+        group.districtCounts.set(district.name, (group.districtCounts.get(district.name) || 0) + 1);
+        group.monthFiles.add(month.file);
+        group.days += school.days || 0;
+        group.timelyWeighted += (school.timely || 0) * (school.days || 0);
+        group.noErrorsWeighted += (school.noErrors || 0) * (school.days || 0);
+        group.tm += school.tm || 0;
+        if (school.fmOk) group.fmMonths++;
+        if (school.tmOk) group.tmMonths++;
+        group.entries.push({ district: district.name });
+      }
+    }
+  }
+
+  const districtsByName = new Map();
+  for (const group of groups.values()) {
+    let bestDistrict = null;
+    let bestCount = -1;
+    for (const entry of group.entries) {
+      const count = group.districtCounts.get(entry.district) || 0;
+      if (count >= bestCount) {
+        bestDistrict = entry.district;
+        bestCount = count;
+      }
+    }
+
+    const days = group.days;
+    const timely = days > 0 ? group.timelyWeighted / days : 0;
+    const noErrors = days > 0 ? group.noErrorsWeighted / days : 0;
+    const tmPercent = days > 0 ? Math.min(100, Math.max(0, group.tm / days * 100)) : 0;
+    const fmOk = timely >= THRESHOLDS.timely && noErrors >= THRESHOLDS.noErrors;
+    const tmOk = days > 0 && group.tm >= days - 1e-9;
+    const latest = group.latest;
+    const school = {
+      name: latest.name,
+      displayName: cleanSchoolName(latest.name) || latest.displayName,
+      code: group.code,
+      district: bestDistrict,
+      days,
+      timely,
+      noErrors,
+      tm: group.tm,
+      fmMark: fmOk,
+      tmMark: tmOk,
+      fmOk,
+      tmOk,
+      tmPercent,
+      row: 0,
+      isAnnual: true,
+      monthsCount: group.entries.length,
+      monthsWithData: group.monthFiles.size,
+      fmMonths: group.fmMonths,
+      tmMonths: group.tmMonths,
+      periodMonths: loaded.length
+    };
+
+    let district = districtsByName.get(bestDistrict);
+    if (!district) {
+      district = { name: bestDistrict, schools: [], isAnnual: true };
+      districtsByName.set(bestDistrict, district);
+    }
+    district.schools.push(school);
+  }
+
+  const districts = Array.from(districtsByName.values());
+  districts.forEach(district => { district.stats = districtStats(district); });
+  const byCode = new Map();
+  for (const district of districts) {
+    for (const school of district.schools) {
+      if (school.code && !byCode.has(school.code)) byCode.set(school.code, school);
+    }
+  }
+  const totalSchools = districts.reduce((sum, district) => sum + district.schools.length, 0);
+
+  return {
+    file: yearFile(year),
+    label: `${year} год`,
+    year,
+    isYear: true,
+    sheetName: "",
+    districts,
+    byName: new Map(districts.map(district => [district.name, district])),
+    byCode,
+    totalSchools,
+    source: "year",
+    months: loaded.map(item => item.month),
+    monthFiles: loaded.map(item => item.month.file),
+    loadedMonthCount: loaded.length,
+    configuredMonthCount: months.length,
+    region: null,
+    unparsed: [],
+    noCode: [],
+    duplicateCodes: [],
+    flagMismatches: [],
+    quality: { ok: true, issues: [], districtMismatch: 0, pctMismatch: 0, regionMismatch: 0, unparsed: 0, noCode: 0, duplicates: 0, flagMismatch: 0 }
+  };
+}
+
+function getYearData(year) {
+  if (store.years.has(year)) return store.years.get(year);
+  const data = buildYearData(year);
+  store.years.set(year, data);
+  return data;
+}
+
+function annualSchoolFor(record, year) {
+  const data = getYearData(year);
+  return data && record ? data.byCode.get(record.code) || null : null;
+}
+
+function yearCoverageNoticeHtml(month) {
+  if (!month || !month.isYear) return "";
+  const months = yearMonths(month.year);
+  const loaded = months.filter(m => store.months.has(m.file));
+  const failed = months.filter(m => !store.months.has(m.file));
+  const absent = REPORTING_MONTH_NAMES.filter(name => !months.some(m => m.name === name));
+  const parts = [
+    `Итог за <b>${month.year} год</b> рассчитан по ${loaded.length} ${plural(loaded.length, "месяцу", "месяцам", "месяцам")}${loaded.length ? `: ${loaded.map(m => m.name).join(", ")}` : ""}.`
+  ];
+  if (failed.length) parts.push(`Не загружены: ${failed.map(m => m.name).join(", ")}.`);
+  if (absent.length) parts.push(`В базе нет файлов за месяцы: ${absent.join(", ")}.`);
+  parts.push("Показатели года: своевременность и «без ошибок» — средневзвешенные по дням, ТМ — доля засчитанных дней за весь период.");
+  return `<div class="notice info"><span class="notice-icon">i</span><span>${parts.join(" ")}</span></div>`;
+}
+
+/* ---------------------------------------------------------------------------
    5. ЗАГРУЗКА И ИНДЕКС
    ------------------------------------------------------------------------- */
 async function loadMonth(fileName) {
@@ -1025,6 +1248,7 @@ async function loadMonth(fileName) {
     }
     data.source = "fetch";
     store.months.set(fileName, data);
+    store.years.clear();
     store.errors.delete(fileName);
     store.indexDirty = true;
     return data;
@@ -1076,6 +1300,7 @@ async function ingestBuffer(buffer, fileName, source) {
   }
   data.source = source || "upload";
   store.months.set(fileName, data);
+  store.years.clear();
   store.errors.delete(fileName);
   store.indexDirty = true;
   return data;
@@ -1174,6 +1399,11 @@ function districtForMonth(record, file) {
 }
 
 function districtStatsFor(file, districtName) {
+  if (isYearFile(file)) {
+    const data = getYearData(yearOfFile(file));
+    const district = data ? data.byName.get(districtName) : null;
+    return district ? district.stats : null;
+  }
   const data = store.months.get(file);
   if (!data) return null;
   const district = data.byName.get(districtName);
@@ -1349,6 +1579,7 @@ function renderStatus() {
     left.push(`<span class="muted">·</span>`);
     left.push(`${fmtInt(month.totalSchools)} ${plural(month.totalSchools, "школа", "школы", "школ")}`);
     if (month.source === "upload") left.push(`<span class="chip">файл выбран вручную</span>`);
+    if (month.isYear) left.push(`<span class="chip" title="Сводка рассчитана по загруженным месяцам года">итог за ${month.loadedMonthCount} ${plural(month.loadedMonthCount, "месяц", "месяца", "месяцев")}</span>`);
   } else {
     left.push(`<span class="dot fail" aria-hidden="true"></span>`);
     left.push(`<b>${esc(labelOf(state.monthFile))}</b>`);
@@ -1393,15 +1624,26 @@ function renderTabs() {
 function renderMonthSelect() {
   const select = $("#monthSelect");
   if (!select) return;
-  if (select.options.length !== MONTHS.length) {
-    select.innerHTML = MONTHS.map(m => `<option value="${esc(m.file)}">${esc(m.label)}</option>`).join("");
+  const html = YEARS.map(year => {
+    const months = yearMonths(year);
+    const loaded = months.filter(m => store.months.has(m.file)).length;
+    const options = [
+      `<option value="${esc(yearFile(year))}">${esc(year)} год — итог (${loaded} мес.)</option>`
+    ];
+    months.forEach(m => {
+      options.push(`<option value="${esc(m.file)}">${esc(m.label)}${store.months.has(m.file) ? "" : " — нет данных"}</option>`);
+    });
+    return `<optgroup label="${esc(year)}">${options.join("")}</optgroup>`;
+  }).join("");
+  if (select.dataset.rendered !== html) {
+    select.innerHTML = html;
+    select.dataset.rendered = html;
   }
   select.value = state.monthFile;
-  const index = MONTHS.findIndex(m => m.file === state.monthFile);
   const prevBtn = $('[data-action="prev-month"]');
   const nextBtn = $('[data-action="next-month"]');
-  if (prevBtn) prevBtn.disabled = index <= 0;
-  if (nextBtn) nextBtn.disabled = index >= MONTHS.length - 1;
+  if (prevBtn) prevBtn.disabled = !prevMonthFile();
+  if (nextBtn) nextBtn.disabled = !nextMonthFile();
 }
 
 function fillSelect(select, values, current, placeholder, missingSuffix) {
@@ -1420,8 +1662,8 @@ function fillSelect(select, values, current, placeholder, missingSuffix) {
 function renderDistrictOptions() {
   const month = currentData();
   const names = month ? month.districts.map(d => d.name).sort(compareText) : [];
-  fillSelect($("#districtSelect"), names, state.district, "— все районы —", "(нет в этом месяце)");
-  fillSelect($("#problemsDistrict"), names, state.filters.problems.district, "— все районы —", "(нет в этом месяце)");
+  fillSelect($("#districtSelect"), names, state.district, "— все районы —", "(нет в этом периоде)");
+  fillSelect($("#problemsDistrict"), names, state.filters.problems.district, "— все районы —", "(нет в этом периоде)");
 }
 
 function renderAll() {
@@ -1489,7 +1731,7 @@ function renderSummary() {
     return;
   }
 
-  title.textContent = "Сводка по районам";
+  title.textContent = month.isYear ? `Сводка по районам за ${month.year} год` : "Сводка по районам";
   const prevDative = prevFile ? monthOf(prevFile).dative : null;
   subtitle.textContent = `${month.label} · ${fmtInt(month.districts.length)} ${plural(month.districts.length, "район", "района", "районов")} · ${fmtInt(month.totalSchools)} ${plural(month.totalSchools, "школа", "школы", "школ")}` +
     (prevDative ? ` · Δ — к ${prevDative}` : " · сравнение недоступно");
@@ -1499,7 +1741,7 @@ function renderSummary() {
 
 function districtRows(month) {
   const prevFile = prevMonthFile();
-  const prev = prevFile ? store.months.get(prevFile) : null;
+  const prev = periodData(prevFile);
   return month.districts.map(district => {
     const stats = district.stats;
     const prevDistrict = prev ? prev.byName.get(district.name) : null;
@@ -1539,6 +1781,9 @@ function districtStatus(row) {
 
 function districtListHtml(month, prevLabel) {
   const rows = filteredDistrictRows(month);
+  const isYear = Boolean(month.isYear);
+  const prevUnitTitle = isYear ? "предыдущему году" : "предыдущему месяцу";
+  const prevUnitSub = isYear ? "прошлом году" : "прошлом месяце";
   const all = month.districts;
   const totalSchools = month.totalSchools;
   const fmOk = all.reduce((sum, d) => sum + d.stats.fmOk, 0);
@@ -1564,9 +1809,9 @@ function districtListHtml(month, prevLabel) {
           ${sortTh("summary", "name", "Район")}
           ${sortTh("summary", "total", "Школ", "right")}
           ${sortTh("summary", "fmShare", "ФМ, %", "right")}
-          <th class="right" title="Изменение к предыдущему месяцу, п.п.">Δ ФМ</th>
+          <th class="right" title="Изменение к ${prevUnitTitle}, п.п.">Δ ФМ</th>
           ${sortTh("summary", "tmShare", "ТМ, %", "right")}
-          <th class="right" title="Изменение к предыдущему месяцу, п.п.">Δ ТМ</th>
+          <th class="right" title="Изменение к ${prevUnitTitle}, п.п.">Δ ТМ</th>
           ${sortTh("summary", "problem", "Проблемных", "right")}
           <th>Итог</th>
         </tr></thead>
@@ -1576,7 +1821,7 @@ function districtListHtml(month, prevLabel) {
               <td>
                 <div class="school-cell">
                   <button type="button" class="row-link name" data-action="open-district" data-name="${esc(row.name)}">${esc(row.name)}</button>
-                  ${prevLabel && !row.hasPrev ? '<div class="sub">нет в прошлом месяце</div>' : ""}
+                  ${prevLabel && !row.hasPrev ? `<div class="sub">нет в ${prevUnitSub}</div>` : ""}
                 </div>
               </td>
               <td class="right">${fmtInt(row.total)}</td>
@@ -1603,6 +1848,7 @@ function districtListHtml(month, prevLabel) {
 
   return `<div class="stack">
     ${kpis}
+    ${yearCoverageNoticeHtml(month)}
     ${qualityCardHtml()}
     <div class="card">
       <div class="table-head">
@@ -1625,7 +1871,8 @@ function districtDetailHtml(month, district) {
   const prevStats = prevFile ? districtStatsFor(prevFile, district.name) : null;
   const prevLabel = prevFile ? labelOf(prevFile) : null;
 
-  const monthSeries = MONTHS.map(m => ({
+  const seriesMonths = month.isYear ? yearMonths(month.year) : MONTHS;
+  const monthSeries = seriesMonths.map(m => ({
     month: m,
     stats: districtStatsFor(m.file, district.name)
   }));
@@ -1649,7 +1896,7 @@ function districtDetailHtml(month, district) {
   </p>`;
 
   const missingNotice = missingMonths.length
-    ? `<div class="notice warn"><span class="notice-icon">!</span><span>Район отсутствует в файлах: <b>${missingMonths.map(esc).join(", ")}</b>. Возможно, в эти месяцы школы отнесены к другому району — это видно в карточке школы.</span></div>`
+    ? `<div class="notice warn"><span class="notice-icon">!</span><span>Район отсутствует в данных: <b>${missingMonths.map(esc).join(", ")}</b>. Возможно, в эти месяцы школы отнесены к другому району — это видно в карточке школы.</span></div>`
     : "";
 
   const schoolsTable = districtSchoolsTableHtml(district);
@@ -1662,9 +1909,10 @@ function districtDetailHtml(month, district) {
       ${averages}
     </div>
     ${missingNotice}
+    ${yearCoverageNoticeHtml(month)}
     <div class="charts">
       ${chartBox("Динамика по месяцам", "Доля школ района, выполнивших показатель, %. Июнь–август не входят в отчётность.", "chartDistrictSeries")}
-      ${chartBox("Текущий и предыдущий месяц", prevLabel ? `${month.label} и ${prevLabel.toLowerCase()}` : month.label, "chartDistrictCompare")}
+      ${chartBox(month.isYear ? "Текущий и предыдущий год" : "Текущий и предыдущий месяц", prevLabel ? `${month.label} и ${prevLabel.toLowerCase()}` : month.label, "chartDistrictCompare")}
     </div>
     <div class="recs-grid">
       ${recommendationsHtml("p35")}
@@ -1706,7 +1954,8 @@ function filteredDistrictSchools(district) {
     tm: school.tm,
     tmPercent: round1(school.tmPercent),
     fmOk: school.fmOk,
-    tmOk: school.tmOk
+    tmOk: school.tmOk,
+    monthsCount: school.monthsCount || null
   }));
 
   const query = normStr(state.filters.districtSchoolsSearch).toLowerCase();
@@ -1722,6 +1971,7 @@ function filteredDistrictSchools(district) {
 
 function districtSchoolsTableHtml(district) {
   const schools = filteredDistrictSchools(district);
+  const annual = Boolean(currentData() && currentData().isYear);
 
   if (!schools.length) {
     return `<div class="empty"><div class="empty-icon">🏫</div><h3>Школы не найдены</h3><p>Измените запрос или снимите фильтр «только проблемные».</p></div>`;
@@ -1735,7 +1985,7 @@ function districtSchoolsTableHtml(district) {
     return `<tr class="${hasCode ? "clickable" : ""}" ${hasCode ? `data-action="open-school" data-code="${esc(school.code)}" title="Открыть карточку школы"` : ""}>
       <td class="school-cell">
         ${nameHtml}
-        <div class="sub">${hasCode ? "Код " + esc(school.code) : "код не указан"}</div>
+        <div class="sub">${hasCode ? "Код " + esc(school.code) : "код не указан"}${annual && school.monthsCount ? ` · ${fmtInt(school.monthsCount)} мес.` : ""}</div>
       </td>
       <td class="right">${fmtInt(school.days)}</td>
       <td class="right ${school.timely < THRESHOLDS.timely ? "bad" : "good"}">${fmt(school.timely)}%</td>
@@ -1766,16 +2016,18 @@ function districtSchoolsTableHtml(district) {
 }
 
 function buildDistrictCharts(district) {
-  const labels = MONTHS.map(m => m.label);
-  const fm = MONTHS.map(m => {
+  const current = currentData();
+  const seriesMonths = current && current.isYear ? yearMonths(current.year) : MONTHS;
+  const labels = seriesMonths.map(m => m.label);
+  const fm = seriesMonths.map(m => {
     const stats = districtStatsFor(m.file, district.name);
     return stats ? round1(stats.fmShare) : null;
   });
-  const tm = MONTHS.map(m => {
+  const tm = seriesMonths.map(m => {
     const stats = districtStatsFor(m.file, district.name);
     return stats ? round1(stats.tmShare) : null;
   });
-  const goal = MONTHS.map(() => 100);
+  const goal = seriesMonths.map(() => 100);
   const seriesOptions = baseChartOptions();
   seriesOptions.plugins.tooltip.filter = item => item.dataset.label !== "Цель 100%";
 
@@ -1864,7 +2116,7 @@ function districtMissingHtml(month, name) {
     </tr>`).join("");
 
   return `<div class="card fatal">
-    <h2>«${esc(name)}» отсутствует в файле за ${esc(month.label.toLowerCase())}</h2>
+    <h2>«${esc(name)}» отсутствует в данных за ${esc(month.label.toLowerCase())}</h2>
     <p class="muted">В этом месяце район не выделен отдельной строкой. Возможно, его школы отнесены к другому району — проверьте карточку школы.</p>
     <p class="small muted mt-10">Район есть в файлах:</p>
     <div class="table-wrap mt-10">
@@ -1879,9 +2131,10 @@ function districtMissingHtml(month, name) {
 
 function loadErrorHtml() {
   const error = store.errors.get(state.monthFile);
+  const yearMode = isYearFile(state.monthFile);
   const reason = error
     ? (error.userMessage || error.message || "Неизвестная ошибка")
-    : "Файл ещё не загружен";
+    : (yearMode ? `Ни один месяц ${yearOfFile(state.monthFile)} года не загружен` : "Файл ещё не загружен");
   const isFile = location.protocol === "file:";
   const loadedLabels = MONTHS.filter(m => store.months.has(m.file)).map(m => m.label);
   return `<div class="card fatal">
@@ -1989,6 +2242,14 @@ function recommendationsHtml(which) {
    ------------------------------------------------------------------------- */
 function effectiveMonth(record, preferredFile) {
   if (record.months.has(preferredFile)) return { file: preferredFile, fallback: false };
+  if (isYearFile(preferredFile)) {
+    const months = yearMonths(yearOfFile(preferredFile));
+    for (let i = months.length - 1; i >= 0; i--) {
+      if (record.months.has(months[i].file)) return { file: months[i].file, fallback: false };
+    }
+    const latest = [...MONTHS].reverse().find(m => record.months.has(m.file));
+    return { file: latest ? latest.file : null, fallback: true };
+  }
   let index = MONTHS.findIndex(m => m.file === preferredFile);
   if (index < 0) index = MONTHS.length - 1;
   for (let i = index - 1; i >= 0; i--) {
@@ -2032,24 +2293,47 @@ function renderSchool() {
     return;
   }
 
-  const { file: effFile, fallback } = effectiveMonth(record, state.monthFile);
+  const selectedMonth = monthOf(state.monthFile);
+  const yearView = Boolean(selectedMonth && selectedMonth.isYear);
+  const annualSchool = yearView ? annualSchoolFor(record, selectedMonth.year) : null;
+  const annualView = Boolean(annualSchool);
+
+  let effFile = null;
+  let fallback = false;
+  if (annualView) {
+    const months = yearMonths(selectedMonth.year);
+    for (let i = months.length - 1; i >= 0; i--) {
+      if (record.months.has(months[i].file)) { effFile = months[i].file; break; }
+    }
+  } else {
+    const effective = effectiveMonth(record, state.monthFile);
+    effFile = effective.file;
+    fallback = effective.fallback;
+  }
   if (!effFile) {
     body.innerHTML = `<div class="card fatal"><h2>${esc(schoolDisplayName(record))}</h2><p class="muted">Нет данных ни за один месяц.</p></div>`;
     return;
   }
 
-  const school = record.months.get(effFile);
-  const effMonth = monthOf(effFile);
-  const selectedMonth = monthOf(state.monthFile);
-  const district = districtForMonth(record, effFile);
+  const monthSchool = record.months.get(effFile);
+  const school = annualSchool || monthSchool;
+  if (!school) {
+    body.innerHTML = `<div class="card fatal"><h2>${esc(schoolDisplayName(record))}</h2><p class="muted">Нет данных за выбранный период.</p></div>`;
+    return;
+  }
+  const effMonth = annualView ? selectedMonth : monthOf(effFile);
+  const district = annualView ? annualSchool.district : districtForMonth(record, effFile);
   const canon = canonicalDistrict(record);
-  const districtStats = districtStatsFor(effFile, district);
-  const prevFile = prevMonthFile(effFile);
-  const prevSchool = prevFile ? record.months.get(prevFile) || null : null;
+  const districtStats = districtStatsFor(annualView ? state.monthFile : effFile, district);
+  const prevFile = prevMonthFile(annualView ? state.monthFile : effFile);
+  const prevSchool = annualView
+    ? (prevFile && isYearFile(prevFile) ? annualSchoolFor(record, yearOfFile(prevFile)) : null)
+    : (prevFile ? record.months.get(prevFile) || null : null);
   const prevLabel = prevFile ? labelOf(prevFile) : null;
 
-  const coverage = MONTHS.filter(m => record.months.has(m.file));
-  const missing = MONTHS.filter(m => !record.months.has(m.file));
+  const scopeMonths = yearView ? yearMonths(selectedMonth.year) : MONTHS;
+  const coverage = scopeMonths.filter(m => record.months.has(m.file));
+  const missing = scopeMonths.filter(m => !record.months.has(m.file));
 
   const notices = [];
   if (fallback && selectedMonth) {
@@ -2071,7 +2355,7 @@ function renderSchool() {
     notices.push(`<div class="notice info"><span class="notice-icon">i</span><span>Район школы отличался от большинства месяцев: ${list}.</span></div>`);
   }
   if (missing.length) {
-    notices.push(`<div class="notice"><span class="notice-icon">·</span><span>Нет данных за: <b>${missing.map(m => esc(m.label)).join(", ")}</b>. Данные есть за ${coverage.length} из ${MONTHS.length} месяцев.</span></div>`);
+    notices.push(`<div class="notice"><span class="notice-icon">·</span><span>Нет данных за: <b>${missing.map(m => esc(m.label)).join(", ")}</b>. Данные есть за ${coverage.length} из ${scopeMonths.length} месяцев.</span></div>`);
   }
 
   const fmBadgeTimely = districtStats ? compareBadge(school.timely, districtStats.avgTimely) : "";
@@ -2088,7 +2372,7 @@ function renderSchool() {
        <div class="kpi-detail">${tmBadge || `День засчитывается при соблюдении ≥ ${THRESHOLDS.tmDailyShare}%`}</div>`,
       school.tmOk ? "ok" : "fail")}
     ${kpiCard("Дней в периоде", fmtInt(school.days), `${esc(effMonth.label)} · ${esc(district || "район не указан")}`, "")}
-    ${kpiCard("Данные по месяцам", `${coverage.length}<small>/${MONTHS.length}</small>`, missing.length ? `нет: ${missing.map(m => esc(m.label)).join(", ")}` : "есть за все месяцы", missing.length ? "warn" : "ok")}
+    ${kpiCard("Данные по месяцам", `${coverage.length}<small>/${scopeMonths.length}</small>`, missing.length ? `нет: ${missing.map(m => esc(m.label)).join(", ")}` : "есть за все месяцы", missing.length ? "warn" : "ok")}
   </div>`;
 
   const title = `<div class="card">
@@ -2096,11 +2380,11 @@ function renderSchool() {
       <div>
         ${district ? `<button type="button" class="btn ghost small mb-8" data-action="open-district" data-name="${esc(district)}">← Район «${esc(district)}»</button>` : ""}
         <h2 class="district-title">${esc(schoolDisplayName(record))}</h2>
-        <p class="small muted mt-4">Код пищеблока: <b>${esc(record.code)}</b> · Район: <b>${esc(district || "—")}</b> · Месяц данных: <b>${esc(effMonth.label)}</b></p>
+        <p class="small muted mt-4">Код пищеблока: <b>${esc(record.code)}</b> · Район: <b>${esc(district || "—")}</b> · ${annualView ? "Период данных" : "Месяц данных"}: <b>${esc(effMonth.label)}</b></p>
       </div>
     </div>
     <div class="mt-14">${kpis}</div>
-    ${prevLabel ? `<p class="small muted mt-10">Предыдущий месяц: <b>${esc(prevLabel)}</b>${prevSchool ? "" : " — данных по школе нет"}</p>` : ""}
+    ${prevLabel ? `<p class="small muted mt-10">${annualView ? "Предыдущий год" : "Предыдущий месяц"}: <b>${esc(prevLabel)}</b>${prevSchool ? "" : " — данных по школе нет"}</p>` : ""}
     ${notices.length ? `<div class="mt-14">${notices.join("")}</div>` : ""}
   </div>`;
 
@@ -2109,7 +2393,7 @@ function renderSchool() {
     ${chartBox("ТМ: засчитанные дни", `Столбцы — дни (левая шкала), линия — % (правая шкала). День засчитывается при соблюдении ≥ ${THRESHOLDS.tmDailyShare}%`, "chartSchoolTm")}
   </div>`;
 
-  const history = schoolHistoryHtml(record, effFile);
+  const history = schoolHistoryHtml(record, effFile, annualView ? selectedMonth : null, annualSchool);
 
   body.innerHTML = `<div class="stack">${title}${charts}${history}
     <div class="recs-grid">${recommendationsHtml("p35")}${recommendationsHtml("p36")}</div>
@@ -2130,10 +2414,23 @@ function schoolEmptyHtml() {
   </div>`;
 }
 
-function schoolHistoryHtml(record, effectiveFile) {
+function schoolHistoryHtml(record, effectiveFile, yearPeriodView, annualSchool) {
+  const showAnnual = Boolean(yearPeriodView && annualSchool);
+  const annualRow = showAnnual
+    ? `<tr class="current">
+      <td>${esc(yearPeriodView.label)}${annualSchool.monthsCount ? ` <span class="small muted">(${fmtInt(annualSchool.monthsCount)} мес.)</span>` : ""} <span class="pill neutral">показан</span></td>
+      <td class="right">${fmtInt(annualSchool.days)}</td>
+      <td class="right ${annualSchool.timely < THRESHOLDS.timely ? "bad" : "good"}">${fmt(annualSchool.timely)}%</td>
+      <td class="right ${annualSchool.noErrors < THRESHOLDS.noErrors ? "bad" : "good"}">${fmt(annualSchool.noErrors)}%</td>
+      <td>${pill(annualSchool.fmOk, "выполнен", "нет")}</td>
+      <td class="right">${fmtInt(annualSchool.tm)}</td>
+      <td class="right">${fmt(annualSchool.tmPercent)}%</td>
+      <td>${pill(annualSchool.tmOk, "выполнен", "нет")}</td>
+    </tr>`
+    : "";
   const rows = MONTHS.map(month => {
     const school = record.months.get(month.file) || null;
-    const current = month.file === effectiveFile;
+    const current = !showAnnual && month.file === effectiveFile;
     if (!school) {
       return `<tr class="${current ? "current" : ""}">
         <td>${esc(month.label)}</td>
@@ -2169,7 +2466,7 @@ function schoolHistoryHtml(record, effectiveFile) {
           <th>Месяц</th><th class="right">Дней</th><th class="right">Своевременность</th><th class="right">Без ошибок</th>
           <th>ФМ · П35</th><th class="right">Засчитано дней</th><th class="right">% дней ТМ</th><th>ТМ · П36</th>
         </tr></thead>
-        <tbody>${rows}</tbody>
+        <tbody>${annualRow}${rows}</tbody>
       </table>
     </div>
   </div>`;
@@ -2382,9 +2679,10 @@ function renderProblems() {
   </div>`;
 
   if (!all.length) {
-    body.innerHTML = `<div class="stack">${kpis}<div class="card"><div class="empty">
+    const periodText = month.isYear ? `В ${month.year} году` : `В ${month.label.toLowerCase()}`;
+    body.innerHTML = `<div class="stack">${kpis}${yearCoverageNoticeHtml(month)}<div class="card"><div class="empty">
       <div class="empty-icon">✅</div><h3>Проблемных школ нет</h3>
-      <p>В ${esc(month.label.toLowerCase())} все школы выполнили и П35, и П36.</p>
+      <p>${esc(periodText)} все школы выполнили и П35, и П36.</p>
     </div></div></div>`;
     return;
   }
@@ -2429,6 +2727,7 @@ function renderProblems() {
 
   body.innerHTML = `<div class="stack">
     ${kpis}
+    ${yearCoverageNoticeHtml(month)}
     <div class="card">
       <div class="table-head">
         <div>
@@ -2721,7 +3020,21 @@ function openDistrict(name) {
 async function setMonth(file) {
   if (!file || file === state.monthFile) return;
   state.monthFile = file;
-  if (!store.months.has(file)) {
+  if (isYearFile(file)) {
+    const missing = yearMonths(yearOfFile(file)).filter(m => !store.months.has(m.file));
+    if (missing.length) {
+      showLoader(`Загрузка «${labelOf(file)}»…`);
+      setLoaderProgress(15);
+      await mapLimit(missing, 4, async month => {
+        try {
+          await loadMonth(month.file);
+        } catch (error) {
+          store.errors.set(month.file, error);
+        }
+      });
+      hideLoader();
+    }
+  } else if (!store.months.has(file)) {
     showLoader(`Загрузка «${labelOf(file)}»…`);
     setLoaderProgress(15);
     try {
@@ -2737,6 +3050,14 @@ async function setMonth(file) {
 }
 
 function changeMonth(delta) {
+  if (isYearFile(state.monthFile)) {
+    const year = yearOfFile(state.monthFile);
+    const loadedYears = YEARS.filter(y => getYearData(y));
+    const index = loadedYears.indexOf(year);
+    const next = loadedYears[index + delta];
+    if (next) setMonth(yearFile(next));
+    return;
+  }
   const index = MONTHS.findIndex(m => m.file === state.monthFile);
   const next = MONTHS[index + delta];
   if (next) setMonth(next.file);
@@ -2744,6 +3065,7 @@ function changeMonth(delta) {
 
 async function reloadData() {
   store.months.clear();
+  store.years.clear();
   store.index.clear();
   store.errors.clear();
   store.indexDirty = true;
@@ -2762,8 +3084,29 @@ async function reloadData() {
 
 async function retryMonth() {
   const file = state.monthFile;
+  if (isYearFile(file)) {
+    const year = yearOfFile(file);
+    const months = yearMonths(year);
+    showLoader(`Повторная загрузка за ${year} год…`);
+    setLoaderProgress(15);
+    let loadedCount = 0;
+    for (const month of months) {
+      try {
+        await loadMonth(month.file);
+        loadedCount++;
+      } catch (error) {
+        store.errors.set(month.file, error);
+      }
+    }
+    hideLoader();
+    renderAll();
+    if (loadedCount) toast(`Загружено месяцев: ${loadedCount}`, "ok");
+    else toast("Не удалось загрузить файлы года", "err");
+    return;
+  }
   store.errors.delete(file);
   store.months.delete(file);
+  store.years.clear();
   store.indexDirty = true;
   showLoader(`Повторная загрузка «${labelOf(file)}»…`);
   setLoaderProgress(20);
@@ -2783,12 +3126,22 @@ function openFilePicker() {
 }
 
 function matchMonthByFileName(fileName) {
-  const lower = String(fileName).toLowerCase();
+  const lower = normStr(fileName).toLowerCase();
   for (const month of MONTHS) {
     if (lower === month.file.toLowerCase()) return month;
   }
   for (const month of MONTHS) {
     if (lower.includes(month.label.toLowerCase())) return month;
+  }
+  const yearMatch = lower.match(/20\d{2}/);
+  const byName = MONTHS.filter(month => lower.includes(month.name.toLowerCase()));
+  if (yearMatch) {
+    const exactYear = byName.find(month => String(month.year) === yearMatch[0]);
+    if (exactYear) return exactYear;
+  }
+  if (byName.length) {
+    const unlabeled = byName.find(month => !/20\d{2}/.test(month.file));
+    return unlabeled || byName[byName.length - 1];
   }
   return null;
 }
@@ -2820,7 +3173,7 @@ async function handleFiles(files) {
 
   hideLoader();
   if (matched) {
-    if (!store.months.has(state.monthFile)) {
+    if (!periodData(state.monthFile)) {
       const lastLoaded = [...MONTHS].reverse().find(m => store.months.has(m.file));
       if (lastLoaded) state.monthFile = lastLoaded.file;
     }
@@ -3048,16 +3401,28 @@ function syncUrl() {
   } catch (error) { /* file:// и ограничения истории */ }
 }
 
+function findPeriodByParam(value) {
+  const raw = normStr(value).toLowerCase();
+  if (!raw) return null;
+  let month = MONTHS.find(item => item.file.toLowerCase() === raw);
+  if (month) return month.file;
+  month = MONTHS.find(item => item.label.toLowerCase() === raw);
+  if (month) return month.file;
+  const yearMatch = raw.match(/^(?:year:)?(\d{4})(?:\s*год[ау]?)?$/);
+  if (yearMatch) return yearFile(Number(yearMatch[1]));
+  const byName = MONTHS.filter(item => item.name.toLowerCase() === raw);
+  if (byName.length) return byName.sort((a, b) => b.year - a.year)[0].file;
+  return null;
+}
+
 function readUrlState() {
   let params;
   try { params = new URLSearchParams(location.search); } catch (error) { return; }
 
   const monthParam = params.get("month");
   if (monthParam) {
-    const lower = monthParam.toLowerCase();
-    const found = MONTHS.find(m =>
-      m.label.toLowerCase() === lower || m.file.toLowerCase() === lower || m.file === monthParam);
-    if (found) state.monthFile = found.file;
+    const found = findPeriodByParam(monthParam);
+    if (found) state.monthFile = found;
   }
 
   const tab = params.get("tab");
@@ -3154,8 +3519,9 @@ async function init() {
     if (new URLSearchParams(location.search).has("selftest")) runSelfTest();
 
     window.MM = {
-      state, store, MONTHS, THRESHOLDS,
-      parseWorkbook, districtStats, ensureIndex, canonicalDistrict, problemRows
+      state, store, MONTHS, YEARS, THRESHOLDS,
+      parseWorkbook, districtStats, ensureIndex, canonicalDistrict, problemRows,
+      getYearData, annualSchoolFor
     };
   } catch (error) {
     console.error("[MM] Критическая ошибка:", error);
