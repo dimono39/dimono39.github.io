@@ -486,6 +486,10 @@ body.theme-dark {
         crumbs.push({ icon: 'fa-magic', label: t('tab.generator') });
       } else if (tab === 'tabAnalytics') {
         crumbs.push({ icon: 'fa-chart-line', label: t('tab.analytics') });
+      } else if (tab === 'tabCheck') {
+        crumbs.push({ icon: 'fa-clipboard-check', label: t('tab.check') });
+      } else if (tab === 'tabInstruction') {
+        crumbs.push({ icon: 'fa-circle-question', label: t('tab.instruction') });
       }
       return crumbs;
     }

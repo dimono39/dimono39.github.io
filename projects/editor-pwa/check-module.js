@@ -19,12 +19,51 @@ const CheckModule = (function () {
     };
 
     const state = {
+        items: [],           // загруженные файлы фактических меню
+        activeId: null,      // выбранный файл в списке проверки
+        itemsCounter: 0,
         fileName: null,
         fileDate: null,
         actualMeals: null,   // { breakfast: [{section,name,weight,...}], ... }
         templateDayKey: null,
-        result: null
+        result: null,
+        dateSource: null,
+        manualSelected: false,
+        calendar: null,
+        calendarApplied: false
     };
+
+    function getActiveItem() {
+        if (!state.activeId) return null;
+        return state.items.find(it => it.id === state.activeId) || null;
+    }
+
+    function syncStateFromItem(item) {
+        if (!item) return;
+        state.fileName = item.fileName;
+        state.fileDate = item.fileDate;
+        state.dateSource = item.dateSource;
+        state.actualMeals = item.actualMeals;
+        state.templateDayKey = item.templateDayKey;
+        state.manualSelected = !!item.manualSelected;
+        state.calendar = item.calendar;
+        state.calendarApplied = !!item.calendarApplied;
+        state.result = item.result;
+    }
+
+    function persistActiveItem() {
+        const item = getActiveItem();
+        if (!item) return;
+        item.fileName = state.fileName;
+        item.fileDate = state.fileDate;
+        item.dateSource = state.dateSource;
+        item.actualMeals = state.actualMeals;
+        item.templateDayKey = state.templateDayKey;
+        item.manualSelected = !!state.manualSelected;
+        item.calendar = state.calendar;
+        item.calendarApplied = !!state.calendarApplied;
+        item.result = state.result;
+    }
 
     // ---------- утилиты ----------
     function norm(str) {
@@ -403,6 +442,86 @@ const CheckModule = (function () {
             : `<span class="check-meal-status" style="background:#fee2e2;color:#b91c1c;">❌ ${textBad}</span>`;
     }
 
+    // Рекомендации для достижения 100% соответствия типовому меню
+    function buildRecommendations(res) {
+        const recs = [];
+        if (!res || !res.mealResults) return recs;
+        res.mealResults.forEach(m => {
+            const mealTitle = MEAL_NAMES[m.meal] || m.meal;
+            m.rows.forEach(r => {
+                if (r.status === 'ok') return;
+                const exp = r.expected;
+                const act = r.actual;
+                if (r.status === 'missing' && exp) {
+                    recs.push({
+                        meal: m.meal,
+                        kind: 'add',
+                        html: `Добавьте в приём «${escapeHtml(mealTitle)}» блюдо: раздел «${escapeHtml(exp.section || '—')}», наименование «${escapeHtml(exp.name)}», выход ${Math.round(exp.weight)} г.`
+                    });
+                } else if (r.status === 'weight' && exp && act) {
+                    recs.push({
+                        meal: m.meal,
+                        kind: 'weight',
+                        html: `Измените выход блюда «${escapeHtml(exp.name)}» в приёме «${escapeHtml(mealTitle)}»: ${Math.round(act.weight)} г → ${Math.round(exp.weight)} г.`
+                    });
+                } else if (r.status === 'section' && exp && act) {
+                    const actWeight = Math.round(act.weight);
+                    const expWeight = Math.round(exp.weight);
+                    const weightNote = actWeight !== expWeight
+                        ? ` Также проверьте выход: сейчас ${actWeight} г, в типовом ${expWeight} г.`
+                        : '';
+                    recs.push({
+                        meal: m.meal,
+                        kind: 'section',
+                        html: `Измените раздел блюда «${escapeHtml(exp.name)}» в приёме «${escapeHtml(mealTitle)}»: «${escapeHtml(act.sectionRaw || act.section || '—')}» → «${escapeHtml(exp.section || '—')}».${weightNote}`
+                    });
+                } else if (r.status === 'extra' && act) {
+                    recs.push({
+                        meal: m.meal,
+                        kind: 'remove',
+                        html: `Уберите лишнее блюдо «${escapeHtml(act.name)}» из приёма «${escapeHtml(mealTitle)}» — в типовом меню его нет.`
+                    });
+                }
+            });
+        });
+        return recs;
+    }
+
+    function renderRecommendations(res, violations) {
+        const el = document.getElementById('checkRecommendations');
+        if (!el) return;
+        const recs = buildRecommendations(res);
+        const ruleCount = violations ? violations.length : 0;
+
+        if (!recs.length) {
+            el.className = 'check-recommendations done';
+            el.innerHTML = `
+                <h4><i class="fas fa-circle-check" style="color:#15803d;"></i> Рекомендации для 100% соответствия
+                    <span class="check-reco-count">100%</span></h4>
+                <p class="check-reco-intro" style="margin:0;">Типовое меню совпадает полностью — менять ничего не нужно.</p>
+                ${ruleCount ? `<p class="check-reco-note"><i class="fas fa-triangle-exclamation" style="color:#d97706;"></i> При этом по правилам СанПиН есть замечания: ${ruleCount}. Они приведены в блоке «Аналитика по правилам» ниже.</p>` : ''}
+            `;
+            return;
+        }
+
+        const icons = { add: '➕', remove: '🗑️', weight: '⚖️', section: '📂' };
+        const items = recs.map(r => `
+            <li class="check-reco-item">
+                <span class="check-reco-icon">${icons[r.kind] || '•'}</span>
+                <span>${r.html}</span>
+            </li>
+        `).join('');
+
+        el.className = 'check-recommendations';
+        el.innerHTML = `
+            <h4><i class="fas fa-lightbulb" style="color:#d97706;"></i> Рекомендации для 100% соответствия
+                <span class="check-reco-count">осталось шагов: ${recs.length}</span></h4>
+            <p class="check-reco-intro">Исправьте в фактическом меню следующие пункты — после этого соответствие типовому станет 100%.</p>
+            <ul class="check-reco-list">${items}</ul>
+            ${ruleCount ? `<p class="check-reco-note"><i class="fas fa-triangle-exclamation" style="color:#d97706;"></i> Дополнительно есть замечания по правилам СанПиН: ${ruleCount}. Они приведены в блоке «Аналитика по правилам» ниже.</p>` : ''}
+        `;
+    }
+
     function renderResults() {
         const res = state.result;
         if (!res) return;
@@ -415,6 +534,7 @@ const CheckModule = (function () {
         renderDatePanel();
         renderCalendarBanner();
 
+        const violations = runRules(state.actualMeals);
         const s = res.stats;
         const totals = bjuRatio(state.actualMeals);
         let weight = 0, kcal = 0, price = 0;
@@ -446,6 +566,7 @@ const CheckModule = (function () {
                 <div class="s">${Math.round(weight)} г · ${price.toFixed(2)} ₽ · БЖУ ${totals.text}</div>
             </div>
         `;
+        renderRecommendations(res, violations);
 
         let mealsHtml = '';
         res.mealResults.forEach(m => {
@@ -490,7 +611,6 @@ const CheckModule = (function () {
         });
         mealsEl.innerHTML = mealsHtml;
 
-        const violations = runRules(state.actualMeals);
         if (violations.length) {
             const items = violations.slice(0, 40).map(v => {
                 const meal = v.meal ? (MEAL_NAMES[v.meal] || v.meal) : 'День';
@@ -518,20 +638,28 @@ const CheckModule = (function () {
             .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
+    function escapeAttr(str) {
+        return escapeHtml(str).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
     // ---------- состояние UI ----------
-    function refreshDayList() {
+    function refreshDayList(preferredKey) {
         const select = document.getElementById('checkTemplateDay');
-        if (!select) return;
+        if (!select) return null;
         const days = listTemplateDays();
         if (!days.length) {
             select.innerHTML = '<option value="">Типовое меню не загружено</option>';
-            return;
+            state.templateDayKey = null;
+            return null;
         }
-        const selected = state.templateDayKey || days[0].key;
+        const wanted = preferredKey || state.templateDayKey || select.value;
+        const selected = days.some(d => d.key === wanted) ? wanted : days[0].key;
         select.innerHTML = days.map(d =>
             `<option value="${d.key}" ${d.key === selected ? 'selected' : ''}>Меню ${d.number} — Неделя ${d.week}, День ${d.day} · ${d.dishes} блюд</option>`
         ).join('');
-        state.templateDayKey = select.value;
+        select.value = selected;
+        if (state.activeId || !state.items.length) state.templateDayKey = selected;
+        return selected;
     }
 
     function setFileInfo(text) {
@@ -556,70 +684,333 @@ const CheckModule = (function () {
         if (results) results.style.display = '';
     }
 
+    function computeItemResult(item) {
+        if (!item) return;
+        if (!item.actualMeals) { item.result = null; return; }
+        if (!item.templateDayKey) {
+            const days = listTemplateDays();
+            if (days.length) item.templateDayKey = days[0].key;
+        }
+        const templateDay = getTemplateDay(item.templateDayKey);
+        item.result = templateDay ? compareWithTemplate(item.actualMeals, templateDay) : null;
+    }
+
+    function renderActiveFileInfo() {
+        const item = getActiveItem();
+        if (!item) {
+            setFileInfo('');
+            return;
+        }
+        if (item.status === 'loading') {
+            setFileInfo(`<i class="fas fa-spinner fa-spin"></i> <strong>${escapeHtml(item.fileName)}</strong> — читаем…`);
+            return;
+        }
+        if (item.status === 'error') {
+            setFileInfo(`<span style="color:#b91c1c;">${escapeHtml(item.error || 'Не удалось прочитать файл')}</span>`);
+            return;
+        }
+        if (!item.actualMeals) {
+            setFileInfo('');
+            return;
+        }
+        const totalDishes = MEAL_TYPES.reduce((s, mt) => s + (item.actualMeals[mt] || []).length, 0);
+        const mealsWithItems = MEAL_TYPES.filter(mt => (item.actualMeals[mt] || []).length).length;
+        const dateLabel = item.fileDate ? formatDate(item.fileDate) : 'не найдена';
+        const dateSourceLabel = item.dateSource === 'J1' ? 'ячейка J1' : item.dateSource === 'name' ? 'имя файла' : '—';
+        setFileInfo(`<i class="fas fa-file-excel" style="color:#15803d;"></i> <strong>${escapeHtml(item.fileName)}</strong><br>
+            дата меню: <strong>${dateLabel}</strong> <span style="color:#94a3b8;">(${dateSourceLabel})</span> ·
+            приёмов пищи: <strong>${mealsWithItems}</strong> · блюд: <strong>${totalDishes}</strong>
+            ${item.schoolName ? `<br>школа: ${escapeHtml(item.schoolName)}` : ''}`);
+    }
+
+    function getTemplateDayLabel(key) {
+        if (!key) return '—';
+        const d = listTemplateDays().find(x => x.key === key);
+        return d ? `Меню ${d.number} (нед. ${d.week}, дн. ${d.day})` : String(key);
+    }
+
+    function renderBatchList() {
+        const el = document.getElementById('checkBatchPanel');
+        if (!el) return;
+        if (!state.items.length) {
+            el.style.display = 'none';
+            el.innerHTML = '';
+            return;
+        }
+
+        const ready = state.items.filter(it => it.status === 'ready');
+        const scored = ready.filter(it => it.result);
+        const avg = scored.length
+            ? Math.round(scored.reduce((s, it) => s + it.result.overall, 0) / scored.length)
+            : null;
+
+        const itemsHtml = state.items.map(it => {
+            const active = it.id === state.activeId;
+            let meta = '';
+            let score = '';
+            if (it.status === 'loading') {
+                meta = 'Чтение файла…';
+                score = '<span style="color:#94a3b8;">…</span>';
+            } else if (it.status === 'error') {
+                meta = it.error || 'Ошибка чтения';
+                score = '<span style="color:#b91c1c;">Ошибка</span>';
+            } else {
+                const dateLabel = it.fileDate ? formatDate(it.fileDate) : 'дата не найдена';
+                const cal = it.calendar || {};
+                let assigned = '';
+                if (cal.status === 'ok') assigned = ` · по календарю меню #${cal.menuNumber}`;
+                else if (cal.status === 'no-menu') assigned = ' · в календаре меню не назначено';
+                else if (cal.status === 'no-calendar') assigned = ' · календарь не загружен';
+                else if (cal.status === 'no-day' || cal.status === 'no-month') assigned = ' · даты нет в календаре';
+                meta = `${dateLabel}${assigned} · сравнение: ${getTemplateDayLabel(it.templateDayKey)}`;
+                if (it.result) {
+                    const v = it.result.overall;
+                    const color = v >= 90 ? '#15803d' : v >= 60 ? '#b45309' : '#b91c1c';
+                    score = `<span style="color:${color};">${v}%</span>`;
+                } else {
+                    score = '<span style="color:#94a3b8;">нет данных</span>';
+                }
+            }
+            return `<div class="check-batch-item ${active ? 'active' : ''}" data-check-id="${it.id}" role="button" tabindex="0">
+                <button type="button" class="check-batch-remove" data-check-remove="${it.id}" title="Убрать файл">&times;</button>
+                <div class="check-batch-name" title="${escapeAttr(it.fileName)}"><i class="fas fa-file-excel" style="color:#15803d;"></i> ${escapeHtml(it.fileName)}</div>
+                <div class="check-batch-meta">${escapeHtml(meta)}</div>
+                <div class="check-batch-score">${score}</div>
+            </div>`;
+        }).join('');
+
+        el.style.display = 'flex';
+        el.innerHTML = `
+            <div class="check-batch-head">
+                <span><i class="fas fa-layer-group" style="color:#0284c7;"></i> Проверено файлов: <strong>${ready.length}</strong> из <strong>${state.items.length}</strong>${avg !== null ? ` · среднее соответствие: <strong>${avg}%</strong>` : ''}</span>
+                <button type="button" id="checkClearAllBtn" class="check-batch-clear">Очистить список</button>
+            </div>
+            <div class="check-batch-list">${itemsHtml}</div>
+        `;
+
+        el.querySelectorAll('[data-check-id]').forEach(node => {
+            node.addEventListener('click', (e) => {
+                if (e.target.closest('[data-check-remove]')) return;
+                activateItem(node.dataset.checkId);
+            });
+            node.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activateItem(node.dataset.checkId); }
+            });
+        });
+        el.querySelectorAll('[data-check-remove]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                removeItem(btn.dataset.checkRemove);
+            });
+        });
+        const clearBtn = el.querySelector('#checkClearAllBtn');
+        if (clearBtn) clearBtn.addEventListener('click', clearAllItems);
+    }
+
+    function renderActiveView() {
+        renderActiveFileInfo();
+        refreshDayList(state.templateDayKey);
+        if (state.result) {
+            showResults();
+            renderResults();
+        } else {
+            showEmpty();
+            renderDatePanel();
+            renderCalendarBanner();
+        }
+    }
+
+    function activateItem(id) {
+        const item = state.items.find(it => it.id === id);
+        if (!item) return;
+        if (state.activeId && state.activeId !== id) persistActiveItem();
+        state.activeId = id;
+        syncStateFromItem(item);
+        renderActiveView();
+        renderBatchList();
+    }
+
+    function handleItemFinished(item) {
+        if (!item) return;
+        if (item.id === state.activeId) {
+            syncStateFromItem(item);
+            renderActiveView();
+        }
+        renderBatchList();
+    }
+
+    function removeItem(id) {
+        const idx = state.items.findIndex(it => it.id === id);
+        if (idx < 0) return;
+        const wasActive = state.activeId === id;
+        state.items.splice(idx, 1);
+        if (wasActive) {
+            if (state.items.length) {
+                activateItem(state.items[Math.min(idx, state.items.length - 1)].id);
+            } else {
+                clearAllItems();
+            }
+        } else {
+            renderBatchList();
+        }
+    }
+
+    function clearAllItems() {
+        state.items = [];
+        state.activeId = null;
+        state.fileName = null;
+        state.fileDate = null;
+        state.dateSource = null;
+        state.actualMeals = null;
+        state.templateDayKey = null;
+        state.manualSelected = false;
+        state.calendar = null;
+        state.calendarApplied = false;
+        state.result = null;
+        setFileInfo('');
+        showEmpty();
+        refreshDayList();
+        renderDatePanel();
+        renderCalendarBanner();
+        renderBatchList();
+    }
+
+    function recalcAllItems() {
+        if (!state.items.length) return;
+        const activeBefore = getActiveItem();
+        if (activeBefore) syncStateFromItem(activeBefore);
+        state.items.forEach(item => {
+            if (item.status !== 'ready') return;
+            item.calendar = resolveCalendarByDate(item.fileDate);
+            if (item.fileDate && !item.manualSelected && item.calendar.status === 'ok' && item.calendar.dayKey) {
+                item.templateDayKey = item.calendar.dayKey;
+                item.calendarApplied = true;
+            } else if (!item.manualSelected) {
+                item.calendarApplied = false;
+            }
+            computeItemResult(item);
+        });
+        const active = getActiveItem();
+        if (active) {
+            state.activeId = active.id;
+            syncStateFromItem(active);
+            renderActiveView();
+        } else {
+            showEmpty();
+        }
+        renderBatchList();
+    }
+
     function recompute() {
         renderDatePanel();
-        if (!state.actualMeals) { showEmpty(); return; }
+        renderActiveFileInfo();
+        if (!state.actualMeals) {
+            state.result = null;
+            showEmpty();
+            persistActiveItem();
+            renderBatchList();
+            return;
+        }
         const templateDay = getTemplateDay(state.templateDayKey);
         if (!templateDay) {
+            state.result = null;
             showEmpty();
+            persistActiveItem();
+            renderBatchList();
             return;
         }
         state.result = compareWithTemplate(state.actualMeals, templateDay);
         showResults();
         renderResults();
+        persistActiveItem();
+        renderBatchList();
     }
 
-    // ---------- работа с файлом ----------
+    // ---------- работа с файлами ----------
     function handleFile(file) {
-        if (!file) return;
+        handleFiles([file]);
+    }
+
+    function handleFiles(files) {
+        if (!files || !files.length) return;
         if (typeof XLSX === 'undefined') {
             setFileInfo('<span style="color:#b91c1c;">Библиотека XLSX не загружена — проверьте интернет.</span>');
             return;
         }
-        state.fileName = file.name;
-        setFileInfo(`<i class="fas fa-file-excel" style="color:#15803d;"></i> <strong>${escapeHtml(file.name)}</strong> — читаем…`);
 
+        const newItems = [];
+        Array.from(files).forEach(file => {
+            if (!file) return;
+            const item = {
+                id: 'check_' + (++state.itemsCounter) + '_' + Date.now(),
+                fileName: file.name,
+                fileDate: null,
+                dateSource: null,
+                actualMeals: null,
+                templateDayKey: null,
+                manualSelected: false,
+                calendar: null,
+                calendarApplied: false,
+                result: null,
+                status: 'loading',
+                error: null,
+                schoolName: ''
+            };
+            state.items.push(item);
+            newItems.push({ item, file });
+        });
+        if (!newItems.length) return;
+
+        activateItem(newItems[0].item.id);
+        renderBatchList();
+        newItems.forEach(entry => readCheckFile(entry.item, entry.file));
+    }
+
+    function readCheckFile(item, file) {
         const reader = new FileReader();
         reader.onload = function (e) {
             try {
                 const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates: true });
                 const parsed = parseWorkbook(workbook);
                 if (!parsed || parsed.error) {
-                    setFileInfo(`<span style="color:#b91c1c;">${escapeHtml((parsed && parsed.error) || 'Не удалось прочитать файл')}</span>`);
+                    item.status = 'error';
+                    item.error = (parsed && parsed.error) || 'Не удалось прочитать файл';
+                    handleItemFinished(item);
                     return;
                 }
-                state.actualMeals = parsed.meals;
+                item.actualMeals = parsed.meals;
+                item.schoolName = parsed.schoolName || '';
 
                 // Дата: сначала ячейка J1/«День», затем имя файла
                 if (parsed.fileDate) {
-                    state.fileDate = parsed.fileDate;
-                    state.dateSource = parsed.dateSource || 'J1';
+                    item.fileDate = parsed.fileDate;
+                    item.dateSource = parsed.dateSource || 'J1';
                 } else {
                     const fromName = dateFromFileName(file.name);
-                    state.fileDate = fromName || null;
-                    state.dateSource = fromName ? 'name' : null;
+                    item.fileDate = fromName || null;
+                    item.dateSource = fromName ? 'name' : null;
                 }
 
-                const totalDishes = MEAL_TYPES.reduce((s, mt) => s + parsed.meals[mt].length, 0);
-                const mealsWithItems = MEAL_TYPES.filter(mt => parsed.meals[mt].length).length;
-                const dateLabel = state.fileDate ? formatDate(state.fileDate) : 'не найдена';
-                const dateSourceLabel = state.dateSource === 'J1' ? 'ячейка J1' : state.dateSource === 'name' ? 'имя файла' : '—';
-
-                setFileInfo(`<i class="fas fa-file-excel" style="color:#15803d;"></i> <strong>${escapeHtml(file.name)}</strong><br>
-                    дата меню: <strong>${dateLabel}</strong> <span style="color:#94a3b8;">(${dateSourceLabel})</span> ·
-                    приёмов пищи: <strong>${mealsWithItems}</strong> · блюд: <strong>${totalDishes}</strong>
-                    ${parsed.schoolName ? `<br>школа: ${escapeHtml(parsed.schoolName)}` : ''}`);
-
-                applyCalendarSelection();
-                state.manualSelected = false;
-                recompute();
+                item.status = 'ready';
+                item.error = null;
+                applyCalendarSelection(item);
+                if (!item.templateDayKey) {
+                    const days = listTemplateDays();
+                    if (days.length) item.templateDayKey = days[0].key;
+                }
+                computeItemResult(item);
+                handleItemFinished(item);
             } catch (err) {
                 console.error(err);
-                setFileInfo(`<span style="color:#b91c1c;">Ошибка чтения файла: ${escapeHtml(err.message || err)}</span>`);
+                item.status = 'error';
+                item.error = 'Ошибка чтения файла: ' + (err.message || err);
+                handleItemFinished(item);
             }
         };
         reader.onerror = function () {
-            setFileInfo('<span style="color:#b91c1c;">Не удалось прочитать файл</span>');
+            item.status = 'error';
+            item.error = 'Не удалось прочитать файл';
+            handleItemFinished(item);
         };
         reader.readAsArrayBuffer(file);
     }
@@ -664,16 +1055,20 @@ const CheckModule = (function () {
         };
     }
 
-    // Подставляет день типового меню по календарю (если он есть)
-    function applyCalendarSelection() {
-        state.calendar = resolveCalendarByDate(state.fileDate);
-        if (state.calendar.status === 'ok' && state.calendar.dayKey) {
-            state.templateDayKey = state.calendar.dayKey;
-            state.calendarApplied = true;
-            const select = document.getElementById('checkTemplateDay');
-            if (select) select.value = state.calendar.dayKey;
+    // Подставляет день типового меню по календарю (если он есть).
+    // target может быть item или state (активный файл).
+    function applyCalendarSelection(target) {
+        const t = target || state;
+        t.calendar = resolveCalendarByDate(t.fileDate);
+        if (!t.manualSelected && t.calendar.status === 'ok' && t.calendar.dayKey) {
+            t.templateDayKey = t.calendar.dayKey;
+            t.calendarApplied = true;
+            if (t === state) {
+                const select = document.getElementById('checkTemplateDay');
+                if (select) select.value = t.templateDayKey;
+            }
         } else {
-            state.calendarApplied = false;
+            t.calendarApplied = false;
         }
     }
 
@@ -820,7 +1215,9 @@ const CheckModule = (function () {
 
         if (input) {
             input.addEventListener('change', function () {
-                if (this.files && this.files[0]) handleFile(this.files[0]);
+                const files = this.files ? Array.from(this.files) : [];
+                this.value = '';
+                if (files.length) handleFiles(files);
             });
         }
 
@@ -834,8 +1231,8 @@ const CheckModule = (function () {
                 dropzone.classList.remove('dragover');
             }));
             dropzone.addEventListener('drop', e => {
-                const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-                if (file) handleFile(file);
+                const files = e.dataTransfer && e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
+                if (files.length) handleFiles(files);
             });
         }
 
@@ -849,14 +1246,18 @@ const CheckModule = (function () {
     }
 
     function onTabShow() {
-        refreshDayList();
-        // Календарь могли загрузить после файла: подставляем день, если пользователь
-        // не выбрал день вручную
-        if (state.fileDate && !state.manualSelected) {
-            applyCalendarSelection();
+        if (state.items.length) {
+            // Календарь могли загрузить/изменить после файлов: пересчитываем
+            // все загруженные меню, не трогая ручной выбор дня типового меню.
+            recalcAllItems();
+        } else {
+            refreshDayList();
+            renderActiveFileInfo();
+            renderDatePanel();
+            renderCalendarBanner();
+            showEmpty();
+            renderBatchList();
         }
-        renderDatePanel();
-        if (state.actualMeals) recompute();
     }
 
     return {

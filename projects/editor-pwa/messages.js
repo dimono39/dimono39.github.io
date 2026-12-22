@@ -97,6 +97,8 @@ const MESSAGES = {
     'tab.daily': 'Ежедневное',
     'tab.generator': 'Генератор',
     'tab.analytics': 'Аналитика',
+    'tab.check': 'Проверка',
+    'tab.instruction': 'Инструкция',
   },
 
   en: {
@@ -179,6 +181,8 @@ const MESSAGES = {
     'tab.daily': 'Daily',
     'tab.generator': 'Generator',
     'tab.analytics': 'Analytics',
+    'tab.check': 'Check',
+    'tab.instruction': 'Guide',
   }
 };
 

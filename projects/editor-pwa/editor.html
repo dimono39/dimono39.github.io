@@ -3352,6 +3352,42 @@
 
 		.check-main { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
 
+		/* Список загруженных файлов для пакетной проверки */
+		.check-batch {
+			display: flex; flex-direction: column; gap: 10px;
+			background: white; border: 1px solid #e2e8f0; border-radius: 16px; padding: 12px;
+		}
+		.check-batch-head {
+			display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+			font-size: 0.8rem; color: #475569;
+		}
+		.check-batch-clear {
+			border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c;
+			padding: 4px 10px; border-radius: 9px; cursor: pointer; font-size: 0.72rem; font-weight: 600;
+		}
+		.check-batch-clear:hover { background: #fee2e2; }
+		.check-batch-list {
+			display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px;
+		}
+		.check-batch-item {
+			position: relative; text-align: left; border: 1px solid #e2e8f0; border-radius: 12px;
+			padding: 10px 34px 10px 12px; background: #f8fafc; cursor: pointer;
+			transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+		}
+		.check-batch-item:hover { border-color: #93c5fd; background: #eff6ff; }
+		.check-batch-item.active { border-color: #0ea5e9; background: #f0f9ff; box-shadow: inset 0 0 0 1px #0ea5e9; }
+		.check-batch-name {
+			font-size: 0.78rem; font-weight: 600; color: #0f172a;
+			overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+		}
+		.check-batch-meta { font-size: 0.68rem; color: #64748b; margin-top: 3px; line-height: 1.35; }
+		.check-batch-score { font-size: 1rem; font-weight: 800; margin-top: 4px; }
+		.check-batch-remove {
+			position: absolute; top: 5px; right: 6px; width: 24px; height: 24px; border: none;
+			border-radius: 8px; background: transparent; color: #94a3b8; font-size: 17px; cursor: pointer; line-height: 1;
+		}
+		.check-batch-remove:hover { background: #fee2e2; color: #b91c1c; }
+
 		.check-empty {
 			padding: 60px 30px; text-align: center; color: #94a3b8;
 			background: white; border: 1px dashed #cbd5e1; border-radius: 18px;
@@ -3407,6 +3443,79 @@
 		.check-rule-item {
 			display: flex; gap: 8px; padding: 6px 0;
 			border-bottom: 1px solid #f8fafc; font-size: 0.8rem; color: #334155;
+		}
+
+		/* Рекомендации для 100% соответствия */
+		.check-recommendations {
+			background: #fffbeb;
+			border: 1px solid #fde68a;
+			border-radius: 16px;
+			padding: 16px;
+		}
+		.check-recommendations.done {
+			background: #f0fdf4;
+			border-color: #86efac;
+		}
+		.check-recommendations h4 {
+			margin: 0 0 8px;
+			font-size: 0.95rem;
+			color: #0f172a;
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			flex-wrap: wrap;
+		}
+		.check-reco-count {
+			font-size: 0.72rem;
+			font-weight: 700;
+			padding: 2px 8px;
+			border-radius: 999px;
+			background: #fef3c7;
+			color: #92400e;
+		}
+		.check-recommendations.done .check-reco-count {
+			background: #dcfce7;
+			color: #166534;
+		}
+		.check-reco-intro {
+			margin: 0 0 10px;
+			font-size: 0.8rem;
+			color: #64748b;
+			line-height: 1.45;
+		}
+		.check-reco-list {
+			list-style: none;
+			margin: 0;
+			padding: 0;
+			display: flex;
+			flex-direction: column;
+			gap: 8px;
+		}
+		.check-reco-item {
+			display: flex;
+			gap: 8px;
+			align-items: flex-start;
+			padding: 8px 10px;
+			background: #ffffff;
+			border: 1px solid #fde68a;
+			border-radius: 10px;
+			font-size: 0.82rem;
+			color: #334155;
+			line-height: 1.45;
+		}
+		.check-reco-item.done {
+			border-color: #bbf7d0;
+		}
+		.check-reco-icon {
+			flex-shrink: 0;
+			width: 20px;
+			text-align: center;
+		}
+		.check-reco-note {
+			margin: 10px 0 0;
+			font-size: 0.78rem;
+			color: #64748b;
+			line-height: 1.45;
 		}
 
 		@media (max-width: 1100px) {
@@ -6485,6 +6594,57 @@ body.theme-dark .bju-summary div {
     color: #e2e8f0 !important;
 }
 
+/* ===== Компактная карточка загрузки типового меню ===== */
+#uploadCard.collapsed {
+    padding: 14px 20px !important;
+    margin-bottom: 18px !important;
+}
+#uploadCard.collapsed .card-title {
+    margin-bottom: 8px !important;
+    padding-bottom: 8px !important;
+}
+#uploadCard.collapsed #uploadCardBody { display: none !important; }
+#uploadCard.collapsed #uploadCardCollapsed { display: flex !important; }
+
+/* ===== Полноэкранный режим: сверху вкладки, ниже содержимое ===== */
+body.fullscreen-mode {
+    padding: 0 !important;
+    background: #eef2f7 !important;
+    overflow-x: hidden;
+}
+body.fullscreen-mode .premium-header,
+body.fullscreen-mode #uploadCard,
+body.fullscreen-mode .mode-toggle-wrapper,
+body.fullscreen-mode .floating-btn,
+body.fullscreen-mode .auto-save-badge,
+body.fullscreen-mode .simple-create-menu-btn,
+body.fullscreen-mode #assistantFloatingBtn,
+body.fullscreen-mode #backupPanel {
+    display: none !important;
+}
+body.fullscreen-mode .container {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+body.fullscreen-mode .tab-navigation {
+    position: sticky;
+    top: 0;
+    z-index: 1200;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    padding: 10px 16px !important;
+    background: #ffffff !important;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.14);
+}
+body.fullscreen-mode .tab-content {
+    padding: 18px 22px 30px;
+    min-height: calc(100vh - 70px);
+}
+@media (max-width: 760px) {
+    body.fullscreen-mode .tab-content { padding: 12px; }
+}
+
     </style>
 </head>
 <body>
@@ -6794,11 +6954,22 @@ body.theme-dark .bju-summary div {
 			</div>
 		</div>
 
-		<div class="card">
+		<div class="card" id="uploadCard">
 			<div class="card-title">
 				<i class="fas fa-cloud-upload-alt"></i>
-				<span>1. Загрузите файл меню</span>
+				<span id="uploadCardTitleText">1. Загрузите файл меню</span>
+				<button type="button" id="uploadCardToggleBtn" class="btn btn-secondary" style="margin-left:auto; padding:4px 12px; font-size:0.7rem; flex-shrink:0;">
+					<i class="fas fa-chevron-up"></i> <span>Свернуть</span>
+				</button>
 			</div>
+			<div id="uploadCardCollapsed" style="display:none; align-items:center; gap:12px; flex-wrap:wrap;">
+				<i class="fas fa-circle-check" style="color:#10b981; font-size:1.2rem;"></i>
+				<div style="flex:1; min-width:180px;">
+					<div style="font-weight:700; color:#0f172a; font-size:0.9rem;">Типовое меню загружено</div>
+					<div id="uploadCardSummary" style="font-size:0.75rem; color:#64748b; margin-top:2px;"></div>
+				</div>
+			</div>
+			<div id="uploadCardBody">
 			<div class="file-zone" id="dropZone">
 				<i class="fas fa-file-excel fa-4x" style="color:#10b981; margin-bottom: 16px;"></i>
 				<h3 style="margin-bottom: 8px;">Перетащите файл <span style="color:#059669;">tm2026-sm.xlsx</span></h3>
@@ -6846,6 +7017,7 @@ body.theme-dark .bju-summary div {
 					</button>
 				</div>
 			</div>
+			</div>
 		</div>
 
 		<!-- НАВИГАЦИЯ ПО ВКЛАДКАМ -->
@@ -6868,6 +7040,12 @@ body.theme-dark .bju-summary div {
 			<button class="tab-btn" data-tab="check" style="padding: 10px 24px; border: none; border-radius: 12px; background: transparent; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: all 0.2s ease; color: #64748b;">
 				<i class="fas fa-clipboard-check"></i> Проверка меню
 			</button>
+			<button class="tab-btn" data-tab="instruction" style="padding: 10px 24px; border: none; border-radius: 12px; background: transparent; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: all 0.2s ease; color: #64748b;">
+				<i class="fas fa-circle-question"></i> Инструкция
+			</button>
+			<button type="button" id="fullscreenModeBtn" style="margin-left:auto; padding:8px 14px; border:none; border-radius:10px; background:#0f172a; color:white; cursor:pointer; font-size:0.78rem; font-weight:600; display:inline-flex; align-items:center; gap:6px;">
+				<i class="fas fa-expand"></i> <span>Во весь экран</span>
+			</button>
 		</div>
 
 		<!-- ВКЛАДКА: ПРОВЕРКА ФАКТИЧЕСКОГО МЕНЮ (загруженное ежедневное меню против типового) -->
@@ -6879,8 +7057,8 @@ body.theme-dark .bju-summary div {
 						<div>
 							<h3 class="check-title">Проверка ежедневного меню</h3>
 							<p class="check-subtitle">
-								Загрузите фактическое меню (файл <strong>ГГГГ-ММ-ДД-sm.xlsx</strong>) и сравните его с типовым меню строго по дню:
-								приёмы пищи, разделы, наименования и выход блюд.
+								Загрузите одно или несколько фактических меню (файлы <strong>ГГГГ-ММ-ДД-sm.xlsx</strong>) и сравните каждое с типовым меню строго по дню:
+								приёмы пищи, разделы, наименования и выход блюд. Можно выбрать сразу несколько файлов.
 							</p>
 						</div>
 					</div>
@@ -6890,11 +7068,11 @@ body.theme-dark .bju-summary div {
 					<!-- Левая колонка: загрузка и параметры -->
 					<aside class="check-sidebar">
 						<div class="check-panel">
-							<div class="check-panel-head"><span><i class="fas fa-upload"></i> Файл фактического меню</span></div>
+							<div class="check-panel-head"><span><i class="fas fa-upload"></i> Файлы фактического меню</span></div>
 							<label id="checkDropzone" class="check-dropzone">
-								<input type="file" id="checkFileInput" accept=".xlsx,.xls" hidden>
+								<input type="file" id="checkFileInput" accept=".xlsx,.xls" multiple hidden>
 								<i class="fas fa-file-excel"></i>
-								<span class="check-dropzone-title">Выберите или перетащите файл</span>
+								<span class="check-dropzone-title">Выберите или перетащите файлы (можно несколько)</span>
 								<span class="check-dropzone-hint">ГГГГ-ММ-ДД-sm.xlsx · лист «1»</span>
 							</label>
 							<div id="checkFileInfo" class="check-file-info" style="display: none;"></div>
@@ -6914,7 +7092,7 @@ body.theme-dark .bju-summary div {
 							<div class="check-panel-head"><span><i class="fas fa-list-check"></i> День типового меню</span></div>
 							<select id="checkTemplateDay" class="check-select"></select>
 							<div class="check-hint">
-								По календарю питания день подставляется автоматически. Можно выбрать вручную — тогда сравнение пойдёт с выбранным днём.
+								По календарю питания день подставляется автоматически для каждого файла. Можно выбрать вручную — сравнение текущего файла пойдёт с выбранным днём.
 							</div>
 						</div>
 
@@ -6933,6 +7111,7 @@ body.theme-dark .bju-summary div {
 
 					<!-- Правая колонка: результаты -->
 					<main class="check-main">
+						<div id="checkBatchPanel" class="check-batch" style="display: none;"></div>
 						<div id="checkEmpty" class="check-empty">
 							<i class="fas fa-file-arrow-up"></i>
 							<h3>Загрузите ежедневное меню</h3>
@@ -6941,6 +7120,7 @@ body.theme-dark .bju-summary div {
 						<div id="checkResults" style="display: none;">
 							<div id="checkCalendarBanner"></div>
 							<div id="checkSummary" class="check-summary"></div>
+							<div id="checkRecommendations" class="check-recommendations"></div>
 							<div id="checkMeals" class="check-meals"></div>
 							<div id="checkRules"></div>
 						</div>
@@ -7222,11 +7402,17 @@ body.theme-dark .bju-summary div {
 						</div>
 						<div>
 							<h2 class="card-title-premium">Календарь питания</h2>
-							<p class="card-subtitle-premium">Привязка типового меню к дням учебного года</p>
+							<p class="card-subtitle-premium">Привязка типового меню к дням календарного года (январь–декабрь) · КУЧ 2026–2027</p>
 						</div>
 					</div>
 					<div class="card-header-right">
 						<div style="display: flex; gap: 8px; flex-wrap: wrap;">
+							<button id="calendarCreateBtn" class="btn btn-purple" style="padding: 6px 16px; font-size: 0.75rem; background: linear-gradient(135deg, #8b5cf6, #7c3aed);">
+								<i class="fas fa-magic"></i> Создать календарь
+							</button>
+							<button id="calendarKuchInfoBtn" class="btn btn-secondary" style="padding: 6px 16px; font-size: 0.75rem;">
+								<i class="fas fa-calendar-check"></i> КУЧ
+							</button>
 							<button id="calendarUploadBtn" class="btn btn-primary" style="padding: 6px 16px; font-size: 0.75rem;">
 								<i class="fas fa-upload"></i> Загрузить календарь
 							</button>
@@ -7263,6 +7449,9 @@ body.theme-dark .bju-summary div {
 					<button id="calendarTemplateBtn" class="btn btn-secondary" style="padding: 6px 14px; font-size: 0.75rem;">
 						<i class="fas fa-wand-magic-sparkles"></i> Автозаполнение по шаблону
 					</button>
+					<button id="calendarAutoPlaceBtn" class="btn btn-secondary" style="padding: 6px 14px; font-size: 0.75rem; background: linear-gradient(135deg, #ede9fe, #f5f3ff); border-color: #c4b5fd; color: #5b21b6;">
+						<i class="fas fa-list-ol"></i> Авторасстановка дней питания
+					</button>
 					<button id="calendarHolidaysBtn" class="btn btn-secondary" style="padding: 6px 14px; font-size: 0.75rem;">
 						<i class="fas fa-calendar-xmark"></i> Праздники и нерабочие дни
 					</button>
@@ -7284,7 +7473,7 @@ body.theme-dark .bju-summary div {
 						<h3 style="color: #0f172a; margin-bottom: 8px;">Загрузите календарь питания</h3>
 						<p style="font-size: 0.9rem; color: #64748b;">
 							Нажмите <strong>«Загрузить календарь»</strong> и выберите файл Excel с календарём<br>
-							или используйте <strong>«Создать календарь»</strong> для автоматической генерации
+							или используйте <strong>«Создать календарь»</strong> — выберите календарный год, праздники, каникулы и рабочие дни КУЧ 2026–2027 будут отмечены автоматически
 						</p>
 						<div style="display: flex; gap: 12px; justify-content: center; margin-top: 20px; flex-wrap: wrap;">
 							<button id="calendarUploadBtn2" class="btn btn-primary">
@@ -8057,6 +8246,164 @@ body.theme-dark .bju-summary div {
 
 
 
+		<!-- ВКЛАДКА: ИНСТРУКЦИЯ -->
+		<div class="tab-content" id="tabInstruction" style="display: none;">
+			<div class="card" style="padding: 28px;">
+				<div class="card-title" style="margin-bottom: 18px;">
+					<i class="fas fa-circle-question"></i>
+					<span>Инструкция по работе с редактором</span>
+				</div>
+
+				<p style="color:#475569; font-size:0.9rem; line-height:1.65; margin-bottom:16px;">
+					Редактор предназначен для работы с типовым меню, ежедневными меню, календарём питания и их проверкой.
+					Все изменения автоматически сохраняются в браузере. Ниже описаны все основные возможности и порядок работы.
+				</p>
+
+				<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; margin-bottom:20px;">
+					<div style="padding:16px; border-radius:16px; background:#f0fdf4; border:1px solid #bbf7d0;">
+						<div style="font-weight:700; color:#166534; margin-bottom:8px;"><i class="fas fa-rocket"></i> Быстрый старт</div>
+						<ol style="margin:0; padding-left:18px; color:#334155; font-size:0.82rem; line-height:1.7;">
+							<li>Загрузите файл типового меню <strong>tmYYYY-sm.xlsx</strong> в карточке сверху.</li>
+							<li>После загрузки карточка автоматически свернётся в компактную строку — отвлекать не будет.</li>
+							<li>При необходимости разверните её кнопкой «Развернуть» и заполните информацию об организации.</li>
+							<li>Переходите по вкладкам сверху: редактор, календарь, ежедневное меню, генератор, аналитика, проверка.</li>
+							<li>Для работы с таблицей включите режим «Во весь экран» на панели вкладок.</li>
+						</ol>
+					</div>
+					<div style="padding:16px; border-radius:16px; background:#eff6ff; border:1px solid #bfdbfe;">
+						<div style="font-weight:700; color:#1e40af; margin-bottom:8px;"><i class="fas fa-floppy-disk"></i> Автосохранение и резервные копии</div>
+						<p style="margin:0 0 8px; color:#334155; font-size:0.82rem; line-height:1.7;">
+							Данные сохраняются автоматически каждые 30 секунд и при переключении вкладок. История резервных копий
+							хранится до 5 версий. Панель резервных копий находится в левом нижнем углу.
+						</p>
+						<p style="margin:0; color:#334155; font-size:0.82rem; line-height:1.7;">
+							Для переноса работы используйте импорт/экспорт резервной копии и экспорт сессии в файл <strong>.fcmpo</strong>.
+						</p>
+					</div>
+					<div style="padding:16px; border-radius:16px; background:#f5f3ff; border:1px solid #ddd6fe;">
+						<div style="font-weight:700; color:#5b21b6; margin-bottom:8px;"><i class="fas fa-expand"></i> Полноэкранный режим</div>
+						<p style="margin:0; color:#334155; font-size:0.82rem; line-height:1.7;">
+							Нажмите <strong>«Во весь экран»</strong> на панели вкладок: верхняя шапка и карточка загрузки скроются,
+							вкладки закрепятся сверху, а содержимое текущей вкладки займёт весь экран. Выход — повторное нажатие
+							или клавиша <strong>Esc</strong>.
+						</p>
+					</div>
+				</div>
+
+				<details open style="margin-bottom:12px; padding:14px 16px; border:1px solid #e2e8f0; border-radius:14px; background:#fff;">
+					<summary style="cursor:pointer; font-weight:700; color:#0f172a;"><i class="fas fa-edit" style="color:#059669;"></i> Вкладка «Редактор меню»</summary>
+					<div style="margin-top:12px; color:#334155; font-size:0.84rem; line-height:1.7;">
+						<p style="margin:0 0 8px;">Интерактивная таблица типового меню по неделям и дням.</p>
+						<ul style="margin:0; padding-left:18px;">
+							<li><strong>Поиск и фильтры</strong> — поиск по названию, разделу, номеру рецепта; фильтр по приёму пищи и статусу проверки.</li>
+							<li><strong>Режимы просмотра</strong> — таблица, компактный, по дням.</li>
+							<li><strong>Редактирование</strong> — изменение названий, разделов, выхода, цен, БЖУ и калорийности прямо в таблице.</li>
+							<li><strong>Добавление приёмов пищи</strong> — кнопка добавления приёма пищи, в том числе массовое добавление на неделю или выбранные дни.</li>
+							<li><strong>Массовые операции</strong> — удаление, смена раздела, умножение веса, копирование/перемещение, замена названия, применение шаблона БЖУ.</li>
+							<li><strong>Контроль качества</strong> — 16 правил + правило дубликатов; ошибки подсвечиваются, открываются в отчёте.</li>
+							<li><strong>Действия с днями</strong> — копирование дня, добавление недели, объединение разделов, создание нового типового меню.</li>
+							<li><strong>Отмена и повтор</strong> — кнопки и клавиши <strong>Ctrl+Z / Ctrl+Y</strong>.</li>
+							<li><strong>Экспорт</strong> — Excel, печать, HTML/TXT/CSV-отчёты, резервные копии.</li>
+						</ul>
+					</div>
+				</details>
+
+				<details style="margin-bottom:12px; padding:14px 16px; border:1px solid #e2e8f0; border-radius:14px; background:#fff;">
+					<summary style="cursor:pointer; font-weight:700; color:#0f172a;"><i class="fas fa-calendar-alt" style="color:#7c3aed;"></i> Вкладка «Календарь питания»</summary>
+					<div style="margin-top:12px; color:#334155; font-size:0.84rem; line-height:1.7;">
+						<p style="margin:0 0 8px;">Календарь ведётся на <strong>календарный год</strong> (январь–декабрь). Если выбран 2027 год, в календарь войдут все месяцы 2027 года, включая сентябрь–декабрь.</p>
+						<ul style="margin:0; padding-left:18px;">
+							<li><strong>Создать календарь</strong> — выберите год. Для месяцев, входящих в учебный год с КУЧ, автоматически отмечаются праздники, каникулы, рабочая суббота и сокращённые дни.</li>
+							<li><strong>Загрузить календарь</strong> — можно загрузить готовый файл Excel <strong>kpYYYY.xlsx</strong>.</li>
+							<li><strong>Авторасстановка дней питания</strong> — расставляет меню по дням недели: понедельник — 1, 6, …; вторник — 2, 7, … и т.д. Выходные, праздники, каникулы и неучебные дни пропускаются. Можно выбрать месяц начала/конца, неделю типового меню, с которой начать, и режим «только пустые дни». Для рабочей субботы при 5-дневном меню используется меню понедельника.</li>
+							<li><strong>Заполнить период</strong> — распределение заданной последовательности меню по дням периода с учётом дня недели (понедельник — 1, 6, …; вторник — 2, 7, …).</li>
+							<li><strong>Автозаполнение по шаблону</strong> — распределение по неделям типового меню (5 или 6 дней, нечётные/чётные недели).</li>
+							<li><strong>Праздники и нерабочие дни</strong> — праздники из КУЧ (с возможностью отключить отдельные даты), каникулы и собственные нерабочие дни.</li>
+							<li><strong>Проверить календарь</strong> — поиск незаполненных учебных дней, меню на выходных/каникулах и т.д.</li>
+							<li><strong>Цвета дней</strong> — с меню, учебный день, выходной, праздник, каникулы, доп. каникулы 1 класса, 5 четверть (учебные сборы), рабочая суббота, сокращённый день.</li>
+							<li><strong>Клик по дню</strong> — выбрать/заменить меню; <strong>правый клик</strong> — копировать/вставить/очистить день или неделю.</li>
+							<li><strong>Правило дней недели</strong> — в быстром выборе для понедельника доступны меню 1, 6, …; для вторника — 2, 7, … и т.д. Если меню не соответствует дню недели, проверка календаря покажет предупреждение.</li>
+							<li><strong>Экспорт</strong> — Excel (кнопка «Скачать»), CSV, PDF.</li>
+						</ul>
+						<p style="margin:8px 0 0; color:#64748b; font-size:0.78rem;">
+							Данные КУЧ 2026–2027 применяются по датам: для 2026 года — сентябрь–декабрь, для 2027 года — январь–август.
+							Для месяцев без данных КУЧ используются обычные выходные и стандартные праздники.
+						</p>
+					</div>
+				</details>
+
+				<details style="margin-bottom:12px; padding:14px 16px; border:1px solid #e2e8f0; border-radius:14px; background:#fff;">
+					<summary style="cursor:pointer; font-weight:700; color:#0f172a;"><i class="fas fa-calendar-day" style="color:#0ea5e9;"></i> Вкладка «Ежедневное меню»</summary>
+					<div style="margin-top:12px; color:#334155; font-size:0.84rem; line-height:1.7;">
+						<ul style="margin:0; padding-left:18px;">
+							<li>Выберите день типового меню и дату, просмотрите или отредактируйте ежедневное меню.</li>
+							<li>Можно открыть день из календаря питания — дата и меню подставятся автоматически.</li>
+							<li>Сохраняйте варианты меню, экспортируйте отдельный день или все сохранённые варианты.</li>
+							<li>Для дня доступны проверка правил, расчёт БЖУ, калорийности и стоимости.</li>
+						</ul>
+					</div>
+				</details>
+
+				<details style="margin-bottom:12px; padding:14px 16px; border:1px solid #e2e8f0; border-radius:14px; background:#fff;">
+					<summary style="cursor:pointer; font-weight:700; color:#0f172a;"><i class="fas fa-magic" style="color:#8b5cf6;"></i> Вкладка «Генератор меню»</summary>
+					<div style="margin-top:12px; color:#334155; font-size:0.84rem; line-height:1.7;">
+						<ul style="margin:0; padding-left:18px;">
+							<li>Загрузите календарь <strong>kpYYYY.xlsx</strong> и типовое меню <strong>tmYYYY-sm.xlsx</strong>.</li>
+							<li>Календарь определяет, какое меню назначено на каждую дату; дни без меню пропускаются.</li>
+							<li>Выберите период и нажмите «Сгенерировать меню» — будут созданы ежедневные файлы.</li>
+							<li>Готовые файлы можно скачать архивом ZIP или по отдельности, а также просмотреть в предпросмотре.</li>
+						</ul>
+					</div>
+				</details>
+
+				<details style="margin-bottom:12px; padding:14px 16px; border:1px solid #e2e8f0; border-radius:14px; background:#fff;">
+					<summary style="cursor:pointer; font-weight:700; color:#0f172a;"><i class="fas fa-chart-line" style="color:#10b981;"></i> Вкладка «Аналитика»</summary>
+					<div style="margin-top:12px; color:#334155; font-size:0.84rem; line-height:1.7;">
+						<ul style="margin:0; padding-left:18px;">
+							<li>Сводные показатели по типовому меню: блюда, калорийность, БЖУ, стоимость, соответствие нормам.</li>
+							<li>Нарушения правил контроля качества с переходом к проблемным дням.</li>
+							<li>Отчёты и визуальные сводки для быстрой оценки меню.</li>
+						</ul>
+					</div>
+				</details>
+
+				<details style="margin-bottom:12px; padding:14px 16px; border:1px solid #e2e8f0; border-radius:14px; background:#fff;">
+					<summary style="cursor:pointer; font-weight:700; color:#0f172a;"><i class="fas fa-clipboard-check" style="color:#0284c7;"></i> Вкладка «Проверка меню» — несколько файлов</summary>
+					<div style="margin-top:12px; color:#334155; font-size:0.84rem; line-height:1.7;">
+						<p style="margin:0 0 8px;">Можно проверить сразу <strong>несколько ежедневных меню</strong> (файлы <strong>ГГГГ-ММ-ДД-sm.xlsx</strong>).</p>
+						<ol style="margin:0; padding-left:18px;">
+							<li>Выберите несколько файлов в окне загрузки или перетащите их в область загрузки.</li>
+							<li>Каждый файл появится в списке проверки сверху с датой, назначенным по календарю меню и процентом соответствия.</li>
+							<li>Нажмите на карточку файла, чтобы открыть его подробную проверку: приёмы пищи, блюда, выход, нарушения правил.</li>
+							<li>Для каждого файла дата определяется из ячейки J1 или имени файла; день типового меню подставляется по календарю питания автоматически.</li>
+							<li>При необходимости день типового меню можно выбрать вручную — это будет применено к выбранному файлу.</li>
+							<li>Кнопка «×» убирает файл из списка, «Очистить список» — очищает все загруженные проверки.</li>
+							<li>Проверяются: количество приёмов пищи, количество блюд, раздел, наименование блюда и выход (вес), а также правила СанПиН.</li>
+							<li><strong>Рекомендации для 100% соответствия</strong> — под сводкой выводится список конкретных действий: что добавить, убрать или изменить в блюде, разделе или выходе.</li>
+						</ol>
+					</div>
+				</details>
+
+				<details style="margin-bottom:12px; padding:14px 16px; border:1px solid #e2e8f0; border-radius:14px; background:#fff;">
+					<summary style="cursor:pointer; font-weight:700; color:#0f172a;"><i class="fas fa-keyboard" style="color:#64748b;"></i> Горячие клавиши и полезные советы</summary>
+					<div style="margin-top:12px; color:#334155; font-size:0.84rem; line-height:1.7;">
+						<ul style="margin:0; padding-left:18px;">
+							<li><strong>Ctrl+Z / Ctrl+Y</strong> — отменить / повторить действие в редакторе и календаре.</li>
+							<li><strong>Ctrl+F</strong> — поиск по таблице редактора.</li>
+							<li><strong>F1</strong> — вызвать помощника редактора.</li>
+							<li><strong>Esc</strong> — выйти из полноэкранного режима, закрыть всплывающие окна.</li>
+							<li>Карточка загрузки типового меню после загрузки автоматически сворачивается; кнопка «Развернуть» возвращает её.</li>
+							<li>Перед генерацией меню убедитесь, что календарь заполнен и для нужных дат в нём назначены меню.</li>
+						</ul>
+						<p style="margin:8px 0 0; color:#64748b; font-size:0.78rem;">
+							Совет: для быстрой расстановки меню на весь год создайте календарь на нужный календарный год с включённой авторасстановкой —
+							меню типового меню распределятся по учебным дням автоматически.
+						</p>
+					</div>
+				</details>
+			</div>
+		</div>
+
         <footer style="text-align: center; margin-top: 24px; padding: 20px; color: #94a3b8; font-size: 0.75rem;">
             <i class="fas fa-gavel"></i> Правила 1-16 (кроме 7) + 17 дубликаты |
             <i class="fas fa-chart-line"></i> Клик по правилу → переход к ошибке |
@@ -8250,6 +8597,115 @@ body.theme-dark .bju-summary div {
         let historyStack = [];
         let historyIndex = -1;
         let isUndoRedo = false;
+
+        // ===== Компактная карточка загрузки типового меню =====
+        function refreshUploadCardSummary() {
+            const summaryEl = document.getElementById('uploadCardSummary');
+            if (!summaryEl) return;
+            const data = currentTemplateData || window.templateMenuData;
+            if (!data || !data.weeks || !Object.keys(data.weeks).length) {
+                summaryEl.textContent = 'Типовое меню не загружено';
+                return;
+            }
+            const mealTypes = ['breakfast', 'breakfast2', 'lunch', 'afternoonSnack', 'dinner', 'dinner2'];
+            let weeks = 0;
+            let days = 0;
+            let dishes = 0;
+            Object.keys(data.weeks).forEach(w => {
+                weeks++;
+                const week = data.weeks[w] || {};
+                Object.keys(week).forEach(d => {
+                    days++;
+                    const day = week[d] || {};
+                    mealTypes.forEach(mt => {
+                        const items = (day[mt] && day[mt].items) || [];
+                        dishes += items.filter(i => i && i.name && String(i.name).trim()).length;
+                    });
+                });
+            });
+            const schoolName = (schoolInfo && schoolInfo.name) || data.schoolName || '';
+            summaryEl.textContent = `${schoolName ? schoolName + ' · ' : ''}недель: ${weeks} · дней: ${days} · блюд: ${dishes}`;
+        }
+
+        function setUploadCardCollapsed(collapsed) {
+            const card = document.getElementById('uploadCard');
+            if (!card) return;
+            card.classList.toggle('collapsed', !!collapsed);
+            const title = document.getElementById('uploadCardTitleText');
+            const btn = document.getElementById('uploadCardToggleBtn');
+            const body = document.getElementById('uploadCardBody');
+            const row = document.getElementById('uploadCardCollapsed');
+            if (collapsed) {
+                if (title) title.textContent = '1. Типовое меню загружено';
+                if (btn) btn.innerHTML = '<i class="fas fa-chevron-down"></i> <span>Развернуть</span>';
+                refreshUploadCardSummary();
+            } else {
+                if (title) title.textContent = '1. Загрузите файл меню';
+                if (btn) btn.innerHTML = '<i class="fas fa-chevron-up"></i> <span>Свернуть</span>';
+            }
+            if (body) body.style.display = collapsed ? 'none' : '';
+            if (row) row.style.display = collapsed ? 'flex' : 'none';
+        }
+
+        function autoCollapseUploadCard() {
+            const data = currentTemplateData || window.templateMenuData;
+            if (!data || !data.weeks || !Object.keys(data.weeks).length) return;
+            refreshUploadCardSummary();
+            setUploadCardCollapsed(true);
+        }
+
+        function initUploadCardCollapse() {
+            const card = document.getElementById('uploadCard');
+            const btn = document.getElementById('uploadCardToggleBtn');
+            if (!card) return;
+            if (btn) {
+                btn.addEventListener('click', function () {
+                    setUploadCardCollapsed(!card.classList.contains('collapsed'));
+                });
+            }
+            refreshUploadCardSummary();
+        }
+
+        // ===== Полноэкранный режим =====
+        function initFullscreenMode() {
+            const btn = document.getElementById('fullscreenModeBtn');
+            if (!btn) return;
+            const icon = btn.querySelector('i');
+            const label = btn.querySelector('span');
+
+            function apply(active) {
+                document.body.classList.toggle('fullscreen-mode', active);
+                if (icon) icon.className = active ? 'fas fa-compress' : 'fas fa-expand';
+                if (label) label.textContent = active ? 'Выйти из полноэкранного' : 'Во весь экран';
+            }
+
+            btn.addEventListener('click', function () {
+                const active = document.body.classList.contains('fullscreen-mode');
+                if (active) {
+                    apply(false);
+                    if (document.fullscreenElement && document.exitFullscreen) {
+                        try { document.exitFullscreen().catch(function () {}); } catch (e) {}
+                    }
+                } else {
+                    apply(true);
+                    if (document.documentElement.requestFullscreen) {
+                        try { document.documentElement.requestFullscreen().catch(function () {}); } catch (e) {}
+                    }
+                }
+            });
+
+            document.addEventListener('fullscreenchange', function () {
+                if (!document.fullscreenElement && document.body.classList.contains('fullscreen-mode')) {
+                    apply(false);
+                }
+            });
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && document.body.classList.contains('fullscreen-mode') && !document.fullscreenElement) {
+                    apply(false);
+                }
+            });
+        }
 
         let autoSaveInterval = null;
 
@@ -12625,6 +13081,7 @@ body.theme-dark .bju-summary div {
 						}
 						
 						showStatus(`✅ Файл "${file.name}" загружен! Найдено ${flatItems.length} блюд.`, 'success');
+						autoCollapseUploadCard();
 					} else {
 						showStatus('❌ Не удалось прочитать меню из файла. Проверьте структуру.', 'error');
 					}
@@ -16083,6 +16540,8 @@ body.theme-dark .bju-summary div {
 
 		// Запускаем инициализацию
 		setTimeout(initBackupPanel, 500);
+		initUploadCardCollapse();
+		initFullscreenMode();
 
 
 
@@ -16206,6 +16665,7 @@ body.theme-dark .bju-summary div {
 						
 						const lastTime = saveData.timestamp ? new Date(saveData.timestamp).toLocaleString() : 'неизвестно';
 						showStatus(`💾 Загружено автосохранение от ${lastTime}`, 'success');
+						autoCollapseUploadCard();
 						return true;
 					}
 				} catch(e) {

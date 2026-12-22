@@ -197,9 +197,11 @@ function addCalendarUndoButtons() {
 		}
 		
 		// Проверяем дни календаря
-		for (const month of state.calendarMeta.months) {
+		for (const month of getOrderedMonths()) {
 			const monthData = state.calendarData[month] || [];
+			const daysInMonth = getDaysInMonth(month, getMonthYear(month));
 			for (const entry of monthData) {
+				if (entry.day > daysInMonth) continue;
 				if (entry.value) {
 					// Проверяем, есть ли нарушения для этого меню
 					const dayInfo = getDayInfo(month, entry.day);
@@ -233,7 +235,10 @@ function addCalendarUndoButtons() {
 						}
 					}
 				} else {
-					// Пустой день - тоже проблема
+					// Пустой учебный день — проблема; выходные, праздники,
+					// каникулы и неучебные дни пустыми быть не обязаны.
+					const status = getDateStatus(month, entry.day);
+					if (!status || !status.working) continue;
 					problems.push({
 						month: month,
 						day: entry.day,
@@ -394,8 +399,14 @@ function addCalendarUndoButtons() {
 				const menuOptions = getAvailableMenuOptions();
 				
 				for (const p of emptyDays) {
-					if (menuOptions.length > 0) {
-						const menu = menuOptions[fixed % menuOptions.length];
+					const allowed = getAllowedMenuNumbersForDate(p.month, p.day);
+					let candidates = menuOptions;
+					if (allowed && allowed.length) {
+						const filtered = menuOptions.filter(o => allowed.includes(Number(o.menuNumber)));
+						if (filtered.length) candidates = filtered;
+					}
+					if (candidates.length > 0) {
+						const menu = candidates[fixed % candidates.length];
 						setDayValue(p.month, p.day, menu.menuNumber);
 						fixed++;
 					}
@@ -440,13 +451,224 @@ function addCalendarUndoButtons() {
         { month: 'май', day: 1, name: 'Праздник Весны и Труда' },
         { month: 'май', day: 9, name: 'День Победы' },
         { month: 'июнь', day: 12, name: 'День России' },
-        { month: 'сентябрь', day: 1, name: 'День знаний' },
         { month: 'ноябрь', day: 4, name: 'День народного единства' }
     ];
+
+    // ============================================================
+    // КУЧ — Календарный учебный график (данные из docs/КУЧ.pdf)
+    // ============================================================
+
+    // Календарь питания ведётся на календарный год (январь–декабрь).
+    // КУЧ — учебный год (сентябрь–август), поэтому для каждого месяца
+    // профиль КУЧ определяется по дате: сентябрь–декабрь относятся к
+    // учебному году текущего года, январь–август — к учебному году,
+    // начавшемуся в предыдущем году.
+
+    const KUCH_PROFILES = {
+        2026: {
+            year: 2026,
+            label: '2026–2027 учебный год',
+            periods: [
+                { name: '1 четверть', start: '2026-09-01', end: '2026-10-25', weeks: 8, days: 39 },
+                { name: '2 четверть', start: '2026-11-05', end: '2026-12-30', weeks: 8, days: 40 },
+                { name: '3 четверть', start: '2027-01-11', end: '2027-03-26', weeks: 10, days: 53 },
+                { name: '4 четверть', start: '2027-04-05', end: '2027-05-26', weeks: 8, days: 36 },
+                { name: '5 четверть (учебные сборы, 10 класс)', start: '2027-05-27', end: '2027-06-02', days: 5, camp: true }
+            ],
+            firstGradePeriods: [
+                { name: '3 четверть, 1 класс (часть 1)', start: '2027-01-11', end: '2027-02-14' },
+                { name: '3 четверть, 1 класс (часть 2)', start: '2027-02-22', end: '2027-03-26', note: '9 учебных недель / 47 дней' }
+            ],
+            vacations: [
+                { name: 'Осенние каникулы', start: '2026-10-26', end: '2026-11-03', days: 9 },
+                { name: 'Зимние каникулы', start: '2026-12-31', end: '2027-01-10', days: 11 },
+                // В КУЧ указано «с 22.03.2027 по 31.03.2027», но 3 четверть
+                // длится по 26.03.2027, а итоги (168 / 162 / 173 учебных дня)
+                // соответствуют занятиям 22–26.03. Приняты даты четвертей.
+                { name: 'Весенние каникулы', start: '2027-03-27', end: '2027-04-04', days: 9, note: 'по датам четвертей (в КУЧ указано 22.03–31.03.2027)' },
+                { name: 'Летние каникулы', start: '2027-06-03', end: '2027-08-31', note: 'не менее 8 недель' }
+            ],
+            firstGradeVacations: [
+                { name: 'Дополнительные каникулы 1 класса', start: '2027-02-15', end: '2027-02-21', days: 7 }
+            ],
+            holidays: [
+                { date: '2026-11-04', name: 'День народного единства', type: 'holiday' },
+                { date: '2026-12-31', name: 'Выходной день (перенос)', type: 'dayoff' },
+                { date: '2027-01-01', name: 'Новый год', type: 'holiday' },
+                { date: '2027-01-02', name: 'Новогодние каникулы', type: 'holiday' },
+                { date: '2027-01-03', name: 'Новогодние каникулы', type: 'holiday' },
+                { date: '2027-01-04', name: 'Новогодние каникулы', type: 'holiday' },
+                { date: '2027-01-05', name: 'Новогодние каникулы', type: 'holiday' },
+                { date: '2027-01-06', name: 'Новогодние каникулы', type: 'holiday' },
+                { date: '2027-01-07', name: 'Рождество Христово', type: 'holiday' },
+                { date: '2027-01-08', name: 'Новогодние каникулы', type: 'holiday' },
+                { date: '2027-02-22', name: 'Выходной день (перенос с рабочей субботы 20.02)', type: 'dayoff' },
+                { date: '2027-02-23', name: 'День защитника Отечества', type: 'holiday' },
+                { date: '2027-03-08', name: 'Международный женский день', type: 'holiday' },
+                { date: '2027-05-01', name: 'Праздник Весны и Труда', type: 'holiday' },
+                { date: '2027-05-03', name: 'Выходной день (перенос)', type: 'dayoff' },
+                { date: '2027-05-09', name: 'День Победы', type: 'holiday' },
+                { date: '2027-05-10', name: 'Выходной день (перенос)', type: 'dayoff' }
+            ],
+            workingWeekends: [
+                { date: '2027-02-20', name: 'Рабочая суббота (сокращена на 1 час)', shortened: true }
+            ],
+            shortenedDays: [
+                { date: '2026-11-03', name: 'Предпраздничный день (сокращён на 1 час)' },
+                { date: '2026-12-30', name: 'Предпраздничный день (сокращён на 1 час)' },
+                { date: '2027-02-20', name: 'Рабочая суббота (сокращена на 1 час)' },
+                { date: '2027-04-30', name: 'Предпраздничный день (сокращён на 1 час)' }
+            ],
+            totals: [
+                '34 учебные недели / 168 учебных дней',
+                '1 класс — 33 учебные недели / 162 учебных дня',
+                '10 класс — 35 учебных недель / 173 учебных дня',
+                '9 и 11 классы — окончание учебного года будет уточнено после утверждения расписания экзаменов'
+            ],
+            notes: [
+                'Учебные сборы: в течение года 3 дня — 8 классы.',
+                'Летняя трудовая практика в 5–8 классах — июнь–август по графику.',
+                '5 четверть (27.05–02.06.2027) — учебные сборы в 10 классе; для остальных классов летние каникулы начинаются 27.05.2027.',
+                '3 четверть для 1 класса: 11.01–14.02 и 22.02–26.03.2027; 15–21.02.2027 — дополнительные каникулы 1 класса.',
+                'Сокращённые предпраздничные рабочие дни: 03.11.2026, 30.12.2026, 20.02.2027, 30.04.2027.',
+                'Внимание: в КУЧ весенние каникулы указаны с 22.03 по 31.03.2027, но 3 четверть длится по 26.03.2027 (53 учебных дня), а итоги 168 / 162 / 173 учебных дня соответствуют занятиям 22–26.03. В календаре приняты даты четвертей: 22–26.03.2027 — учебные дни, каникулы — 27.03–04.04.2027.'
+            ]
+        }
+    };
+
+    const KUCH_DISABLED_KEY = 'calendarKuchDisabled_v1';
+
+    function pad2(n) {
+        return String(n).padStart(2, '0');
+    }
+
+    function makeDateKey(year, monthOrIndex, day) {
+        const monthNum = typeof monthOrIndex === 'string'
+            ? (MONTH_INDEX[monthOrIndex] + 1)
+            : monthOrIndex;
+        return `${year}-${pad2(monthNum)}-${pad2(day)}`;
+    }
+
+    function formatKuchDate(iso) {
+        const parts = String(iso || '').split('-');
+        return parts.length === 3 ? `${parts[2]}.${parts[1]}.${parts[0]}` : String(iso || '');
+    }
+
+    function formatKuchRange(startIso, endIso) {
+        return `${formatKuchDate(startIso)}–${formatKuchDate(endIso)}`;
+    }
+
+    function getAcademicYearForDate(date) {
+        const d = date || new Date();
+        return d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1;
+    }
+
+    function getKuchProfile(year) {
+        return KUCH_PROFILES[parseInt(year, 10)] || null;
+    }
+
+    // Профиль КУЧ для конкретных месяца и года (учебный год определяется по дате)
+    function getKuchProfileForDate(month, day, yearOpt) {
+        const idx = MONTH_INDEX[month];
+        if (idx === undefined) return null;
+        const year = yearOpt !== undefined && yearOpt !== null
+            ? parseInt(yearOpt, 10)
+            : getCalendarYear();
+        if (isNaN(year)) return null;
+        const academicStart = idx >= 8 ? year : year - 1;
+        return getKuchProfile(academicStart);
+    }
+
+    // Профили КУЧ, которые действуют в календарном году:
+    // январь–август — учебный год (year - 1) → year,
+    // сентябрь–декабрь — учебный год year → (year + 1).
+    function getKuchProfilesForCalendarYear(yearOpt) {
+        const year = parseInt(yearOpt !== undefined && yearOpt !== null ? yearOpt : getCalendarYear(), 10);
+        const result = [];
+        if (isNaN(year)) return result;
+        const springProfile = getKuchProfile(year - 1);
+        if (springProfile) {
+            result.push({ profile: springProfile, monthsLabel: 'январь–август', fromMonth: 0, toMonth: 7 });
+        }
+        const autumnProfile = getKuchProfile(year);
+        if (autumnProfile) {
+            result.push({ profile: autumnProfile, monthsLabel: 'сентябрь–декабрь', fromMonth: 8, toMonth: 11 });
+        }
+        return result;
+    }
+
+    // Основной профиль КУЧ для текущего календаря (для баннера и справки).
+    // Если в календарном году действуют два учебных года, выбираем тот,
+    // который относится к текущему учебному году, иначе — последний.
+    function getActiveKuchProfile() {
+        const year = parseInt(state.calendarMeta && state.calendarMeta.year, 10);
+        if (isNaN(year)) return null;
+        const profiles = getKuchProfilesForCalendarYear(year);
+        if (!profiles.length) return null;
+        const currentAcademic = getAcademicYearForDate(new Date());
+        const current = profiles.find(p => p.profile.year === currentAcademic);
+        if (current) return current.profile;
+        return profiles[profiles.length - 1].profile;
+    }
+
+    function getDefaultKuchProfile() {
+        const current = getAcademicYearForDate(new Date());
+        if (KUCH_PROFILES[current]) return KUCH_PROFILES[current];
+        const years = Object.keys(KUCH_PROFILES).map(Number).sort((a, b) => b - a);
+        return years.length ? KUCH_PROFILES[years[0]] : null;
+    }
+
+    // Календарный год по умолчанию для кнопки «Создать календарь»
+    function getDefaultCalendarYear() {
+        const now = new Date().getFullYear();
+        return now >= 2000 && now <= 2100 ? now : 2026;
+    }
+
+    function getKuchDisabledSet() {
+        try {
+            const saved = localStorage.getItem(KUCH_DISABLED_KEY);
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                if (Array.isArray(parsed)) return new Set(parsed);
+            }
+        } catch (e) {
+            console.warn('Ошибка чтения отключённых дней КУЧ:', e);
+        }
+        return new Set();
+    }
+
+    function saveKuchDisabledSet(set) {
+        try {
+            localStorage.setItem(KUCH_DISABLED_KEY, JSON.stringify(Array.from(set)));
+        } catch (e) {
+            console.warn('Ошибка сохранения отключённых дней КУЧ:', e);
+        }
+    }
+
+    function toggleKuchHoliday(dateKey) {
+        const set = getKuchDisabledSet();
+        if (set.has(dateKey)) set.delete(dateKey);
+        else set.add(dateKey);
+        saveKuchDisabledSet(set);
+    }
+
+    // Месяцы календаря — календарный год: январь → декабрь
+    function getOrderedMonths() {
+        return MONTHS.slice();
+    }
 
     function getCalendarYear() {
         let year = parseInt(state.calendarMeta?.year);
         if (isNaN(year) || year < 2000 || year > 2100) year = 2026;
+        return year;
+    }
+
+    // Год месяца: календарь ведётся на календарный год, поэтому
+    // все месяцы относятся к одному и тому же году.
+    function getMonthYear(month, startYear) {
+        const year = startYear !== undefined && startYear !== null
+            ? parseInt(startYear, 10)
+            : getCalendarYear();
         return year;
     }
 
@@ -477,28 +699,75 @@ function addCalendarUndoButtons() {
         }
     }
 
-    // Объединённый список: встроенные праздники + свои нерабочие дни.
-    // Отключённые встроенные праздники хранятся как { disabled: true }.
+    // Объединённый список нерабочих дней на текущий календарный год.
+    // Для месяцев, попадающих в учебный год с профилем КУЧ, используются
+    // праздничные и выходные дни из КУЧ (с учётом отключения отдельных дат),
+    // для остальных месяцев — встроенный список. Свои нерабочие дни
+    // пользователя добавляются всегда.
     function getAllHolidays() {
         const custom = getCustomHolidays();
-        const disabled = new Set(
+        const result = [];
+        const year = getCalendarYear();
+        const disabledKuch = getKuchDisabledSet();
+        const disabledLegacy = new Set(
             custom.filter(h => h && h.disabled).map(h => `${h.month}_${h.day}`)
         );
-        const result = [];
-        for (const h of BUILTIN_HOLIDAYS) {
-            if (!disabled.has(`${h.month}_${h.day}`)) {
-                result.push({ month: h.month, day: h.day, name: h.name, builtin: true });
+
+        for (const month of MONTHS) {
+            const profile = getKuchProfileForDate(month, 1, year);
+            if (profile) {
+                for (const h of profile.holidays) {
+                    if (disabledKuch.has(h.date)) continue;
+                    const [y, m, d] = h.date.split('-').map(Number);
+                    if (y !== year) continue;
+                    if (MONTHS[m - 1] !== month) continue;
+                    result.push({
+                        month: MONTHS[m - 1],
+                        day: d,
+                        year: y,
+                        name: h.name,
+                        type: h.type || 'holiday',
+                        builtin: true,
+                        kuch: true
+                    });
+                }
+            } else {
+                for (const h of BUILTIN_HOLIDAYS) {
+                    if (h.month !== month) continue;
+                    if (disabledLegacy.has(`${h.month}_${h.day}`)) continue;
+                    result.push({ month: h.month, day: h.day, name: h.name, builtin: true });
+                }
             }
         }
+
         for (const h of custom) {
             if (!h || h.disabled || !h.month || !h.day) continue;
-            result.push({ month: h.month, day: parseInt(h.day), name: h.name || 'Нерабочий день', builtin: false });
+            const day = parseInt(h.day, 10);
+            const customYear = h.year !== undefined ? parseInt(h.year, 10) : undefined;
+            const duplicate = result.some(r =>
+                r.month === h.month &&
+                parseInt(r.day, 10) === day &&
+                (r.year === undefined || customYear === undefined || parseInt(r.year, 10) === customYear)
+            );
+            if (duplicate) continue;
+            result.push({
+                month: h.month,
+                day,
+                year: customYear,
+                name: h.name || 'Нерабочий день',
+                builtin: false
+            });
         }
         return result;
     }
 
     function getHolidayName(month, day) {
-        const found = getAllHolidays().find(h => h.month === month && h.day === day);
+        const year = getMonthYear(month);
+        const found = getAllHolidays().find(h =>
+            h.month === month &&
+            parseInt(h.day, 10) === parseInt(day, 10) &&
+            (h.year === undefined || parseInt(h.year, 10) === year)
+        );
         return found ? found.name : null;
     }
 
@@ -509,20 +778,157 @@ function addCalendarUndoButtons() {
     function isWeekendDate(month, day, year) {
         const idx = MONTH_INDEX[month];
         if (idx === undefined) return false;
-        const y = year || getCalendarYear();
+        const y = year || getMonthYear(month);
         const dow = new Date(y, idx, day).getDay();
-        return dow === 0 || dow === 6;
+        if (dow !== 0 && dow !== 6) return false;
+
+        const profile = getKuchProfileForDate(month, day, y);
+        if (profile && profile.workingWeekends) {
+            const key = makeDateKey(y, month, day);
+            if (profile.workingWeekends.some(w => w.date === key)) return false;
+        }
+        return true;
+    }
+
+    function getDateStatus(month, day) {
+        const idx = MONTH_INDEX[month];
+        if (idx === undefined) return null;
+
+        const year = getMonthYear(month);
+        const date = new Date(year, idx, day);
+        const dateKey = makeDateKey(year, month, day);
+        const profile = getKuchProfileForDate(month, day, year);
+        const dow = date.getDay();
+        const weekendDay = dow === 0 || dow === 6;
+        const holidayName = getHolidayName(month, day);
+
+        const status = {
+            month, day, year, dateKey, date, dow,
+            kind: 'workday',
+            name: '',
+            working: true,
+            holiday: !!holidayName,
+            holidayName: holidayName || '',
+            vacation: false,
+            vacationName: '',
+            extra1: false,
+            extra1Name: '',
+            camp: false,
+            campName: '',
+            shortened: false,
+            workingWeekend: false,
+            nonstudy: false,
+            period: null,
+            periodName: ''
+        };
+
+        if (!profile) {
+            if (weekendDay) {
+                status.kind = 'weekend';
+                status.working = false;
+                status.name = 'Выходной';
+            } else if (holidayName) {
+                status.kind = 'holiday';
+                status.working = false;
+                status.name = holidayName;
+            }
+            return status;
+        }
+
+        const ww = (profile.workingWeekends || []).find(w => w.date === dateKey);
+        if (ww) {
+            status.workingWeekend = true;
+            status.shortened = !!ww.shortened;
+            status.name = ww.name || 'Рабочий день';
+        }
+
+        const period = (profile.periods || []).find(p => dateKey >= p.start && dateKey <= p.end);
+        if (period) {
+            status.period = period;
+            status.periodName = period.name;
+            if (period.camp) {
+                status.camp = true;
+                status.campName = period.name;
+            }
+        }
+
+        const vacation = (profile.vacations || []).find(v => dateKey >= v.start && dateKey <= v.end);
+        if (vacation) {
+            status.vacation = true;
+            status.vacationName = vacation.name;
+        }
+
+        const extra1 = (profile.firstGradeVacations || []).find(v => dateKey >= v.start && dateKey <= v.end);
+        if (extra1) {
+            status.extra1 = true;
+            status.extra1Name = extra1.name;
+        }
+
+        if ((profile.shortenedDays || []).some(s => (s.date || s) === dateKey)) {
+            status.shortened = true;
+        }
+
+        if (ww) {
+            status.kind = 'workday';
+            status.working = true;
+            return status;
+        }
+
+        if (status.vacation) {
+            status.kind = 'vacation';
+            status.working = false;
+            status.name = status.holidayName
+                ? `${status.vacationName} · ${status.holidayName}`
+                : status.vacationName;
+        } else if (status.holiday) {
+            status.kind = 'holiday';
+            status.working = false;
+            status.name = status.holidayName;
+        } else if (!period) {
+            status.kind = 'nonstudy';
+            status.working = false;
+            status.nonstudy = true;
+            status.name = 'Неучебный день (между четвертями)';
+        } else if (weekendDay) {
+            status.kind = 'weekend';
+            status.working = false;
+            status.name = 'Выходной';
+        } else if (status.extra1) {
+            status.kind = 'extra1';
+            status.working = true;
+            status.name = status.extra1Name;
+        } else if (status.camp) {
+            status.kind = 'camp';
+            status.working = true;
+            status.name = status.campName;
+        } else {
+            status.kind = 'workday';
+            status.working = true;
+            if (status.shortened) status.name = 'Сокращённый рабочий день';
+        }
+        return status;
     }
 
     function isNonWorking(month, day) {
-        return isWeekendDate(month, day) || isHoliday(month, day);
+        const status = getDateStatus(month, day);
+        return !status || !status.working;
+    }
+
+    function isVacationOrNonStudy(month, day) {
+        const status = getDateStatus(month, day);
+        return !!status && (status.kind === 'vacation' || status.kind === 'nonstudy');
+    }
+
+    function isWorkingWeekendDate(month, day) {
+        const status = getDateStatus(month, day);
+        return !!status && status.workingWeekend;
     }
 
     function getWeekdayName(month, day) {
         const idx = MONTH_INDEX[month];
         if (idx === undefined) return '';
         const names = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
-        return names[new Date(getCalendarYear(), idx, day).getDay()];
+        return names[new Date(getMonthYear(month), idx, day).getDay()];
     }
 
     // Гарантирует наличие записи дня в месяце (сортирует по дню)
@@ -571,7 +977,7 @@ function addCalendarUndoButtons() {
         const idx = MONTH_INDEX[month];
         if (idx === undefined) return '';
         const names = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
-        return names[new Date(getCalendarYear(), idx, day).getDay()];
+        return names[new Date(getMonthYear(month), idx, day).getDay()];
     }
 
     // ============================================================
@@ -585,6 +991,12 @@ function addCalendarUndoButtons() {
                 const data = JSON.parse(saved);
                 state.calendarData = data.calendarData;
                 state.calendarMeta = data.calendarMeta;
+                if (state.calendarMeta) {
+                    // Календарь питания ведётся на календарный год:
+                    // месяцы отображаются с января по декабрь.
+                    state.calendarMeta.academicYear = false;
+                    state.calendarMeta.months = getOrderedMonths();
+                }
                 state.calendarMap = data.calendarMap || {};
                 state.isLoaded = true;
                 console.log('📅 Календарь загружен из localStorage');
@@ -781,7 +1193,8 @@ function parseCalendarFromExcel(workbook) {
     const meta = {
         schoolName: schoolName || 'МОУ "Рудновская ООШ"',
         year: year || '2026',
-        months: monthList,
+        months: getOrderedMonths(),
+        academicYear: false,
         days: 31,
         totalDays: 31 * 12,
         totalMonths: 12
@@ -809,14 +1222,20 @@ function parseCalendarFromExcel(workbook) {
     // СОЗДАНИЕ КАЛЕНДАРЯ (ПУСТОГО)
     // ============================================================
 
-    function generateEmptyCalendar() {
-        // Создаём календарь на учебный год: все календарные дни месяца.
-        // Выходные и праздники определяются автоматически при отображении.
+    function generateEmptyCalendar(yearArg) {
+        // Создаём календарь на календарный год: январь–декабрь выбранного года.
+        // Статусы дней (выходные, праздники, каникулы, рабочая суббота) КУЧ
+        // определяются по дате автоматически при отображении, заполнении
+        // и проверке.
+        const startYear = parseInt(yearArg, 10) || getDefaultCalendarYear();
         const calendarData = {};
-        const year = getCalendarYear();
+        const months = getOrderedMonths();
+        let totalDays = 0;
 
-        for (const month of MONTHS) {
-            const daysCount = getDaysInMonth(month, year);
+        for (const month of months) {
+            const monthYear = getMonthYear(month, startYear);
+            const daysCount = getDaysInMonth(month, monthYear);
+            totalDays += daysCount;
             const monthData = [];
             for (let d = 1; d <= daysCount; d++) {
                 monthData.push({ day: d, value: null, raw: '' });
@@ -826,10 +1245,11 @@ function parseCalendarFromExcel(workbook) {
 
         const meta = {
             schoolName: state.calendarMeta?.schoolName || 'МОУ "Рудновская ООШ"',
-            year: String(year),
-            months: MONTHS,
+            year: String(startYear),
+            months,
+            academicYear: false,
             days: 31,
-            totalDays: 31 * 12,
+            totalDays,
             totalMonths: 12
         };
 
@@ -841,6 +1261,418 @@ function parseCalendarFromExcel(workbook) {
         saveToStorage();
 
         return { calendarData, meta };
+    }
+
+    // Кнопка «Создать календарь»: создаёт календарь на выбранный календарный год.
+    // Для месяцев, входящих в учебный год с профилем КУЧ, праздники, каникулы,
+    // рабочие субботы и сокращённые дни отмечаются автоматически.
+    function createCalendarFromKuch(yearArg) {
+        const year = parseInt(yearArg, 10) || getDefaultCalendarYear();
+        const profiles = getKuchProfilesForCalendarYear(year);
+
+        if (state.isLoaded && state.calendarData) {
+            if (!confirm('Создать новый календарь? Все текущие назначения меню будут потеряны.')) return;
+        }
+
+        generateEmptyCalendar(year);
+        renderCalendar();
+
+        if (profiles.length) {
+            const coverage = profiles.map(p => `${p.profile.label}: ${p.monthsLabel} ${year}`).join(', ');
+            showStatus(`📅 Календарь на ${year} год создан. КУЧ учтён (${coverage}). Заполните дни меню.`, 'success');
+        } else {
+            showStatus(`📅 Календарь на ${year} год создан. Заполните дни меню.`, 'success');
+        }
+    }
+
+    // Дни типового меню (номер меню → неделя и день недели).
+    // day = 1 — понедельник, 2 — вторник, ... 5 — пятница, 6 — суббота.
+    function getTemplateMenuDayMap() {
+        const data = window.currentTemplateData || window.templateMenuData;
+        if (!data || !data.weeks) {
+            return { days: [], byWeekday: {}, weekKeys: [], weeksCount: 0 };
+        }
+        const days = [];
+        const weekKeys = Object.keys(data.weeks)
+            .map(Number)
+            .filter(w => Object.keys(data.weeks[w] || {}).length > 0)
+            .sort((a, b) => a - b);
+        weekKeys.forEach(w => {
+            const dayKeys = Object.keys(data.weeks[w] || {}).map(Number).sort((a, b) => a - b);
+            dayKeys.forEach(d => {
+                days.push({ menuNumber: days.length + 1, week: w, day: d });
+            });
+        });
+        const byWeekday = {};
+        days.forEach(item => {
+            if (!byWeekday[item.day]) byWeekday[item.day] = [];
+            byWeekday[item.day].push(item);
+        });
+        return { days, byWeekday, weekKeys, weeksCount: weekKeys.length };
+    }
+
+    // Номера дней типового меню (1..N) в порядке недель и дней недели
+    function getTemplateMenuNumbers() {
+        return getTemplateMenuDayMap().days.map(d => d.menuNumber);
+    }
+
+    // Разрешённые номера меню для конкретной даты по дню недели:
+    // понедельник — дни понедельника (1, 6, ...), вторник — вторника и т.д.
+    // Для рабочей субботы при 5-дневном меню — дни понедельника.
+    function getAllowedMenuNumbersForDate(month, day) {
+        const map = getTemplateMenuDayMap();
+        if (!map.days.length) return null;
+        const status = getDateStatus(month, day);
+        if (!status) return null;
+        const isoWeekday = ((status.dow + 6) % 7) + 1;
+        if (map.byWeekday[isoWeekday]) {
+            return map.byWeekday[isoWeekday].map(item => item.menuNumber);
+        }
+        if (status.workingWeekend && map.byWeekday[1]) {
+            return map.byWeekday[1].map(item => item.menuNumber);
+        }
+        return null;
+    }
+
+    function filterMenuOptionsForDate(options, month, day) {
+        const allowed = getAllowedMenuNumbersForDate(month, day);
+        if (!allowed || !allowed.length) return options;
+        const filtered = options.filter(o => allowed.includes(Number(o.menuNumber)));
+        return filtered.length ? filtered : options;
+    }
+
+    function isMenuAllowedForDate(month, day, menuNumber) {
+        const allowed = getAllowedMenuNumbersForDate(month, day);
+        if (!allowed || !allowed.length) return true;
+        return allowed.includes(Number(menuNumber));
+    }
+
+    function getKuchCoverageLabel(year) {
+        const y = parseInt(year, 10);
+        const entries = getKuchProfilesForCalendarYear(y);
+        if (!entries.length) {
+            return `Для ${y} года данные КУЧ не заданы: будут учитываться только обычные выходные и стандартные праздники.`;
+        }
+        const parts = entries.map(e => `${e.profile.label} — ${e.monthsLabel} ${y}`);
+        const covered = new Set();
+        entries.forEach(e => {
+            for (let i = e.fromMonth; i <= e.toMonth; i++) covered.add(i);
+        });
+        const missing = [];
+        for (let i = 0; i < 12; i++) if (!covered.has(i)) missing.push(i);
+        const missingText = missing.length
+            ? ` Месяцы без данных КУЧ: ${formatMonthNameRanges(missing)} ${y}.`
+            : '';
+        return `${parts.join('; ')}.${missingText}`;
+    }
+
+    // Ключ календарной недели — дата понедельника (YYYY-MM-DD)
+    function getCalendarWeekKey(date) {
+        const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        const dow = d.getDay();
+        const offset = dow === 0 ? -6 : 1 - dow;
+        d.setDate(d.getDate() + offset);
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    }
+
+    // Авторасстановка дней питания: меню расставляются по дням недели.
+    // Например, для двухнедельного меню (Пн–Пт): понедельник — 1 и 6,
+    // вторник — 2 и 7, среда — 3 и 8 и т.д. Выходные, праздники,
+    // каникулы и неучебные дни пропускаются. Для рабочей субботы при
+    // 5-дневном типовом меню используется день понедельника.
+    function applyAutoPlacement(opts) {
+        opts = opts || {};
+        if (!state.isLoaded || !state.calendarData) {
+            showStatus('Сначала создайте или загрузите календарь', 'error');
+            return null;
+        }
+        const templateMap = getTemplateMenuDayMap();
+        const allMenus = templateMap.days;
+        if (!allMenus.length) {
+            showStatus('Сначала загрузите типовое меню — без него авторасстановка невозможна', 'error');
+            return null;
+        }
+
+        const totalMenus = allMenus.length;
+        const weeksCount = templateMap.weeksCount || 1;
+        let startWeek = parseInt(opts.startWeek, 10);
+        if (!startWeek && opts.startMenu) {
+            const startMenuNum = parseInt(opts.startMenu, 10);
+            const menuDay = allMenus.find(m => m.menuNumber === startMenuNum);
+            startWeek = menuDay ? menuDay.week : 1;
+        }
+        if (!startWeek || startWeek < 1) startWeek = 1;
+        startWeek = ((startWeek - 1) % weeksCount) + 1;
+
+        // Карта: неделя типового меню → день недели → номер меню
+        const weekKeys = templateMap.weekKeys && templateMap.weekKeys.length
+            ? templateMap.weekKeys.slice()
+            : [1];
+        const menuByWeekDay = {};
+        templateMap.days.forEach(item => {
+            if (!menuByWeekDay[item.week]) menuByWeekDay[item.week] = {};
+            menuByWeekDay[item.week][item.day] = item.menuNumber;
+        });
+        let weekCycleIndex = weekKeys.findIndex(w => w >= startWeek);
+        if (weekCycleIndex < 0) weekCycleIndex = 0;
+
+        const onlyEmpty = opts.onlyEmpty !== false;
+        const fromMonth = opts.fromMonth && MONTH_INDEX[opts.fromMonth] !== undefined ? opts.fromMonth : 'январь';
+        const toMonth = opts.toMonth && MONTH_INDEX[opts.toMonth] !== undefined ? opts.toMonth : 'декабрь';
+        const fromIdx = MONTH_INDEX[fromMonth];
+        const toIdx = MONTH_INDEX[toMonth];
+        if (fromIdx > toIdx) {
+            showStatus('Начальный месяц позже конечного — проверьте период', 'error');
+            return null;
+        }
+
+        saveCalendarHistory();
+        const months = getOrderedMonths();
+        let placed = 0;
+        let workingDays = 0;
+        let skippedNonWorking = 0;
+        let skippedFilled = 0;
+        let currentWeekKey = null;
+        let weekHasWorking = false;
+
+        for (let mi = fromIdx; mi <= toIdx; mi++) {
+            const month = months[mi];
+            if (!state.calendarData[month]) continue;
+            const daysInMonth = getDaysInMonth(month, getMonthYear(month));
+            for (let d = 1; d <= daysInMonth; d++) {
+                const status = getDateStatus(month, d);
+                const date = status && status.date
+                    ? status.date
+                    : new Date(getMonthYear(month), MONTH_INDEX[month], d);
+                const weekKey = getCalendarWeekKey(date);
+                if (weekKey !== currentWeekKey) {
+                    if (currentWeekKey !== null && weekHasWorking) {
+                        weekCycleIndex = (weekCycleIndex + 1) % weekKeys.length;
+                    }
+                    currentWeekKey = weekKey;
+                    weekHasWorking = false;
+                }
+                if (!status || !status.working) {
+                    skippedNonWorking++;
+                    continue;
+                }
+                weekHasWorking = true;
+                workingDays++;
+                ensureDayEntry(month, d);
+                const entry = state.calendarData[month].find(e => e.day === d);
+                if (!entry) continue;
+
+                // День недели календарной даты: 1 — понедельник, ... 7 — воскресенье
+                const isoWeekday = ((status.dow + 6) % 7) + 1;
+                const templateWeek = weekKeys[weekCycleIndex];
+                const weekMap = menuByWeekDay[templateWeek] || {};
+                let menuNum = weekMap[isoWeekday];
+                if (menuNum === undefined) menuNum = weekMap[1];
+                if (menuNum === undefined) {
+                    const firstDayKey = Object.keys(weekMap).map(Number).sort((a, b) => a - b)[0];
+                    if (firstDayKey !== undefined) menuNum = weekMap[firstDayKey];
+                }
+                if (menuNum === undefined) continue;
+
+                const isFilled = entry.value !== null && entry.value !== undefined && entry.value !== '';
+                if (onlyEmpty && isFilled) {
+                    skippedFilled++;
+                    continue;
+                }
+                entry.value = menuNum;
+                entry.raw = String(menuNum);
+                state.calendarMap[`${month}_${d}`] = menuNum;
+                placed++;
+            }
+        }
+
+        saveToStorage();
+        renderCalendar();
+        return { placed, workingDays, skippedNonWorking, skippedFilled, totalMenus, startWeek, weeksCount };
+    }
+
+    // Диалог создания календаря на календарный год
+    function openCreateCalendarModal() {
+        document.getElementById('calendarCreateModal')?.remove();
+        const defaultYear = getDefaultCalendarYear();
+        const templateMap = getTemplateMenuDayMap();
+        const menus = templateMap.days;
+        const templateWeeks = Math.max(1, templateMap.weeksCount || 1);
+        const canAutoPlace = menus.length > 0;
+
+        const modal = document.createElement('div');
+        modal.id = 'calendarCreateModal';
+        modal.style.cssText = 'position: fixed; inset: 0; background: rgba(15,23,42,0.6); backdrop-filter: blur(4px); z-index: 20000; display: flex; align-items: center; justify-content: center; padding: 20px;';
+        modal.innerHTML = `
+            <div style="background:white; border-radius:24px; padding:28px; max-width:560px; width:100%; max-height:90vh; overflow-y:auto;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                    <h3 style="color:#0f172a; margin:0; font-size:1.2rem;">
+                        <i class="fas fa-magic" style="color:#8b5cf6;"></i> Создать календарь питания
+                    </h3>
+                    <button type="button" data-close style="background:none; border:none; font-size:24px; cursor:pointer; color:#94a3b8;">&times;</button>
+                </div>
+
+                <p style="font-size:0.82rem; color:#64748b; margin:0 0 14px;">
+                    Календарь создаётся на календарный год: январь–декабрь. Для месяцев, входящих в учебный год с КУЧ, праздники, каникулы, рабочие и сокращённые дни будут отмечены автоматически.
+                </p>
+
+                <div style="margin-bottom:14px;">
+                    <label style="display:block; font-size:0.75rem; color:#64748b; margin-bottom:4px; font-weight:600;">Год календаря</label>
+                    <input type="number" id="createCalendarYear" value="${defaultYear}" min="2000" max="2100" style="width:140px; padding:9px 12px; border:1px solid #e2e8f0; border-radius:10px; font-size:0.95rem;">
+                </div>
+
+                <div id="createYearKuchInfo" style="margin-bottom:16px; padding:10px 12px; background:#f5f3ff; border:1px solid #ddd6fe; border-radius:10px; font-size:0.78rem; color:#4c1d95;"></div>
+
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px; margin-bottom:16px;">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.85rem; color:#334155;">
+                        <input type="checkbox" id="createAutoPlace" ${canAutoPlace ? 'checked' : 'disabled'} style="width:16px; height:16px;">
+                        Сразу выполнить авторасстановку дней питания
+                    </label>
+                    <p style="font-size:0.72rem; color:#64748b; margin:6px 0 10px;">
+                        ${canAutoPlace
+                            ? `Меню распределяются по дням недели: понедельник — 1, 6, …; вторник — 2, 7, … и т.д. (всего ${menus.length} дней, недель: ${templateWeeks}). Выходные, праздники, каникулы и неучебные дни пропускаются.`
+                            : 'Типовое меню не загружено — авторасстановка будет недоступна. Календарь можно создать пустым и заполнить позже.'}
+                    </p>
+                    <label style="display:block; font-size:0.72rem; color:#64748b; margin-bottom:4px; font-weight:600;">Начать с недели типового меню</label>
+                    <input type="number" id="createStartWeek" value="1" min="1" max="${canAutoPlace ? templateWeeks : 1}" ${canAutoPlace ? '' : 'disabled'} style="width:110px; padding:8px 10px; border:1px solid #e2e8f0; border-radius:10px; font-size:0.85rem;">
+                </div>
+
+                <div style="display:flex; gap:10px; justify-content:flex-end;">
+                    <button type="button" data-close class="btn btn-secondary" style="padding:10px 20px;">Отмена</button>
+                    <button type="button" id="createCalendarApplyBtn" class="btn btn-primary" style="padding:10px 22px; background:linear-gradient(135deg,#8b5cf6,#7c3aed);">
+                        <i class="fas fa-check"></i> Создать
+                    </button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+
+        const yearInput = modal.querySelector('#createCalendarYear');
+        const infoEl = modal.querySelector('#createYearKuchInfo');
+        const updateInfo = () => {
+            const y = parseInt(yearInput.value, 10);
+            infoEl.textContent = isNaN(y) ? 'Укажите год календаря.' : getKuchCoverageLabel(y);
+        };
+        yearInput.addEventListener('input', updateInfo);
+        updateInfo();
+
+        modal.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => modal.remove()));
+        modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+
+        modal.querySelector('#createCalendarApplyBtn').addEventListener('click', () => {
+            const year = parseInt(yearInput.value, 10);
+            if (isNaN(year) || year < 2000 || year > 2100) {
+                showStatus('Укажите корректный год календаря', 'error');
+                return;
+            }
+            if (state.isLoaded && state.calendarData) {
+                if (!confirm('Создать новый календарь? Все текущие назначения меню будут потеряны.')) return;
+            }
+            const autoPlace = !!(modal.querySelector('#createAutoPlace')?.checked && canAutoPlace);
+            const startWeek = parseInt(modal.querySelector('#createStartWeek')?.value, 10) || 1;
+            modal.remove();
+
+            generateEmptyCalendar(year);
+            let autoResult = null;
+            if (autoPlace) {
+                autoResult = applyAutoPlacement({ startWeek, onlyEmpty: true, fromMonth: 'январь', toMonth: 'декабрь' });
+            } else {
+                renderCalendar();
+            }
+
+            let msg = `📅 Календарь на ${year} год создан.`;
+            if (autoPlace && autoResult) {
+                msg += ` Авторасстановка: расставлено ${autoResult.placed} дн. (учебных дней в периоде: ${autoResult.workingDays}, пропущено нерабочих: ${autoResult.skippedNonWorking}).`;
+            } else if (autoPlace && !autoResult) {
+                msg += ' Авторасстановку выполнить не удалось — загрузите типовое меню.';
+            } else {
+                msg += ' Заполните дни меню или нажмите «Авторасстановка».';
+            }
+            showStatus(msg, 'success');
+        });
+    }
+
+    // Диалог авторасстановки для уже созданного календаря
+    function openAutoPlacementModal() {
+        if (!state.isLoaded || !state.calendarData) {
+            showStatus('Сначала создайте или загрузите календарь', 'error');
+            return;
+        }
+        const templateMap = getTemplateMenuDayMap();
+        const menus = templateMap.days;
+        const templateWeeks = Math.max(1, templateMap.weeksCount || 1);
+        if (!menus.length) {
+            showStatus('Сначала загрузите типовое меню — без него авторасстановка невозможна', 'error');
+            return;
+        }
+        document.getElementById('calendarAutoPlaceModal')?.remove();
+
+        const monthOptions = (selected) => getOrderedMonths()
+            .map(m => `<option value="${m}" ${m === selected ? 'selected' : ''}>${m}</option>`)
+            .join('');
+
+        const modal = document.createElement('div');
+        modal.id = 'calendarAutoPlaceModal';
+        modal.style.cssText = 'position: fixed; inset: 0; background: rgba(15,23,42,0.6); backdrop-filter: blur(4px); z-index: 20000; display: flex; align-items: center; justify-content: center; padding: 20px;';
+        modal.innerHTML = `
+            <div style="background:white; border-radius:24px; padding:28px; max-width:560px; width:100%; max-height:90vh; overflow-y:auto;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                    <h3 style="color:#0f172a; margin:0; font-size:1.2rem;">
+                        <i class="fas fa-wand-magic-sparkles" style="color:#8b5cf6;"></i> Авторасстановка дней питания
+                    </h3>
+                    <button type="button" data-close style="background:none; border:none; font-size:24px; cursor:pointer; color:#94a3b8;">&times;</button>
+                </div>
+
+                <p style="font-size:0.82rem; color:#64748b; margin:0 0 14px;">
+                    Меню распределяются по дням недели: понедельник — 1, 6, …; вторник — 2, 7, … и т.д. (всего ${menus.length} дней, недель: ${templateWeeks}). Выходные, праздники, каникулы и неучебные дни пропускаются. Для рабочей субботы при 5-дневном меню используется меню понедельника.
+                </p>
+
+                <div style="display:flex; gap:12px; margin-bottom:14px;">
+                    <div style="flex:1;">
+                        <label style="display:block; font-size:0.75rem; color:#64748b; margin-bottom:4px; font-weight:600;">С месяца</label>
+                        <select id="apFromMonth" style="width:100%; padding:9px 10px; border:1px solid #e2e8f0; border-radius:10px; font-size:0.85rem;">${monthOptions('январь')}</select>
+                    </div>
+                    <div style="flex:1;">
+                        <label style="display:block; font-size:0.75rem; color:#64748b; margin-bottom:4px; font-weight:600;">По месяц</label>
+                        <select id="apToMonth" style="width:100%; padding:9px 10px; border:1px solid #e2e8f0; border-radius:10px; font-size:0.85rem;">${monthOptions('декабрь')}</select>
+                    </div>
+                </div>
+
+                <div style="margin-bottom:14px;">
+                    <label style="display:block; font-size:0.75rem; color:#64748b; margin-bottom:4px; font-weight:600;">Начать с недели типового меню</label>
+                    <input type="number" id="apStartWeek" value="1" min="1" max="${templateWeeks}" style="width:120px; padding:9px 10px; border:1px solid #e2e8f0; border-radius:10px; font-size:0.85rem;">
+                </div>
+
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.85rem; color:#334155; margin-bottom:18px;">
+                    <input type="checkbox" id="apOnlyEmpty" checked style="width:16px; height:16px;">
+                    Заполнять только пустые дни
+                </label>
+
+                <div style="display:flex; gap:10px; justify-content:flex-end;">
+                    <button type="button" data-close class="btn btn-secondary" style="padding:10px 20px;">Отмена</button>
+                    <button type="button" id="apApplyBtn" class="btn btn-primary" style="padding:10px 22px; background:linear-gradient(135deg,#8b5cf6,#7c3aed);">
+                        <i class="fas fa-check"></i> Расставить
+                    </button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+
+        modal.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => modal.remove()));
+        modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+        modal.querySelector('#apApplyBtn').addEventListener('click', () => {
+            const fromMonth = modal.querySelector('#apFromMonth').value;
+            const toMonth = modal.querySelector('#apToMonth').value;
+            const startWeek = parseInt(modal.querySelector('#apStartWeek').value, 10) || 1;
+            const onlyEmpty = !!modal.querySelector('#apOnlyEmpty').checked;
+            modal.remove();
+            const result = applyAutoPlacement({ startWeek, onlyEmpty, fromMonth, toMonth });
+            if (result) {
+                let msg = `✅ Авторасстановка: расставлено ${result.placed} дн. из ${result.workingDays} учебных. Пропущено нерабочих: ${result.skippedNonWorking}`;
+                if (result.skippedFilled) msg += `, уже заполненных: ${result.skippedFilled}`;
+                showStatus(msg, 'success');
+            }
+        });
     }
 
     // ============================================================
@@ -938,17 +1770,136 @@ function parseCalendarFromExcel(workbook) {
     // ОТОБРАЖЕНИЕ КАЛЕНДАРЯ
     // ============================================================
 
+    // Визуальный вид пустого дня в зависимости от статуса из КУЧ
+    function getDayCellVisual(status) {
+        if (!status) {
+            return { bg: '#ffffff', border: '#e2e8f0', color: '#94a3b8', icon: '+', label: 'Учебный день', sub: '' };
+        }
+        if (status.kind === 'holiday') {
+            return { bg: '#fee2e2', border: '#fca5a5', color: '#b91c1c', icon: '🎉', label: status.name, sub: 'нерабочий праздничный / выходной день' };
+        }
+        if (status.kind === 'weekend') {
+            return { bg: '#fef3c7', border: '#fcd34d', color: '#b45309', icon: '🏖️', label: 'Выходной', sub: status.extra1 ? '1 класс — каникулы' : '' };
+        }
+        if (status.kind === 'vacation') {
+            return { bg: '#dcfce7', border: '#86efac', color: '#15803d', icon: '🏖️', label: status.vacationName, sub: status.holidayName || '' };
+        }
+        if (status.kind === 'nonstudy') {
+            return { bg: '#f1f5f9', border: '#cbd5e1', color: '#64748b', icon: '·', label: status.name, sub: '' };
+        }
+        if (status.kind === 'extra1') {
+            return { bg: '#e0f2fe', border: '#7dd3fc', color: '#0369a1', icon: '1кл', label: status.extra1Name + ' (1 класс)', sub: 'для остальных классов — учебный день' };
+        }
+        if (status.kind === 'camp') {
+            return { bg: '#d9f99d', border: '#a3e635', color: '#3f6212', icon: '5ч', label: status.campName, sub: 'учебные сборы' };
+        }
+        if (status.workingWeekend) {
+            return { bg: '#ecfccb', border: '#bef264', color: '#3f6212', icon: '+*', label: status.name, sub: status.extra1 ? '1 класс — каникулы' : 'рабочий день' };
+        }
+        if (status.shortened) {
+            return { bg: '#fefce8', border: '#fde047', color: '#a16207', icon: '+*', label: 'Сокращённый рабочий день', sub: '' };
+        }
+        return { bg: '#ffffff', border: '#e2e8f0', color: '#94a3b8', icon: '+', label: 'Учебный день', sub: '' };
+    }
+
+    function getKuchBannerHtml(profile, isPreview, coverageLabel) {
+        if (!profile) return '';
+        const chip = (text, bg, border, color) =>
+            `<span style="display:inline-flex; align-items:center; padding:3px 9px; border-radius:999px; background:${bg}; border:1px solid ${border}; color:${color}; font-size:0.7rem; font-weight:600;">${text}</span>`;
+        const chips = [];
+        profile.periods.filter(p => !p.camp).forEach(p =>
+            chips.push(chip(`${p.name}: ${formatKuchRange(p.start, p.end)}`, '#eef2ff', '#c7d2fe', '#4338ca')));
+        profile.vacations.forEach(v =>
+            chips.push(chip(`${v.name}: ${formatKuchRange(v.start, v.end)}`, '#dcfce7', '#86efac', '#15803d')));
+        profile.periods.filter(p => p.camp).forEach(p =>
+            chips.push(chip(`${p.name}: ${formatKuchRange(p.start, p.end)}`, '#ecfccb', '#bef264', '#3f6212')));
+        chips.push(chip(`Праздники и выходные: ${profile.holidays.length} дн.`, '#fee2e2', '#fca5a5', '#b91c1c'));
+        if (profile.workingWeekends && profile.workingWeekends.length) {
+            chips.push(chip(`Рабочая суббота: ${profile.workingWeekends.map(w => formatKuchDate(w.date)).join(', ')}`, '#ecfccb', '#bef264', '#3f6212'));
+        }
+        if (profile.shortenedDays && profile.shortenedDays.length) {
+            chips.push(chip(`Сокращённые дни: ${profile.shortenedDays.map(s => formatKuchDate(s.date || s)).join(', ')}`, '#fefce8', '#fde047', '#a16207'));
+        }
+        return `
+            <div style="margin-bottom: 14px; padding: 14px 16px; background: linear-gradient(135deg,#f5f3ff,#faf5ff); border: 1px solid #ddd6fe; border-radius: 14px;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+                    <div>
+                        <div style="font-weight:700; color:#0f172a; font-size:0.92rem;">
+                            <i class="fas fa-calendar-check" style="color:#7c3aed;"></i> КУЧ · ${profile.label}
+                        </div>
+                        ${coverageLabel ? `<div style="font-size:0.72rem; color:#7c3aed; font-weight:600; margin-top:2px;">Действует в календаре: ${coverageLabel}</div>` : ''}
+                    </div>
+                    <button type="button" class="btn btn-secondary" style="padding:5px 12px; font-size:0.72rem;" onclick="CalendarModule.openKuchInfo()">
+                        <i class="fas fa-list"></i> Периоды, каникулы, праздники
+                    </button>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;">${chips.join('')}</div>
+                ${isPreview
+                    ? '<div style="font-size:0.7rem; color:#64748b; margin-top:8px;">Нажмите «Создать календарь» и выберите календарный год — праздники, каникулы, рабочие дни и авторасстановка будут выполнены с учётом КУЧ.</div>'
+                    : ''}
+            </div>
+        `;
+    }
+
+    function formatMonthNameRanges(monthIndexes) {
+        if (!monthIndexes.length) return '';
+        const sorted = monthIndexes.slice().sort((a, b) => a - b);
+        const ranges = [];
+        let start = sorted[0];
+        let prev = sorted[0];
+        for (let i = 1; i < sorted.length; i++) {
+            if (sorted[i] === prev + 1) {
+                prev = sorted[i];
+            } else {
+                ranges.push([start, prev]);
+                start = sorted[i];
+                prev = sorted[i];
+            }
+        }
+        ranges.push([start, prev]);
+        return ranges.map(([a, b]) => a === b ? MONTHS[a] : `${MONTHS[a]}–${MONTHS[b]}`).join(', ');
+    }
+
+    function getCalendarKuchBannersHtml(yearOpt, isPreview) {
+        const year = parseInt(yearOpt !== undefined && yearOpt !== null ? yearOpt : getCalendarYear(), 10);
+        if (isNaN(year)) return '';
+        const entries = getKuchProfilesForCalendarYear(year);
+        if (!entries.length) return '';
+
+        let html = entries.map(e => getKuchBannerHtml(e.profile, isPreview, `${e.monthsLabel} ${year}`)).join('');
+        const covered = new Set();
+        entries.forEach(e => {
+            for (let i = e.fromMonth; i <= e.toMonth; i++) covered.add(i);
+        });
+        const missing = [];
+        for (let i = 0; i < 12; i++) {
+            if (!covered.has(i)) missing.push(i);
+        }
+        if (missing.length) {
+            html += `
+                <div style="margin-bottom:14px; padding:10px 14px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:12px; font-size:0.75rem; color:#64748b;">
+                    <i class="fas fa-circle-info"></i>
+                    Для месяцев без данных КУЧ (${formatMonthNameRanges(missing)} ${year}) учитываются только выходные и стандартные праздники.
+                </div>
+            `;
+        }
+        return html;
+    }
+
     function renderCalendar() {
         const container = document.getElementById('calendarContainer');
         if (!container) return;
 
         if (!state.isLoaded || !state.calendarData) {
+            const previewYear = getDefaultCalendarYear();
             container.innerHTML = `
-                <div style="text-align: center; padding: 60px 20px; color: #94a3b8;">
+                ${getCalendarKuchBannersHtml(previewYear, true)}
+                <div style="text-align: center; padding: 50px 20px; color: #94a3b8;">
                     <i class="fas fa-calendar-plus fa-4x" style="margin-bottom: 16px; color: #cbd5e1;"></i>
                     <h3 style="color: #0f172a; margin-bottom: 8px;">Загрузите календарь питания</h3>
                     <p style="font-size: 0.9rem; color: #64748b;">
-                        Нажмите <strong>«Загрузить календарь»</strong> и выберите файл Excel с календарём
+                        Нажмите <strong>«Загрузить календарь»</strong> и выберите файл Excel с календарём<br>
+                        или используйте <strong>«Создать календарь»</strong> — выберите календарный год, а праздники, каникулы и рабочие дни КУЧ будут отмечены автоматически
                     </p>
                     <div style="display: flex; gap: 12px; justify-content: center; margin-top: 20px; flex-wrap: wrap;">
                         <button id="calendarUploadBtn2" class="btn btn-primary">
@@ -960,14 +1911,22 @@ function parseCalendarFromExcel(workbook) {
                     </div>
                 </div>
             `;
+            document.getElementById('calendarUploadBtn2')?.addEventListener('click', () => {
+                document.getElementById('calendarFileInput').click();
+            });
+            document.getElementById('calendarGenerateBtn')?.addEventListener('click', () => openCreateCalendarModal());
             updateStats();
             return;
         }
 
         const meta = state.calendarMeta;
         const calendarData = state.calendarData;
+        const months = getOrderedMonths();
+        const maxDays = meta.days || 31;
+        const startYear = getCalendarYear();
 
-        let html = `
+        let html = getCalendarKuchBannersHtml(startYear, false);
+        html += `
             <div style="margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
                 <div>
                     <span style="font-weight: 600; color: #0f172a; font-size: 1rem;">
@@ -981,7 +1940,9 @@ function parseCalendarFromExcel(workbook) {
                 <div style="display: flex; gap: 12px; font-size: 0.75rem; color: #64748b;">
                     <span><span style="display: inline-block; width: 12px; height: 12px; background: #10b981; border-radius: 3px;"></span> С меню</span>
                     <span><span style="display: inline-block; width: 12px; height: 12px; background: #fef3c7; border-radius: 3px;"></span> Выходной</span>
-                    <span><span style="display: inline-block; width: 12px; height: 12px; background: white; border: 1px solid #e2e8f0; border-radius: 3px;"></span> Пусто</span>
+                    <span><span style="display: inline-block; width: 12px; height: 12px; background: #dcfce7; border-radius: 3px;"></span> Каникулы</span>
+                    <span><span style="display: inline-block; width: 12px; height: 12px; background: #fee2e2; border-radius: 3px;"></span> Праздник</span>
+                    <span><span style="display: inline-block; width: 12px; height: 12px; background: white; border: 1px solid #e2e8f0; border-radius: 3px;"></span> Учебный день</span>
                 </div>
             </div>
             <div style="overflow-x: auto;">
@@ -991,67 +1952,51 @@ function parseCalendarFromExcel(workbook) {
                             <th style="padding: 8px 12px; background: #f1f5f9; border: 1px solid #e2e8f0; position: sticky; left: 0; z-index: 2; min-width: 80px;">Месяц</th>
         `;
 
-        // Заголовки дней
-        const maxDays = meta.days || 31;
         for (let d = 1; d <= maxDays; d++) {
             html += `<th style="padding: 8px 4px; background: #f1f5f9; border: 1px solid #e2e8f0; text-align: center; min-width: 30px;">${d}</th>`;
         }
         html += `</tr></thead><tbody>`;
 
-        // Данные по месяцам
-        for (const month of meta.months) {
+        for (const month of months) {
             const monthData = calendarData[month] || [];
+            const daysInMonth = getDaysInMonth(month, getMonthYear(month));
             html += `<tr>`;
             html += `<td style="padding: 8px 12px; border: 1px solid #e2e8f0; font-weight: 600; background: #f8fafc; position: sticky; left: 0; z-index: 1;">${month}</td>`;
 
             for (let d = 1; d <= maxDays; d++) {
+                if (d > daysInMonth) {
+                    html += `<td style="padding: 5px 3px; border: 1px solid #e2e8f0; background: #f8fafc;"></td>`;
+                    continue;
+                }
+
                 const entry = monthData.find(e => e.day === d);
-                const hasValue = entry && entry.value !== null && entry.value !== undefined;
-                const holidayName = getHolidayName(month, d);
-                const weekend = isWeekendDate(month, d, parseInt(meta.year) || undefined);
+                const hasValue = entry && entry.value !== null && entry.value !== undefined && entry.value !== '';
+                const status = getDateStatus(month, d);
+                const visual = getDayCellVisual(status);
+                const weekday = getWeekdayShort(month, d);
                 const contextAttrs = `data-month="${month}" data-day="${d}" oncontextmenu="CalendarModule.showDayContextMenu(event, '${month}', ${d}); return false;"`;
 
                 if (hasValue) {
                     const menuNum = entry.value;
                     const color = getMenuNumberColor(menuNum);
-                    const weekendNote = holidayName ? ` · 🎉 ${holidayName}` : (weekend ? ' · 🏖️ выходной' : '');
+                    const statusNote = status && status.name ? ` · ${status.name}` : '';
                     html += `
                         <td class="cal-cell cal-cell-filled" style="padding: 5px 3px; border: 1px solid #e2e8f0; text-align: center; cursor: pointer; background: ${color.light}; transition: all 0.15s;"
                             ${contextAttrs} data-value="${menuNum}" data-menu="${menuNum}"
-                            title="Меню #${menuNum} · ${getWeekdayShort(month, d)}${weekendNote} — клик: изменить меню, правый клик: действия"
+                            title="Меню #${menuNum} · ${weekday}${statusNote} — клик: изменить меню, правый клик: действия"
                             onclick="CalendarModule.openDayPicker(event, '${month}', ${d})">
                             <div style="font-weight: 800; font-size: 0.95rem; color: ${color.primary}; line-height: 1.1;">${menuNum}</div>
-                            <div style="font-size: 0.55rem; color: ${color.primary}; opacity: 0.75;">${getWeekdayShort(month, d)}</div>
-                        </td>
-                    `;
-                } else if (holidayName) {
-                    html += `
-                        <td class="cal-cell" style="padding: 5px 3px; border: 1px solid #e2e8f0; text-align: center; cursor: pointer; background: #e2e8f0; transition: all 0.15s;"
-                            ${contextAttrs} data-value=""
-                            title="${holidayName} — нерабочий день (клик — назначить меню, правый клик — действия)"
-                            onclick="CalendarModule.openDayPicker(event, '${month}', ${d})">
-                            <div style="font-size: 0.8rem;">🎉</div>
-                            <div style="font-size: 0.55rem; color: #64748b;">${getWeekdayShort(month, d)}</div>
-                        </td>
-                    `;
-                } else if (weekend) {
-                    html += `
-                        <td class="cal-cell" style="padding: 5px 3px; border: 1px solid #e2e8f0; text-align: center; cursor: pointer; background: #fef3c7; transition: all 0.15s;"
-                            ${contextAttrs} data-value=""
-                            title="Выходной (клик — назначить меню, правый клик — действия)"
-                            onclick="CalendarModule.openDayPicker(event, '${month}', ${d})">
-                            <div style="font-size: 0.8rem;">🏖️</div>
-                            <div style="font-size: 0.55rem; color: #b45309;">${getWeekdayShort(month, d)}</div>
+                            <div style="font-size: 0.55rem; color: ${color.primary}; opacity: 0.75;">${weekday}${status && status.shortened ? ' *' : ''}</div>
                         </td>
                     `;
                 } else {
                     html += `
-                        <td class="cal-cell" style="padding: 5px 3px; border: 1px solid #e2e8f0; text-align: center; background: white; cursor: pointer; transition: all 0.15s;"
+                        <td class="cal-cell" style="padding: 5px 3px; border: 1px solid ${visual.border}; text-align: center; cursor: pointer; background: ${visual.bg}; transition: all 0.15s;"
                             ${contextAttrs} data-value=""
-                            title="Свободный день (клик — назначить меню, правый клик — действия)"
+                            title="${visual.label}${visual.sub ? ' · ' + visual.sub : ''} — клик: назначить меню, правый клик: действия"
                             onclick="CalendarModule.openDayPicker(event, '${month}', ${d})">
-                            <div style="color: #cbd5e1; font-size: 0.9rem;">+</div>
-                            <div style="font-size: 0.55rem; color: #94a3b8;">${getWeekdayShort(month, d)}</div>
+                            <div style="font-size: ${visual.icon.length > 2 ? '0.55rem' : '0.8rem'}; font-weight: 700; color: ${visual.color};">${visual.icon}</div>
+                            <div style="font-size: 0.55rem; color: ${visual.color}; opacity: 0.8;">${weekday}</div>
                         </td>
                     `;
                 }
@@ -1062,30 +2007,23 @@ function parseCalendarFromExcel(workbook) {
 
         html += `</tbody></table></div>`;
 
-        // Легенда с цветами
         html += `
-            <div style="margin-top: 16px; padding: 12px 16px; background: #f8fafc; border-radius: 12px; display: flex; gap: 20px; flex-wrap: wrap; font-size: 0.75rem; color: #64748b;">
+            <div style="margin-top: 16px; padding: 12px 16px; background: #f8fafc; border-radius: 12px; display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.75rem; color: #64748b;">
                 <span><span style="display: inline-block; width: 16px; height: 16px; background: #eef2ff; border: 1px solid #4338ca; border-radius: 4px; vertical-align: middle;"></span> С меню (цвет = неделя меню)</span>
+                <span><span style="display: inline-block; width: 16px; height: 16px; background: white; border: 1px solid #e2e8f0; border-radius: 4px; vertical-align: middle;"></span> Учебный день</span>
                 <span><span style="display: inline-block; width: 16px; height: 16px; background: #fef3c7; border: 1px solid #f59e0b; border-radius: 4px; vertical-align: middle;"></span> 🏖️ Выходной</span>
-                <span><span style="display: inline-block; width: 16px; height: 16px; background: #e2e8f0; border: 1px solid #94a3b8; border-radius: 4px; vertical-align: middle;"></span> 🎉 Праздник</span>
-                <span><span style="display: inline-block; width: 16px; height: 16px; background: white; border: 1px solid #e2e8f0; border-radius: 4px; vertical-align: middle;"></span> Свободный день</span>
+                <span><span style="display: inline-block; width: 16px; height: 16px; background: #fee2e2; border: 1px solid #f87171; border-radius: 4px; vertical-align: middle;"></span> 🎉 Праздник / нерабочий день</span>
+                <span><span style="display: inline-block; width: 16px; height: 16px; background: #dcfce7; border: 1px solid #4ade80; border-radius: 4px; vertical-align: middle;"></span> Каникулы</span>
+                <span><span style="display: inline-block; width: 16px; height: 16px; background: #e0f2fe; border: 1px solid #38bdf8; border-radius: 4px; vertical-align: middle;"></span> Доп. каникулы 1 класса</span>
+                <span><span style="display: inline-block; width: 16px; height: 16px; background: #d9f99d; border: 1px solid #84cc16; border-radius: 4px; vertical-align: middle;"></span> 5 четверть (учебные сборы 10 кл.)</span>
+                <span><span style="display: inline-block; width: 16px; height: 16px; background: #ecfccb; border: 1px solid #a3e635; border-radius: 4px; vertical-align: middle;"></span> Рабочая суббота</span>
+                <span><span style="display: inline-block; width: 16px; height: 16px; background: #fefce8; border: 1px solid #facc15; border-radius: 4px; vertical-align: middle;"></span> +* Сокращённый день</span>
                 <span style="color: #94a3b8;">Клик по дню — быстро выбрать или заменить меню, правый клик — копировать / вставить / очистить</span>
             </div>
         `;
 
         container.innerHTML = html;
         updateStats();
-
-        // Добавляем обработчики для кнопок в пустом состоянии
-        document.getElementById('calendarUploadBtn2')?.addEventListener('click', () => {
-            document.getElementById('calendarFileInput').click();
-        });
-
-        document.getElementById('calendarGenerateBtn')?.addEventListener('click', () => {
-            generateEmptyCalendar();
-            renderCalendar();
-            showStatus('📅 Пустой календарь создан! Заполните ячейки кликом.', 'success');
-        });
     }
 
     // ============================================================
@@ -1111,7 +2049,7 @@ function parseCalendarFromExcel(workbook) {
         let totalCells = 0;
         let filled = 0;
 
-        for (const month of meta.months) {
+        for (const month of getOrderedMonths()) {
             const monthData = state.calendarData[month] || [];
             totalCells += monthData.length;
             for (const entry of monthData) {
@@ -1119,7 +2057,13 @@ function parseCalendarFromExcel(workbook) {
             }
         }
 
-        if (statusEl) statusEl.textContent = `✅ Календарь загружен (${meta.schoolName || 'МОУ "Рудновская ООШ"'})`;
+        const kuchEntries = getKuchProfilesForCalendarYear(getCalendarYear());
+        const kuchCoverage = kuchEntries.map(e => `${e.profile.label} (${e.monthsLabel})`).join(', ');
+        if (statusEl) {
+            statusEl.textContent = kuchCoverage
+                ? `✅ Календарь загружен (${meta.schoolName || 'МОУ "Рудновская ООШ"'}) · КУЧ: ${kuchCoverage}`
+                : `✅ Календарь загружен (${meta.schoolName || 'МОУ "Рудновская ООШ"'})`;
+        }
         if (totalDaysEl) totalDaysEl.textContent = totalCells;
         if (totalCellsEl) totalCellsEl.textContent = totalCells;
         if (filledEl) filledEl.textContent = filled;
@@ -1222,13 +2166,15 @@ function parseCalendarFromExcel(workbook) {
 
         const cell = event && event.currentTarget ? event.currentTarget : null;
         const rect = cell ? cell.getBoundingClientRect() : null;
-        const options = getAvailableMenuOptions();
+        const allOptions = getAvailableMenuOptions();
+        const allowedMenus = getAllowedMenuNumbersForDate(month, day);
+        const options = filterMenuOptionsForDate(allOptions, month, day);
         const entry = (state.calendarData && state.calendarData[month])
             ? state.calendarData[month].find(e => e.day === day)
             : null;
         const current = entry ? entry.value : null;
         const weekday = getWeekdayName(month, day);
-        const maxMenu = options.length ? options[options.length - 1].menuNumber : 25;
+        const maxMenu = allOptions.length ? allOptions[allOptions.length - 1].menuNumber : 25;
         const currentColor = current ? getMenuNumberColor(current) : null;
 
         let gridHtml = '';
@@ -1264,7 +2210,7 @@ function parseCalendarFromExcel(workbook) {
                     <div class="cal-picker-title">${month}, ${day} · ${weekday}</div>
                     <div class="cal-picker-sub">${current
                         ? `Сейчас: Меню #${current}${currentColor ? ' · ' + currentColor.name : ''}`
-                        : 'Меню не назначено'}</div>
+                        : 'Меню не назначено'}${allowedMenus && allowedMenus.length ? ` · для этого дня: ${allowedMenus.map(n => '#' + n).join(', ')}` : ''}</div>
                 </div>
                 <button type="button" class="cal-picker-close" id="calPickerClose" title="Закрыть">&times;</button>
             </div>
@@ -1308,8 +2254,13 @@ function parseCalendarFromExcel(workbook) {
             const input = panel.querySelector('#calPickerInput');
             const n = parseInt(input.value, 10);
             if (!n || n < 1) { input.focus(); return; }
-            if (!options.some(o => o.menuNumber === n)) {
+            if (!allOptions.some(o => o.menuNumber === n)) {
                 showStatus(`Меню #${n} нет в типовом меню`, 'warning');
+                input.focus();
+                return;
+            }
+            if (allowedMenus && allowedMenus.length && !allowedMenus.includes(n)) {
+                showStatus(`Для ${weekday} в типовом меню предусмотрены меню: ${allowedMenus.map(m => '#' + m).join(', ')}`, 'warning');
                 input.focus();
                 return;
             }
@@ -1368,12 +2319,9 @@ function parseCalendarFromExcel(workbook) {
 		const monthDisplay = month.charAt(0).toUpperCase() + month.slice(1);
 		
 		// ===== ОПРЕДЕЛЯЕМ ДЕНЬ НЕДЕЛИ (НАДЁЖНАЯ ВЕРСИЯ) =====
-		// Получаем год из meta, если нет — из текущей даты
-		let year = parseInt(state.calendarMeta?.year);
-		if (isNaN(year) || year < 2000 || year > 2100) {
-			year = new Date().getFullYear();
-			console.log('📅 Год не найден в meta, используем текущий:', year);
-		}
+		// Год месяца берём из учебного года: сентябрь–декабрь — год начала,
+		// январь–август — следующий год.
+		const year = getMonthYear(month);
 
 		// Создаём карту месяцев для правильного определения
 		const monthMap = {
@@ -1414,9 +2362,17 @@ function parseCalendarFromExcel(workbook) {
 		};
 		const weekdayColor = weekdayColors[weekdayName] || '#64748b';
 
-		// Определяем, выходной ли это
-		const isWeekend = weekdayName === 'Суббота' || weekdayName === 'Воскресенье';
-		const weekendLabel = isWeekend ? ' 🏖️ Выходной' : '';
+		// Статус дня по КУЧ (выходной, праздник, каникулы, рабочая суббота и т.д.)
+		const dayStatus = getDateStatus(month, day);
+		const isWeekend = dayStatus ? !dayStatus.working : (weekdayName === 'Суббота' || weekdayName === 'Воскресенье');
+		let weekendLabel = '';
+		if (dayStatus) {
+			if (!dayStatus.working) weekendLabel = ` · ${dayStatus.name}`;
+			else if (dayStatus.workingWeekend) weekendLabel = ` · ${dayStatus.name}`;
+			else if (dayStatus.kind === 'extra1') weekendLabel = ` · ${dayStatus.extra1Name} (1 класс)`;
+			else if (dayStatus.kind === 'camp') weekendLabel = ` · ${dayStatus.campName}`;
+			else if (dayStatus.shortened) weekendLabel = ' · сокращённый день';
+		}
 
 		console.log(`📅 ${month} ${day}, ${year} → ${weekdayName}`);
 
@@ -1435,7 +2391,8 @@ function parseCalendarFromExcel(workbook) {
 		currentValueEl.style.color = currentValue ? '#16a34a' : '#d97706';
 
 		// Получаем список доступных меню
-		const menuOptions = getAvailableMenuOptions();
+		const allMenuOptions = getAvailableMenuOptions();
+		const menuOptions = filterMenuOptionsForDate(allMenuOptions, month, day);
 		
 		// Рендерим список
 		if (menuOptions.length === 0) {
@@ -1574,7 +2531,6 @@ function parseCalendarFromExcel(workbook) {
 							const dateInput = document.getElementById('dailyMenuDate');
 							if (dateInput) {
 								// Устанавливаем дату на основе месяца и дня
-								const year = state.calendarMeta?.year || new Date().getFullYear();
 								const monthMap = {
 									'январь': 0, 'февраль': 1, 'март': 2, 'апрель': 3,
 									'май': 4, 'июнь': 5, 'июль': 6, 'август': 7,
@@ -1582,8 +2538,7 @@ function parseCalendarFromExcel(workbook) {
 								};
 								const monthIndex = monthMap[month];
 								if (monthIndex !== undefined) {
-									const date = new Date(parseInt(year), monthIndex, day);
-									const dateStr = date.toISOString().slice(0, 10);
+									const dateStr = `${getMonthYear(month)}-${pad2(monthIndex + 1)}-${pad2(day)}`;
 									dateInput.value = dateStr;
 									// Триггерим событие изменения
 									dateInput.dispatchEvent(new Event('change', { bubbles: true }));
@@ -1926,25 +2881,13 @@ function parseCalendarFromExcel(workbook) {
 			}
 
 			// ===== ДАННЫЕ ПО МЕСЯЦАМ =====
-			const monthNames = meta.months || MONTHS;
+			const monthNames = getOrderedMonths();
 			
 			const monthMap = {
 				'январь': 0, 'февраль': 1, 'март': 2, 'апрель': 3,
 				'май': 4, 'июнь': 5, 'июль': 6, 'август': 7,
 				'сентябрь': 8, 'октябрь': 9, 'ноябрь': 10, 'декабрь': 11
 			};
-
-			// Определяем первый день с меню в январе
-			let firstDayWithMenu = null;
-			if (calendarData['январь']) {
-				for (const entry of calendarData['январь']) {
-					if (entry.value !== null && entry.value !== undefined) {
-						firstDayWithMenu = entry.day;
-						break;
-					}
-				}
-			}
-			if (!firstDayWithMenu) firstDayWithMenu = 15;
 
 			// Добавляем данные по месяцам
 			const dataStartRow = 4;
@@ -1974,7 +2917,12 @@ function parseCalendarFromExcel(workbook) {
 			// ===== ПРИМЕНЯЕМ ЦВЕТА К ЯЧЕЙКАМ С ДАННЫМИ =====
 			const colors = {
 				NEW_YEAR: 'FF8080',
+				HOLIDAY: 'FFC7CE',
 				WEEKEND: 'F4B084',
+				VACATION: 'C6EFCE',
+				EXTRA1: 'BDD7EE',
+				CAMP: 'D9F2D0',
+				NONSTUDY: 'D9D9D9',
 				WITH_MEAL: 'FFF2CC',
 				WEEKDAY_NO_MEAL: 'C6E0B4',
 				EMPTY: 'FFFFFF'
@@ -1985,6 +2933,7 @@ function parseCalendarFromExcel(workbook) {
 				const excelRow = dataStartRow + rowIdx;
 				const monthData = calendarData[month] || [];
 				const monthIndex = monthMap[month];
+				const daysInMonth = getDaysInMonth(month, getMonthYear(month));
 				
 				// Заливка названия месяца
 				const monthCell = worksheet.getCell(excelRow, 1);
@@ -2008,31 +2957,29 @@ function parseCalendarFromExcel(workbook) {
 					const entry = monthData.find(e => e.day === d);
 					const hasValue = entry && entry.value !== null && entry.value !== undefined;
 					
-					let dayOfWeek = -1;
-					let isWeekend = false;
-					let isNewYearHoliday = false;
-					
-					if (monthIndex !== undefined) {
-						const dateObj = new Date(year, monthIndex, d);
-						dayOfWeek = dateObj.getDay();
-						isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
-						
-						if (month === 'январь' && d >= 1 && d < firstDayWithMenu) {
-							isNewYearHoliday = true;
-						}
-					}
-					
 					let fillColor = colors.EMPTY;
 					let borderColor = 'FFD4D4D4';
-					
-					if (isNewYearHoliday) {
-						fillColor = colors.NEW_YEAR;
-					} else if (isWeekend) {
-						fillColor = colors.WEEKEND;
-					} else if (hasValue) {
-						fillColor = colors.WITH_MEAL;
-					} else {
-						fillColor = colors.WEEKDAY_NO_MEAL;
+
+					if (d <= daysInMonth) {
+						const status = getDateStatus(month, d);
+						if (status && !status.working) {
+							if (status.kind === 'holiday') fillColor = colors.HOLIDAY;
+							else if (status.kind === 'vacation') fillColor = colors.VACATION;
+							else if (status.kind === 'nonstudy') fillColor = colors.NONSTUDY;
+							else fillColor = colors.WEEKEND;
+						} else if (hasValue) {
+							fillColor = colors.WITH_MEAL;
+						} else if (status && status.workingWeekend) {
+							fillColor = 'ECFCCB';
+						} else if (status && status.kind === 'extra1') {
+							fillColor = colors.EXTRA1;
+						} else if (status && status.kind === 'camp') {
+							fillColor = colors.CAMP;
+						} else if (status && status.shortened) {
+							fillColor = 'FEF9C3';
+						} else {
+							fillColor = colors.WEEKDAY_NO_MEAL;
+						}
 					}
 					
 					cell.fill = {
@@ -2098,9 +3045,8 @@ function parseCalendarFromExcel(workbook) {
         const endMonth = MONTH_INDEX[month2];
         if (startMonth === undefined || endMonth === undefined) return 0;
 
-        const year = getCalendarYear();
-        const start = new Date(year, startMonth, day1);
-        const end = new Date(year, endMonth, day2);
+        const start = new Date(getMonthYear(month1), startMonth, day1);
+        const end = new Date(getMonthYear(month2), endMonth, day2);
         if (end < start) return 0;
 
         let count = 0;
@@ -2150,7 +3096,9 @@ function parseCalendarFromExcel(workbook) {
         }
         document.getElementById('calendarFillPeriodModal')?.remove();
 
-        const monthOptions = MONTHS.map(m => `<option value="${m}">${m}</option>`).join('');
+        const monthOptions = getOrderedMonths().map(m => `<option value="${m}">${m}</option>`).join('');
+        const templateNumbers = getTemplateMenuNumbers();
+        const defaultSequence = templateNumbers.length ? templateNumbers.join(',') : '1,2,3,4,5';
         const modal = document.createElement('div');
         modal.id = 'calendarFillPeriodModal';
         modal.style.cssText = 'position: fixed; inset: 0; background: rgba(15,23,42,0.6); backdrop-filter: blur(4px); z-index: 20000; display: flex; align-items: center; justify-content: center; padding: 20px;';
@@ -2182,9 +3130,9 @@ function parseCalendarFromExcel(workbook) {
 
                 <div style="margin-bottom: 16px;">
                     <label style="display: block; font-size: 0.75rem; color: #64748b; margin-bottom: 4px; font-weight: 600;">Номера меню (по кругу)</label>
-                    <input type="text" id="fpSequence" value="1,2,3,4,5" placeholder="Например: 1,2,3,4,5 или 1-5"
+                    <input type="text" id="fpSequence" value="${defaultSequence}" placeholder="Например: 1,2,3,4,5 или 1-5"
                         style="width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 0.9rem;">
-                    <p style="font-size: 0.72rem; color: #94a3b8; margin: 6px 0 0;">Укажите номера меню через запятую. Они будут расставлены по дням периода по кругу.</p>
+                    <p style="font-size: 0.72rem; color: #94a3b8; margin: 6px 0 0;">Укажите номера меню через запятую. Они будут расставлены по дням периода по кругу с учётом дня недели: понедельник — 1, 6, …; вторник — 2, 7, … и т.д.</p>
                 </div>
 
                 <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; font-size: 0.85rem; color: #334155;">
@@ -2193,6 +3141,9 @@ function parseCalendarFromExcel(workbook) {
                     </label>
                     <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
                         <input type="checkbox" id="fpSkipHolidays" checked style="width: 16px; height: 16px;"> Пропускать праздники
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="checkbox" id="fpSkipNonStudy" checked style="width: 16px; height: 16px;"> Пропускать каникулы и неучебные дни
                     </label>
                     <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
                         <input type="checkbox" id="fpOnlyEmpty" style="width: 16px; height: 16px;"> Заполнять только пустые дни
@@ -2225,6 +3176,7 @@ function parseCalendarFromExcel(workbook) {
         const seq = parseMenuSequence(document.getElementById('fpSequence')?.value);
         const skipWeekends = document.getElementById('fpSkipWeekends')?.checked;
         const skipHolidays = document.getElementById('fpSkipHolidays')?.checked;
+        const skipNonStudy = document.getElementById('fpSkipNonStudy')?.checked;
         const onlyEmpty = document.getElementById('fpOnlyEmpty')?.checked;
 
         if (isNaN(startDay) || isNaN(endDay)) { showStatus('Укажите корректные даты периода', 'error'); return; }
@@ -2234,18 +3186,33 @@ function parseCalendarFromExcel(workbook) {
         if (!total) { showStatus('Конец периода раньше начала — проверьте даты', 'error'); return; }
 
         saveCalendarHistory();
-        let counter = 0;
+        let pointer = 0;
         let filled = 0;
         eachDayInRange(startMonth, startDay, endMonth, endDay, (m, d) => {
             if (skipWeekends && isWeekendDate(m, d)) return;
             if (skipHolidays && isHoliday(m, d)) return;
+            if (skipNonStudy && isVacationOrNonStudy(m, d)) return;
             ensureDayEntry(m, d);
             const entry = state.calendarData[m].find(e => e.day === d);
             if (!entry) return;
             if (onlyEmpty && entry.value !== null && entry.value !== undefined) return;
-            entry.value = seq[counter % seq.length];
+            const allowed = getAllowedMenuNumbersForDate(m, d);
+            let seqIndex = -1;
+            if (!allowed || !allowed.length) {
+                seqIndex = pointer;
+            } else {
+                for (let k = 0; k < seq.length; k++) {
+                    const candidate = seq[(pointer + k) % seq.length];
+                    if (allowed.includes(Number(candidate))) {
+                        seqIndex = (pointer + k) % seq.length;
+                        break;
+                    }
+                }
+            }
+            if (seqIndex < 0) return;
+            entry.value = seq[seqIndex];
             entry.raw = String(entry.value);
-            counter++;
+            pointer = (seqIndex + 1) % seq.length;
             filled++;
         });
 
@@ -2264,6 +3231,16 @@ function parseCalendarFromExcel(workbook) {
             return;
         }
         document.getElementById('calendarTemplateModal')?.remove();
+
+        const tplMap = getTemplateMenuDayMap();
+        const tplWeekKeys = tplMap.weekKeys || [];
+        const weekSequence = (weekKey) => tplMap.days
+            .filter(d => d.week === weekKey)
+            .sort((a, b) => a.day - b.day)
+            .map(d => d.menuNumber)
+            .join(',');
+        const oddDefault = tplWeekKeys.length ? weekSequence(tplWeekKeys[0]) : '1,2,3,4,5';
+        const evenDefault = tplWeekKeys.length > 1 ? weekSequence(tplWeekKeys[1]) : oddDefault;
 
         const modal = document.createElement('div');
         modal.id = 'calendarTemplateModal';
@@ -2291,17 +3268,20 @@ function parseCalendarFromExcel(workbook) {
 
                 <div style="margin-bottom: 12px;">
                     <label style="display: block; font-size: 0.75rem; color: #64748b; margin-bottom: 4px; font-weight: 600;">Номера меню для нечётных недель</label>
-                    <input type="text" id="tplOdd" value="1,2,3,4,5" style="width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 0.9rem;">
+                    <input type="text" id="tplOdd" value="${oddDefault}" style="width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 0.9rem;">
                 </div>
                 <div style="margin-bottom: 16px;">
                     <label style="display: block; font-size: 0.75rem; color: #64748b; margin-bottom: 4px; font-weight: 600;">Номера меню для чётных недель</label>
-                    <input type="text" id="tplEven" value="1,2,3,4,5" style="width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 0.9rem;">
+                    <input type="text" id="tplEven" value="${evenDefault}" style="width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 0.9rem;">
                     <p style="font-size: 0.72rem; color: #94a3b8; margin: 6px 0 0;">Укажите столько номеров, сколько дней в учебной неделе. Номера расставляются по дням недели по порядку.</p>
                 </div>
 
                 <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; font-size: 0.85rem; color: #334155;">
                     <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
                         <input type="checkbox" id="tplSkipHolidays" checked style="width: 16px; height: 16px;"> Пропускать праздники
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="checkbox" id="tplSkipNonStudy" checked style="width: 16px; height: 16px;"> Пропускать каникулы и неучебные дни
                     </label>
                     <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
                         <input type="checkbox" id="tplOnlyEmpty" style="width: 16px; height: 16px;"> Заполнять только пустые дни
@@ -2331,22 +3311,24 @@ function parseCalendarFromExcel(workbook) {
         const seqOdd = parseMenuSequence(document.getElementById('tplOdd')?.value);
         const seqEven = parseMenuSequence(document.getElementById('tplEven')?.value);
         const skipHolidays = document.getElementById('tplSkipHolidays')?.checked;
+        const skipNonStudy = document.getElementById('tplSkipNonStudy')?.checked;
         const onlyEmpty = document.getElementById('tplOnlyEmpty')?.checked;
 
         if (!seqOdd.length && !seqEven.length) { showStatus('Укажите номера меню для шаблона', 'error'); return; }
 
-        const year = getCalendarYear();
         saveCalendarHistory();
         let filled = 0;
 
-        for (const month of MONTHS) {
+        for (const month of getOrderedMonths()) {
+            const year = getMonthYear(month);
             const daysCount = getDaysInMonth(month, year);
             for (let d = 1; d <= daysCount; d++) {
                 const date = new Date(year, MONTH_INDEX[month], d);
                 const dow = date.getDay();
                 if (dow === 0) continue;
-                if (weekType === 5 && dow === 6) continue;
+                if (weekType === 5 && dow === 6 && !isWorkingWeekendDate(month, d)) continue;
                 if (skipHolidays && isHoliday(month, d)) continue;
+                if (skipNonStudy && isVacationOrNonStudy(month, d)) continue;
 
                 const seq = getIsoWeek(date) % 2 === 1 ? seqOdd : seqEven;
                 if (!seq.length) continue;
@@ -2409,7 +3391,83 @@ function parseCalendarFromExcel(workbook) {
         const custom = getCustomHolidays().filter(h => !h.disabled && h.month && h.day);
         const monthOptions = MONTHS.map(m => `<option value="${m}">${m}</option>`).join('');
 
-        const builtinRows = BUILTIN_HOLIDAYS.map(h => {
+        const calYear = getCalendarYear();
+        const kuchEntries = getKuchProfilesForCalendarYear(calYear);
+        const kuchDisabled = getKuchDisabledSet();
+        const kuchHolidayList = [];
+        const kuchVacationList = [];
+        const kuchSpecialMap = new Map();
+        const coveredMonthSet = new Set();
+
+        kuchEntries.forEach(entry => {
+            const profile = entry.profile;
+            for (let i = entry.fromMonth; i <= entry.toMonth; i++) coveredMonthSet.add(i);
+
+            profile.holidays.forEach(h => {
+                const [hy, hm] = h.date.split('-').map(Number);
+                if (hy !== calYear) return;
+                const monthIdx = hm - 1;
+                if (monthIdx < entry.fromMonth || monthIdx > entry.toMonth) return;
+                kuchHolidayList.push({ ...h, monthIdx });
+            });
+
+            [...profile.vacations, ...(profile.firstGradeVacations || [])].forEach(v => {
+                const sy = parseInt(v.start.slice(0, 4), 10);
+                const ey = parseInt(v.end.slice(0, 4), 10);
+                if (sy <= calYear && ey >= calYear) kuchVacationList.push(v);
+            });
+
+            (profile.workingWeekends || []).forEach(w => {
+                if (String(w.date).slice(0, 4) === String(calYear)) {
+                    kuchSpecialMap.set(w.date, { type: 'Рабочая суббота', date: w.date, name: w.name || 'рабочий день' });
+                }
+            });
+            (profile.shortenedDays || []).forEach(s => {
+                const d = s.date || s;
+                if (String(d).slice(0, 4) !== String(calYear)) return;
+                if (!kuchSpecialMap.has(d)) {
+                    kuchSpecialMap.set(d, { type: 'Сокращённый день', date: d, name: s.name || 'сокращён на 1 час' });
+                }
+            });
+        });
+
+        kuchHolidayList.sort((a, b) => a.date.localeCompare(b.date));
+        const kuchSpecialList = Array.from(kuchSpecialMap.values()).sort((a, b) => a.date.localeCompare(b.date));
+        const hasKuch = kuchEntries.length > 0;
+        const kuchProfileLabels = kuchEntries.map(e => `${e.profile.label} (${e.monthsLabel} ${calYear})`).join('; ');
+
+        const kuchRows = kuchHolidayList.map(h => {
+            const off = kuchDisabled.has(h.date);
+            const typeLabel = h.type === 'dayoff' ? 'выходной' : 'праздник';
+            return `
+                <div style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #f1f5f9;">
+                    <span style="flex: 1; font-size: 0.85rem; color: ${off ? '#94a3b8' : '#0f172a'}; ${off ? 'text-decoration: line-through;' : ''}">
+                        ${formatKuchDate(h.date)} — ${h.name} <span style="font-size:0.7rem; color:#94a3b8;">(${typeLabel})</span>
+                    </span>
+                    <button type="button" data-kuch-toggle="${h.date}"
+                        style="font-size: 0.72rem; padding: 4px 12px; border-radius: 20px; border: 1px solid ${off ? '#e2e8f0' : '#10b981'}; background: ${off ? 'white' : '#dcfce7'}; color: ${off ? '#64748b' : '#16a34a'}; cursor: pointer;">
+                        ${off ? 'Включить' : 'Отключить'}
+                    </button>
+                </div>
+            `;
+        }).join('');
+
+        const kuchVacationRows = kuchVacationList.map(v => `
+            <div style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #f1f5f9;">
+                <span style="flex: 1; font-size: 0.85rem; color: #0f172a;">
+                    ${v.name}: ${formatKuchRange(v.start, v.end)}${v.days ? ` (${v.days} дн.)` : ''}${v.note ? ` — ${v.note}` : ''}
+                </span>
+                <span style="font-size: 0.7rem; color: #64748b;">задано КУЧ</span>
+            </div>
+        `).join('');
+
+        const kuchSpecialRows = kuchSpecialList.map(s => `
+            <div style="padding: 8px 12px; border-bottom: 1px solid #f1f5f9; font-size: 0.85rem; color: #0f172a;">
+                <strong>${s.type}:</strong> ${formatKuchDate(s.date)} — ${s.name}
+            </div>
+        `).join('');
+
+        const builtinRows = BUILTIN_HOLIDAYS.filter(h => !coveredMonthSet.has(MONTH_INDEX[h.month])).map(h => {
             const off = disabledKeys.has(`${h.month}_${h.day}`);
             return `
                 <div style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #f1f5f9;">
@@ -2447,11 +3505,28 @@ function parseCalendarFromExcel(workbook) {
                 </div>
 
                 <p style="font-size: 0.82rem; color: #64748b; margin: 0 0 12px;">
-                    Встроенный список праздников и выходные определяются автоматически. Отключите ненужные праздники или добавьте свои нерабочие дни.
+                    ${hasKuch
+                        ? `Праздничные и выходные дни взяты из КУЧ: ${kuchProfileLabels}. Отключите ненужные даты или добавьте свои нерабочие дни.`
+                        : 'Встроенный список праздников и выходные определяются автоматически. Отключите ненужные праздники или добавьте свои нерабочие дни.'}
                 </p>
 
-                <h4 style="font-size: 0.9rem; color: #334155; margin: 16px 0 4px;">Встроенные праздники</h4>
-                <div style="border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; max-height: 240px; overflow-y: auto;">${builtinRows}</div>
+                ${hasKuch ? `
+                    <h4 style="font-size: 0.9rem; color: #334155; margin: 16px 0 4px;">Праздничные и выходные дни по КУЧ</h4>
+                    <div style="border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; max-height: 240px; overflow-y: auto;">${kuchRows}</div>
+
+                    <h4 style="font-size: 0.9rem; color: #334155; margin: 20px 0 4px;">Каникулы по КУЧ</h4>
+                    <div style="border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">${kuchVacationRows}</div>
+
+                    ${kuchSpecialRows ? `
+                        <h4 style="font-size: 0.9rem; color: #334155; margin: 20px 0 4px;">Особые дни по КУЧ</h4>
+                        <div style="border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">${kuchSpecialRows}</div>
+                    ` : ''}
+                ` : ''}
+
+                ${builtinRows ? `
+                    <h4 style="font-size: 0.9rem; color: #334155; margin: 20px 0 4px;">Встроенные праздники${hasKuch ? ' (месяцы без КУЧ)' : ''}</h4>
+                    <div style="border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; max-height: 240px; overflow-y: auto;">${builtinRows}</div>
+                ` : ''}
 
                 <h4 style="font-size: 0.9rem; color: #334155; margin: 20px 0 4px;">Свои нерабочие дни</h4>
                 <div style="border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; margin-bottom: 14px;">${customRows}</div>
@@ -2494,6 +3569,13 @@ function parseCalendarFromExcel(workbook) {
                 renderCalendar();
             });
         });
+        modal.querySelectorAll('[data-kuch-toggle]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                toggleKuchHoliday(btn.dataset.kuchToggle);
+                renderHolidaysModal();
+                renderCalendar();
+            });
+        });
         modal.querySelectorAll('[data-remove]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const [m, d] = btn.dataset.remove.split('|');
@@ -2518,6 +3600,140 @@ function parseCalendarFromExcel(workbook) {
     }
 
     // ============================================================
+    // СПРАВКА ПО КУЧ (периоды, каникулы, праздники, особые дни)
+    // ============================================================
+
+    function openKuchInfo() {
+        const active = getActiveKuchProfile();
+        const profile = active || (state.isLoaded ? null : getDefaultKuchProfile());
+        if (!profile) {
+            showStatus('Данные КУЧ для этого календарного года не заданы', 'info');
+            return;
+        }
+        document.getElementById('kuchInfoModal')?.remove();
+
+        const infoYear = parseInt(state.calendarMeta && state.calendarMeta.year, 10) || getDefaultCalendarYear();
+        const coverageEntries = getKuchProfilesForCalendarYear(infoYear);
+        const coverageLabel = coverageEntries.map(e => `${e.monthsLabel} ${infoYear}`).join(', ');
+
+        const cell = 'padding:7px 10px; border-bottom:1px solid #f1f5f9; font-size:0.82rem; color:#334155; vertical-align:top;';
+        const periodRows = profile.periods.map(p => `
+            <tr>
+                <td style="${cell} font-weight:600; color:#0f172a;">${p.name}</td>
+                <td style="${cell} white-space:nowrap;">${formatKuchRange(p.start, p.end)}</td>
+                <td style="${cell} white-space:nowrap;">${p.weeks ? `${p.weeks} нед. / ` : ''}${p.days ? `${p.days} дн.` : ''}</td>
+            </tr>
+        `).join('');
+
+        const firstGradeRows = (profile.firstGradePeriods || []).map(p => `
+            <div style="font-size:0.8rem; color:#334155; padding:4px 0;">
+                ${p.name}: ${formatKuchRange(p.start, p.end)}${p.note ? ` — ${p.note}` : ''}
+            </div>
+        `).join('');
+
+        const vacationRows = [...profile.vacations, ...profile.firstGradeVacations].map(v => `
+            <tr>
+                <td style="${cell} font-weight:600; color:#0f172a;">${v.name}</td>
+                <td style="${cell} white-space:nowrap;">${formatKuchRange(v.start, v.end)}</td>
+                <td style="${cell} white-space:nowrap;">${v.days ? `${v.days} дн.` : (v.note || '')}</td>
+            </tr>
+        `).join('');
+
+        const holidayChips = profile.holidays.map(h =>
+            `<span style="display:inline-block; padding:3px 8px; margin:0 4px 4px 0; border-radius:999px; background:#fee2e2; border:1px solid #fca5a5; color:#991b1b; font-size:0.72rem;">${formatKuchDate(h.date)} — ${h.name}</span>`
+        ).join('');
+
+        const specialRows = `
+            ${(profile.workingWeekends || []).map(w => `
+                <tr>
+                    <td style="${cell} font-weight:600; color:#0f172a;">Рабочая суббота</td>
+                    <td style="${cell} white-space:nowrap;">${formatKuchDate(w.date)}</td>
+                    <td style="${cell}">${w.name || 'рабочий день'}</td>
+                </tr>
+            `).join('')}
+            ${(profile.shortenedDays || []).map(s => `
+                <tr>
+                    <td style="${cell} font-weight:600; color:#0f172a;">Сокращённый день</td>
+                    <td style="${cell} white-space:nowrap;">${formatKuchDate(s.date || s)}</td>
+                    <td style="${cell}">${s.name || 'сокращён на 1 час'}</td>
+                </tr>
+            `).join('')}
+        `;
+
+        const totals = (profile.totals || []).map(t => `<li style="margin-bottom:4px;">${t}</li>`).join('');
+        const notes = (profile.notes || []).map(n => `<li style="margin-bottom:4px;">${n}</li>`).join('');
+
+        const modal = document.createElement('div');
+        modal.id = 'kuchInfoModal';
+        modal.style.cssText = 'position: fixed; inset: 0; background: rgba(15,23,42,0.6); backdrop-filter: blur(4px); z-index: 20000; display: flex; align-items: center; justify-content: center; padding: 20px;';
+        modal.innerHTML = `
+            <div style="background:white; border-radius:24px; padding:28px; max-width:780px; width:100%; max-height:90vh; overflow-y:auto;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:14px;">
+                    <div>
+                        <h3 style="color:#0f172a; margin:0; font-size:1.2rem;">
+                            <i class="fas fa-calendar-check" style="color:#7c3aed;"></i>
+                            КУЧ · ${profile.label}
+                        </h3>
+                        ${coverageLabel ? `<p style="font-size:0.78rem; color:#7c3aed; margin:4px 0 0; font-weight:600;">В календаре ${infoYear} года действует: ${coverageLabel}</p>` : ''}
+                    </div>
+                    <button type="button" data-close style="background:none; border:none; font-size:24px; cursor:pointer; color:#94a3b8;">&times;</button>
+                </div>
+
+                <h4 style="font-size:0.9rem; color:#334155; margin:18px 0 6px;">Учебные периоды</h4>
+                <div style="border:1px solid #e2e8f0; border-radius:12px; overflow:hidden;">
+                    <table style="width:100%; border-collapse:collapse;">
+                        <tr style="background:#f8fafc;">
+                            <th style="text-align:left; padding:7px 10px; font-size:0.75rem; color:#64748b;">Период</th>
+                            <th style="text-align:left; padding:7px 10px; font-size:0.75rem; color:#64748b;">Даты</th>
+                            <th style="text-align:left; padding:7px 10px; font-size:0.75rem; color:#64748b;">Недели / дни</th>
+                        </tr>
+                        ${periodRows}
+                    </table>
+                </div>
+                ${firstGradeRows ? `<div style="margin-top:8px; padding:10px 12px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:10px;"><strong style="font-size:0.78rem; color:#075985;">1 класс:</strong>${firstGradeRows}</div>` : ''}
+
+                <h4 style="font-size:0.9rem; color:#334155; margin:20px 0 6px;">Каникулы</h4>
+                <div style="border:1px solid #e2e8f0; border-radius:12px; overflow:hidden;">
+                    <table style="width:100%; border-collapse:collapse;">
+                        <tr style="background:#f8fafc;">
+                            <th style="text-align:left; padding:7px 10px; font-size:0.75rem; color:#64748b;">Каникулы</th>
+                            <th style="text-align:left; padding:7px 10px; font-size:0.75rem; color:#64748b;">Даты</th>
+                            <th style="text-align:left; padding:7px 10px; font-size:0.75rem; color:#64748b;">Дней</th>
+                        </tr>
+                        ${vacationRows}
+                    </table>
+                </div>
+
+                <h4 style="font-size:0.9rem; color:#334155; margin:20px 0 6px;">Праздничные и выходные дни</h4>
+                <div style="display:flex; flex-wrap:wrap;">${holidayChips}</div>
+
+                <h4 style="font-size:0.9rem; color:#334155; margin:20px 0 6px;">Особые дни</h4>
+                <div style="border:1px solid #e2e8f0; border-radius:12px; overflow:hidden;">
+                    <table style="width:100%; border-collapse:collapse;">
+                        ${specialRows}
+                    </table>
+                </div>
+
+                <h4 style="font-size:0.9rem; color:#334155; margin:20px 0 6px;">Итоги</h4>
+                <ul style="margin:0 0 12px 18px; padding:0; font-size:0.82rem; color:#334155;">${totals}</ul>
+
+                ${notes ? `
+                    <h4 style="font-size:0.9rem; color:#334155; margin:16px 0 6px;">Примечания</h4>
+                    <ul style="margin:0 0 12px 18px; padding:0; font-size:0.78rem; color:#64748b;">${notes}</ul>
+                ` : ''}
+
+                <div style="display:flex; justify-content:flex-end; margin-top:18px;">
+                    <button type="button" data-close class="btn btn-secondary" style="padding:10px 20px;">Закрыть</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+
+        modal.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => modal.remove()));
+        modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+    }
+
+    // ============================================================
     // 2.4 ПРОВЕРКА КАЛЕНДАРЯ
     // ============================================================
 
@@ -2526,27 +3742,38 @@ function parseCalendarFromExcel(workbook) {
         if (!state.isLoaded || !state.calendarData) return problems;
 
         const maxMenu = getAvailableMenuOptions().length;
-        const year = getCalendarYear();
 
-        for (const month of MONTHS) {
-            const daysCount = getDaysInMonth(month, year);
+        for (const month of getOrderedMonths()) {
+            const daysCount = getDaysInMonth(month, getMonthYear(month));
             const monthData = state.calendarData[month] || [];
 
             for (let d = 1; d <= daysCount; d++) {
                 const entry = monthData.find(e => e.day === d);
                 const val = entry ? entry.value : null;
                 const hasValue = val !== null && val !== undefined && val !== '';
-                const holiday = isHoliday(month, d);
-                const weekend = isWeekendDate(month, d, year);
+                const status = getDateStatus(month, d);
+                if (!status) continue;
 
                 if (hasValue) {
                     if (maxMenu && val > maxMenu) {
                         problems.push({ month, day: d, severity: 'error', type: 'invalid_menu', message: `Меню #${val} не существует — доступно меню: ${maxMenu}` });
                     }
-                    if (holiday) {
-                        problems.push({ month, day: d, severity: 'warning', type: 'holiday_filled', message: `Праздник «${getHolidayName(month, d)}» заполнен меню #${val}` });
-                    } else if (weekend) {
+                    if (status.kind === 'holiday') {
+                        problems.push({ month, day: d, severity: 'warning', type: 'holiday_filled', message: `Праздник «${status.holidayName}» заполнен меню #${val}` });
+                    } else if (status.kind === 'vacation') {
+                        problems.push({ month, day: d, severity: 'warning', type: 'vacation_filled', message: `Каникулы «${status.vacationName}»: день заполнен меню #${val}` });
+                    } else if (status.kind === 'nonstudy') {
+                        problems.push({ month, day: d, severity: 'warning', type: 'nonstudy_filled', message: `Неучебный день заполнен меню #${val}` });
+                    } else if (status.kind === 'weekend') {
                         problems.push({ month, day: d, severity: 'warning', type: 'weekend_filled', message: `Выходной заполнен меню #${val}` });
+                    } else if (status.working && !isMenuAllowedForDate(month, d, val)) {
+                        const allowed = getAllowedMenuNumbersForDate(month, d) || [];
+                        problems.push({
+                            month, day: d,
+                            severity: 'warning',
+                            type: 'weekday_mismatch',
+                            message: `Меню #${val} не соответствует дню недели (${getWeekdayName(month, d)}). В типовом меню для этого дня: ${allowed.map(n => '#' + n).join(', ')}`
+                        });
                     }
                 }
             }
@@ -2569,7 +3796,8 @@ function parseCalendarFromExcel(workbook) {
                 const entry = monthData.find(e => e.day === d);
                 const val = entry ? entry.value : null;
                 const empty = val === null || val === undefined || val === '';
-                if (empty && !isNonWorking(month, d)) {
+                const status = getDateStatus(month, d);
+                if (empty && status && status.working) {
                     run.push(d);
                 } else {
                     flushRun();
@@ -2655,7 +3883,7 @@ function parseCalendarFromExcel(workbook) {
     }
 
     function getWeekRange(month, day) {
-        const year = getCalendarYear();
+        const year = getMonthYear(month);
         const mIdx = MONTH_INDEX[month];
         if (mIdx === undefined) return [];
         const date = new Date(year, mIdx, day);
@@ -2760,7 +3988,7 @@ function parseCalendarFromExcel(workbook) {
                 if (entry) { entry.value = src.value ?? null; entry.raw = src.value ? String(src.value) : ''; }
             }
             // сдвигаем источник на следующую неделю, чтобы можно было вставлять подряд
-            const nextStart = new Date(getCalendarYear(), MONTH_INDEX[start.month], start.day + 7);
+            const nextStart = new Date(getMonthYear(start.month), MONTH_INDEX[start.month], start.day + 7);
             dayClipboard.start = { month: MONTHS[nextStart.getMonth()], day: nextStart.getDate() };
             showStatus('📋 Неделя вставлена', 'success');
         }
@@ -2807,7 +4035,7 @@ function parseCalendarFromExcel(workbook) {
         for (let d = 1; d <= maxDays; d++) header.push(d);
         lines.push(header.join(sep));
 
-        for (const month of MONTHS) {
+        for (const month of getOrderedMonths()) {
             const row = [month];
             for (let d = 1; d <= maxDays; d++) {
                 const entry = state.calendarData[month]?.find(e => e.day === d);
@@ -2872,13 +4100,9 @@ function parseCalendarFromExcel(workbook) {
     function init() {
         console.log('📅 Модуль календаря питания инициализируется...');
 
-        // Загружаем сохранённые данные
-        const hasSaved = loadFromStorage();
-
-        // Если есть данные, отображаем
-        if (hasSaved) {
-            renderCalendar();
-        }
+        // Загружаем сохранённые данные и отображаем календарь или пустое состояние
+        loadFromStorage();
+        renderCalendar();
 
         // Настройка событий
         setupEvents();
@@ -2904,19 +4128,19 @@ function parseCalendarFromExcel(workbook) {
 						showStatus(`✅ Календарь загружен из "${file.name}"`, 'success');
 					} else {
 						showStatus('⚠️ Не удалось прочитать календарь', 'warning');
-						generateEmptyCalendar();
+						generateEmptyCalendar(getDefaultCalendarYear());
 						renderCalendar();
 					}
 				} catch(err) {
 					console.error('Ошибка чтения файла:', err);
 					showStatus('❌ Ошибка чтения файла', 'error');
-					generateEmptyCalendar();
+					generateEmptyCalendar(getDefaultCalendarYear());
 					renderCalendar();
 				}
 			};
 			reader.onerror = function() {
 				showStatus('❌ Ошибка при чтении файла', 'error');
-				generateEmptyCalendar();
+				generateEmptyCalendar(getDefaultCalendarYear());
 				renderCalendar();
 			};
 			reader.readAsArrayBuffer(file);
@@ -2928,16 +4152,10 @@ function parseCalendarFromExcel(workbook) {
             document.getElementById('calendarFileInput').click();
         });
 
-        document.getElementById('calendarUploadBtn2')?.addEventListener('click', () => {
-            document.getElementById('calendarFileInput').click();
-        });
-
-        // Кнопка создания календаря
-        document.getElementById('calendarGenerateBtn')?.addEventListener('click', () => {
-            generateEmptyCalendar();
-            renderCalendar();
-            showStatus('📅 Пустой календарь создан! Заполните ячейки кликом.', 'success');
-        });
+        // Кнопка создания календаря в шапке (и в пустом состоянии — привязывается в renderCalendar)
+        document.getElementById('calendarCreateBtn')?.addEventListener('click', () => openCreateCalendarModal());
+        document.getElementById('calendarKuchInfoBtn')?.addEventListener('click', openKuchInfo);
+        document.getElementById('calendarAutoPlaceBtn')?.addEventListener('click', openAutoPlacementModal);
 
         // Кнопка скачивания
         document.getElementById('calendarDownloadBtn')?.addEventListener('click', exportCalendarToExcel);
@@ -3199,8 +4417,19 @@ function parseCalendarFromExcel(workbook) {
 		loadFromStorage: loadFromStorage,
 		saveToStorage: saveToStorage,
 		generateEmpty: generateEmptyCalendar,
+		createFromKuch: createCalendarFromKuch,
+		openCreateCalendarModal: openCreateCalendarModal,
+		openAutoPlacementModal: openAutoPlacementModal,
+		autoPlace: applyAutoPlacement,
+		getTemplateMenuNumbers: getTemplateMenuNumbers,
+		getAllowedMenuNumbersForDate: getAllowedMenuNumbersForDate,
 		parseExcel: parseCalendarFromExcel,
 		getAvailableMenuOptions: getAvailableMenuOptions,
+		openKuchInfo: openKuchInfo,
+		getDateStatus: getDateStatus,
+		getMonthYear: getMonthYear,
+		getOrderedMonths: getOrderedMonths,
+		getKuchProfile: function(year) { return getKuchProfile(year); },
 
 		// ===== 2.1–2.8 РАСШИРЕННЫЕ ВОЗМОЖНОСТИ КАЛЕНДАРЯ =====
 		openFillPeriod: openFillPeriodModal,
@@ -3267,18 +4496,9 @@ function parseCalendarFromExcel(workbook) {
 				// 8. ✅ УСТАНАВЛИВАЕМ ДАТУ (БЕЗ ПРОБЛЕМ С ЧАСОВЫМ ПОЯСОМ)
 				const dateInput = document.getElementById('dailyMenuDate');
 				if (dateInput) {
-					// Берём год из календаря
-					let year = 2026;
-					if (state && state.calendarMeta && state.calendarMeta.year) {
-						year = parseInt(state.calendarMeta.year);
-					} else if (this.getState && this.getState().calendarMeta) {
-						year = parseInt(this.getState().calendarMeta.year);
-					} else if (window.CalendarModule && window.CalendarModule.getState) {
-						const calState = window.CalendarModule.getState();
-						if (calState && calState.calendarMeta && calState.calendarMeta.year) {
-							year = parseInt(calState.calendarMeta.year);
-						}
-					}
+					// Год месяца берём из учебного года (сентябрь–декабрь — year,
+					// январь–август — year + 1)
+					const year = getMonthYear(month);
 					
 					// Карта месяцев
 					const monthMap = {
@@ -3290,10 +4510,7 @@ function parseCalendarFromExcel(workbook) {
 					const monthIndex = monthMap[month];
 					if (monthIndex !== undefined) {
 						// ✅ ПРАВИЛЬНОЕ ФОРМИРОВАНИЕ ДАТЫ БЕЗ UTC СМЕЩЕНИЯ
-						const yearStr = String(year);
-						const monthStr = String(monthIndex + 1).padStart(2, '0');
-						const dayStr = String(day).padStart(2, '0');
-						const dateStr = `${yearStr}-${monthStr}-${dayStr}`;
+						const dateStr = `${year}-${pad2(monthIndex + 1)}-${pad2(day)}`;
 						
 						dateInput.value = dateStr;
 						// Триггерим событие изменения

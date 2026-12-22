@@ -223,13 +223,25 @@ const GeneratorModule = (function () {
         const today = new Date();
         if (!state.elements.startDate || !state.elements.endDate) return;
 
-        state.elements.startDate.min = `${y}-01-01`;
-        state.elements.startDate.max = `${y}-12-31`;
-        state.elements.endDate.min = `${y}-01-01`;
-        state.elements.endDate.max = `${y}-12-31`;
+        // Календарь питания ведётся на календарный год: январь — декабрь года y
+        const minStr = `${y}-01-01`;
+        const maxStr = `${y}-12-31`;
+        state.elements.startDate.min = minStr;
+        state.elements.startDate.max = maxStr;
+        state.elements.endDate.min = minStr;
+        state.elements.endDate.max = maxStr;
 
-        state.elements.startDate.value = GEN_formatDateForInput(new Date(today.getFullYear(), today.getMonth(), 1));
-        state.elements.endDate.value = GEN_formatDateForInput(new Date(today.getFullYear(), today.getMonth() + 1, 0));
+        let startVal;
+        let endVal;
+        if (today.getFullYear() === y) {
+            startVal = GEN_formatDateForInput(new Date(today.getFullYear(), today.getMonth(), 1));
+            endVal = GEN_formatDateForInput(new Date(today.getFullYear(), today.getMonth() + 1, 0));
+        } else {
+            startVal = minStr;
+            endVal = maxStr;
+        }
+        state.elements.startDate.value = startVal;
+        state.elements.endDate.value = endVal;
 
         if (state.elements.calendarYear) state.elements.calendarYear.textContent = y;
     }
