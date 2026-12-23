@@ -399,14 +399,8 @@ function addCalendarUndoButtons() {
 				const menuOptions = getAvailableMenuOptions();
 				
 				for (const p of emptyDays) {
-					const allowed = getAllowedMenuNumbersForDate(p.month, p.day);
-					let candidates = menuOptions;
-					if (allowed && allowed.length) {
-						const filtered = menuOptions.filter(o => allowed.includes(Number(o.menuNumber)));
-						if (filtered.length) candidates = filtered;
-					}
-					if (candidates.length > 0) {
-						const menu = candidates[fixed % candidates.length];
+					if (menuOptions.length > 0) {
+						const menu = menuOptions[fixed % menuOptions.length];
 						setDayValue(p.month, p.day, menu.menuNumber);
 						fixed++;
 					}
@@ -1316,37 +1310,6 @@ function parseCalendarFromExcel(workbook) {
         return getTemplateMenuDayMap().days.map(d => d.menuNumber);
     }
 
-    // Разрешённые номера меню для конкретной даты по дню недели:
-    // понедельник — дни понедельника (1, 6, ...), вторник — вторника и т.д.
-    // Для рабочей субботы при 5-дневном меню — дни понедельника.
-    function getAllowedMenuNumbersForDate(month, day) {
-        const map = getTemplateMenuDayMap();
-        if (!map.days.length) return null;
-        const status = getDateStatus(month, day);
-        if (!status) return null;
-        const isoWeekday = ((status.dow + 6) % 7) + 1;
-        if (map.byWeekday[isoWeekday]) {
-            return map.byWeekday[isoWeekday].map(item => item.menuNumber);
-        }
-        if (status.workingWeekend && map.byWeekday[1]) {
-            return map.byWeekday[1].map(item => item.menuNumber);
-        }
-        return null;
-    }
-
-    function filterMenuOptionsForDate(options, month, day) {
-        const allowed = getAllowedMenuNumbersForDate(month, day);
-        if (!allowed || !allowed.length) return options;
-        const filtered = options.filter(o => allowed.includes(Number(o.menuNumber)));
-        return filtered.length ? filtered : options;
-    }
-
-    function isMenuAllowedForDate(month, day, menuNumber) {
-        const allowed = getAllowedMenuNumbersForDate(month, day);
-        if (!allowed || !allowed.length) return true;
-        return allowed.includes(Number(menuNumber));
-    }
-
     function getKuchCoverageLabel(year) {
         const y = parseInt(year, 10);
         const entries = getKuchProfilesForCalendarYear(y);
@@ -1413,8 +1376,9 @@ function parseCalendarFromExcel(workbook) {
             if (!menuByWeekDay[item.week]) menuByWeekDay[item.week] = {};
             menuByWeekDay[item.week][item.day] = item.menuNumber;
         });
-        let weekCycleIndex = weekKeys.findIndex(w => w >= startWeek);
-        if (weekCycleIndex < 0) weekCycleIndex = 0;
+        const foundStartIndex = weekKeys.findIndex(w => w >= startWeek);
+        const startWeekIndex = foundStartIndex < 0 ? 0 : foundStartIndex;
+        let weekCycleIndex = startWeekIndex;
 
         const onlyEmpty = opts.onlyEmpty !== false;
         const fromMonth = opts.fromMonth && MONTH_INDEX[opts.fromMonth] !== undefined ? opts.fromMonth : 'январь';
@@ -1432,57 +1396,87 @@ function parseCalendarFromExcel(workbook) {
         let workingDays = 0;
         let skippedNonWorking = 0;
         let skippedFilled = 0;
-        let currentWeekKey = null;
-        let weekHasWorking = false;
 
         for (let mi = fromIdx; mi <= toIdx; mi++) {
             const month = months[mi];
             if (!state.calendarData[month]) continue;
             const daysInMonth = getDaysInMonth(month, getMonthYear(month));
+            // Каждый месяц начинается с выбранной недели типового меню
+            weekCycleIndex = startWeekIndex;
+            const monthStartDow = new Date(getMonthYear(month), MONTH_INDEX[month], 1).getDay();
+            const firstWeekPartial = monthStartDow !== 1;
+
+            // Группируем дни месяца по календарным неделям (Пн–Вс)
+            const weekGroups = [];
+            const groupByKey = {};
             for (let d = 1; d <= daysInMonth; d++) {
                 const status = getDateStatus(month, d);
                 const date = status && status.date
                     ? status.date
                     : new Date(getMonthYear(month), MONTH_INDEX[month], d);
                 const weekKey = getCalendarWeekKey(date);
-                if (weekKey !== currentWeekKey) {
-                    if (currentWeekKey !== null && weekHasWorking) {
-                        weekCycleIndex = (weekCycleIndex + 1) % weekKeys.length;
-                    }
-                    currentWeekKey = weekKey;
-                    weekHasWorking = false;
+                let group = groupByKey[weekKey];
+                if (!group) {
+                    group = { key: weekKey, days: [], hasWorking: false };
+                    groupByKey[weekKey] = group;
+                    weekGroups.push(group);
                 }
-                if (!status || !status.working) {
-                    skippedNonWorking++;
+                group.days.push({ d, status });
+                if (status && status.working) group.hasWorking = true;
+            }
+
+            for (let gi = 0; gi < weekGroups.length; gi++) {
+                const group = weekGroups[gi];
+                const isFirstPartial = gi === 0 && firstWeekPartial;
+
+                // Неполная первая неделя месяца без учебных дней не расходует
+                // неделю типового меню (например, 1–3 января).
+                if (isFirstPartial && !group.hasWorking) {
+                    for (const day of group.days) {
+                        if (!day.status || !day.status.working) skippedNonWorking++;
+                    }
                     continue;
                 }
-                weekHasWorking = true;
-                workingDays++;
-                ensureDayEntry(month, d);
-                const entry = state.calendarData[month].find(e => e.day === d);
-                if (!entry) continue;
 
-                // День недели календарной даты: 1 — понедельник, ... 7 — воскресенье
-                const isoWeekday = ((status.dow + 6) % 7) + 1;
                 const templateWeek = weekKeys[weekCycleIndex];
                 const weekMap = menuByWeekDay[templateWeek] || {};
-                let menuNum = weekMap[isoWeekday];
-                if (menuNum === undefined) menuNum = weekMap[1];
-                if (menuNum === undefined) {
-                    const firstDayKey = Object.keys(weekMap).map(Number).sort((a, b) => a - b)[0];
-                    if (firstDayKey !== undefined) menuNum = weekMap[firstDayKey];
-                }
-                if (menuNum === undefined) continue;
 
-                const isFilled = entry.value !== null && entry.value !== undefined && entry.value !== '';
-                if (onlyEmpty && isFilled) {
-                    skippedFilled++;
-                    continue;
+                for (const day of group.days) {
+                    const status = day.status;
+                    const d = day.d;
+                    if (!status || !status.working) {
+                        skippedNonWorking++;
+                        continue;
+                    }
+                    workingDays++;
+                    ensureDayEntry(month, d);
+                    const entry = state.calendarData[month].find(e => e.day === d);
+                    if (!entry) continue;
+
+                    // День недели календарной даты: 1 — понедельник, ... 7 — воскресенье
+                    const isoWeekday = ((status.dow + 6) % 7) + 1;
+                    let menuNum = weekMap[isoWeekday];
+                    if (menuNum === undefined) menuNum = weekMap[1];
+                    if (menuNum === undefined) {
+                        const firstDayKey = Object.keys(weekMap).map(Number).sort((a, b) => a - b)[0];
+                        if (firstDayKey !== undefined) menuNum = weekMap[firstDayKey];
+                    }
+                    if (menuNum === undefined) continue;
+
+                    const isFilled = entry.value !== null && entry.value !== undefined && entry.value !== '';
+                    if (onlyEmpty && isFilled) {
+                        skippedFilled++;
+                        continue;
+                    }
+                    entry.value = menuNum;
+                    entry.raw = String(menuNum);
+                    state.calendarMap[`${month}_${d}`] = menuNum;
+                    placed++;
                 }
-                entry.value = menuNum;
-                entry.raw = String(menuNum);
-                state.calendarMap[`${month}_${d}`] = menuNum;
-                placed++;
+
+                // Полная неделя месяца расходует неделю типового меню,
+                // даже если она полностью пришлась на праздники/каникулы
+                weekCycleIndex = (weekCycleIndex + 1) % weekKeys.length;
             }
         }
 
@@ -1530,7 +1524,7 @@ function parseCalendarFromExcel(workbook) {
                     </label>
                     <p style="font-size:0.72rem; color:#64748b; margin:6px 0 10px;">
                         ${canAutoPlace
-                            ? `Меню распределяются по дням недели: понедельник — 1, 6, …; вторник — 2, 7, … и т.д. (всего ${menus.length} дней, недель: ${templateWeeks}). Выходные, праздники, каникулы и неучебные дни пропускаются.`
+                            ? `Меню распределяются по дням недели: понедельник — 1, 6, …; вторник — 2, 7, … и т.д. (всего ${menus.length} дней, недель: ${templateWeeks}). Каждый месяц начинается с выбранной недели типового меню. Выходные, праздники, каникулы и неучебные дни пропускаются.`
                             : 'Типовое меню не загружено — авторасстановка будет недоступна. Календарь можно создать пустым и заполнить позже.'}
                     </p>
                     <label style="display:block; font-size:0.72rem; color:#64748b; margin-bottom:4px; font-weight:600;">Начать с недели типового меню</label>
@@ -1624,7 +1618,7 @@ function parseCalendarFromExcel(workbook) {
                 </div>
 
                 <p style="font-size:0.82rem; color:#64748b; margin:0 0 14px;">
-                    Меню распределяются по дням недели: понедельник — 1, 6, …; вторник — 2, 7, … и т.д. (всего ${menus.length} дней, недель: ${templateWeeks}). Выходные, праздники, каникулы и неучебные дни пропускаются. Для рабочей субботы при 5-дневном меню используется меню понедельника.
+                    Меню распределяются по дням недели: понедельник — 1, 6, …; вторник — 2, 7, … и т.д. (всего ${menus.length} дней, недель: ${templateWeeks}). Каждый месяц начинается с выбранной недели типового меню; неполная первая неделя без учебных дней не расходует неделю меню. Выходные, праздники, каникулы и неучебные дни пропускаются. Для рабочей субботы при 5-дневном меню используется меню понедельника.
                 </p>
 
                 <div style="display:flex; gap:12px; margin-bottom:14px;">
@@ -4392,7 +4386,6 @@ function parseCalendarFromExcel(workbook) {
 		openAutoPlacementModal: openAutoPlacementModal,
 		autoPlace: applyAutoPlacement,
 		getTemplateMenuNumbers: getTemplateMenuNumbers,
-		getAllowedMenuNumbersForDate: getAllowedMenuNumbersForDate,
 		parseExcel: parseCalendarFromExcel,
 		getAvailableMenuOptions: getAvailableMenuOptions,
 		openKuchInfo: openKuchInfo,
