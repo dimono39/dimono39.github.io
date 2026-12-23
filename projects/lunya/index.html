@@ -4,9 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0a0d2a">
-<meta name="description" content="Луня — звёздный прыжок: трёхмерный раннер-прыгун про лунного зайку. Шесть миров с разной гравитацией, Луна-9 (0.72g), бонус неуязвимости, финишные врата, медали и рекорды. Удобно играть с телефона и компьютера.">
+<meta name="description" content="Луня — звёздный прыжок: трёхмерный раннер-прыгун про лунного зайку. Семь миров с разной гравитацией — Луна-9, подводная Глубина-7 и скользкое Ледяное сияние, призрак лучшего забега, авто-прыжок, настройки и офлайн-режим. Удобно играть с телефона и компьютера.">
 <title>Луня — звёздный прыжок</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Луня">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23141a4a'/%3E%3Cpath d='M32 9l6.4 13.4L53 24.2 42.5 34.5l2.5 14.8L32 42.2 19 49.3l2.5-14.8L11 24.2l14.6-1.8z' fill='%23ffd66b'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="desktop">
@@ -24,6 +30,13 @@
   <symbol id="i-planet" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.6" fill="none" stroke="currentColor" stroke-width="2"/><ellipse cx="12" cy="12" rx="10.6" ry="4" transform="rotate(-22 12 12)" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
   <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v4.5a5 5 0 0 1-10 0zM7 6H4v1.2A3.3 3.3 0 0 0 7.3 10.5M17 6h3v1.2a3.3 3.3 0 0 1-3.3 3.3M12 13.5V18M8.5 20.5h7M9.5 18h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5.4" r="2.5" fill="currentColor"/><circle cx="6" cy="12" r="2.5" fill="currentColor"/><circle cx="18" cy="18.6" r="2.5" fill="currentColor"/><path d="M8.2 10.9l7.6-4.2M8.2 13.1l7.6 4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M19.4 13a7.7 7.7 0 0 0 .05-2l2-1.55-2-3.46-2.37.95a7.6 7.6 0 0 0-1.73-1L15 3.5h-4l-.38 2.44c-.62.25-1.2.58-1.73 1L6.5 6 4.5 9.45l2 1.55a7.7 7.7 0 0 0 0 2l-2 1.55 2 3.46 2.37-.95c.53.42 1.11.75 1.73 1L11 20.5h4l.38-2.44c.62-.25 1.2-.58 1.73-1l2.37.95 2-3.46z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="13" cy="12" r="3.1" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 3v11m0 0l-4-4m4 4l4-4M5 17v3h14v-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-ghost" viewBox="0 0 24 24"><path d="M5 20V10a7 7 0 0 1 14 0v10l-2.3-1.8L14.4 20 12 18.2 9.6 20 7.3 18.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="9.5" cy="10.5" r="1.15" fill="currentColor"/><circle cx="14.5" cy="10.5" r="1.15" fill="currentColor"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L5 13h5l-1 9 8-11h-5z" fill="currentColor"/></symbol>
+  <symbol id="i-fx" viewBox="0 0 24 24"><path d="M11 3l1.8 4.7L17.5 9.5l-4.7 1.8L11 16l-1.8-4.7L4.5 9.5l4.7-1.8z" fill="currentColor"/><path d="M18 14l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" fill="currentColor"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l10-2.2V15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.6" fill="currentColor"/><circle cx="16.5" cy="15" r="2.6" fill="currentColor"/></symbol>
 </svg>
 
 <div id="app">
@@ -49,8 +62,14 @@
         <div id="power" class="power" title="Неуязвимость: шипы и медузы не страшны"><span>Неуязвимость</span><i><b id="power-fill"></b></i><em id="power-time">6.0</em></div>
       </div>
       <div class="hud-right">
+        <div id="auto-badge" class="auto-badge" title="Авто-прыжок включён">АВТО</div>
         <button id="btn-pause" class="hud-btn" aria-label="Пауза"><svg class="ic"><use href="#i-pause"/></svg></button>
       </div>
+    </div>
+    <div id="route-marker" class="route-marker" aria-hidden="true">
+      <small>Финиш</small>
+      <b id="route-dist">0 м</b>
+      <i>→</i>
     </div>
     <div id="combo-toast" class="combo-toast" aria-hidden="true"></div>
     <div id="zone-toast" class="zone-toast" aria-hidden="true"><span id="zone-label">Новая зона</span><b id="zone-name"></b></div>
@@ -68,6 +87,7 @@
           <span class="sound-on-icon"><svg class="ic"><use href="#i-sound"/></svg></span>
           <span class="sound-off-icon"><svg class="ic"><use href="#i-mute"/></svg></span>
         </button>
+        <button id="btn-settings" class="menu-sound menu-gear" aria-label="Настройки" title="Настройки"><svg class="ic"><use href="#i-gear"/></svg></button>
         <div class="menu-kicker"><span>✦</span> космический прыгун <span>✦</span></div>
         <h1 class="logo" aria-label="Луня — звёздный прыжок">
           <span class="logo-main">ЛУНЯ</span>
@@ -91,6 +111,7 @@
           <button id="btn-worlds" class="btn btn-ghost"><svg class="ic"><use href="#i-planet"/></svg><span>Миры</span></button>
           <button id="btn-garage" class="btn btn-ghost"><svg class="ic"><use href="#i-hanger"/></svg><span>Гараж</span></button>
         </div>
+        <button id="btn-install" class="btn btn-install d-none" aria-label="Установить игру"><svg class="ic"><use href="#i-install"/></svg><span>Установить игру</span></button>
         <div class="howto">
           <div class="howto-item"><i>1</i><span class="desktop-only">Держи <kbd>Пробел</kbd> или мышь — прыжок выше</span><span class="touch-only">Держи палец — прыжок выше</span></div>
           <div class="howto-item"><i>2</i><span class="desktop-only">Нажми ещё раз в воздухе — двойной прыжок</span><span class="touch-only">Коснись ещё раз в воздухе — двойной прыжок</span></div>
@@ -125,7 +146,30 @@
         </div>
         <p class="modal-sub">Выбери мир и прыгай к финишу. В каждом — своя гравитация, атмосфера и испытания.</p>
         <div id="world-list" class="world-list"></div>
-        <div class="worlds-foot"><span>★ финиш</span><span>★★ минимум два сердца</span><span>★★★ все три сердца</span></div>
+        <div class="worlds-foot"><span>★ финиш</span><span>★★ минимум два сердца</span><span>★★★ все три сердца</span><span>⚡ пар — бонусная пыль</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== НАСТРОЙКИ ===================== -->
+  <section id="screen-settings" class="screen screen-dim hidden">
+    <div class="center-wrap">
+      <div class="modal settings-card">
+        <div class="modal-head">
+          <button id="btn-settings-back" class="hud-btn" aria-label="Назад"><svg class="ic"><use href="#i-back"/></svg></button>
+          <h2>Настройки</h2>
+          <span class="modal-head-spacer" aria-hidden="true"></span>
+        </div>
+        <p class="modal-sub">Звук, помощники и эффекты — настрой игру под себя.</p>
+        <div id="settings-list" class="settings-list"></div>
+        <div class="settings-actions">
+          <button id="btn-fullscreen" class="btn btn-ghost d-none"><svg class="ic"><use href="#i-expand"/></svg><span>Во весь экран</span></button>
+        </div>
+        <div class="settings-help">
+          <b>Управление</b>
+          <span><kbd>Пробел</kbd>, клик или касание — держи для высокого прыжка; в воздухе нажми ещё раз для двойного.</span>
+          <span>Геймпад: <b>A</b> — прыжок, <b>Start</b> — пауза, <b>B</b> — назад. Клавиша <kbd>F</kbd> — во весь экран.</span>
+        </div>
       </div>
     </div>
   </section>
@@ -134,6 +178,7 @@
   <section id="screen-pause" class="screen screen-dim hidden">
     <div class="center-wrap">
       <div class="modal pause-card">
+        <button id="btn-pause-settings" class="modal-share modal-home" aria-label="Настройки" title="Настройки"><svg class="ic"><use href="#i-gear"/></svg></button>
         <div class="over-kicker">Передышка</div>
         <h2 class="modal-title">Пауза</h2>
         <p class="modal-sub">Луня замер над островом и ждёт продолжения.</p>
@@ -155,7 +200,7 @@
   <section id="screen-over" class="screen screen-dim hidden">
     <div class="center-wrap">
       <div class="modal over-card">
-        <button id="btn-over-share" class="modal-share" aria-label="Поделиться результатом" title="Поделиться"><svg class="ic"><use href="#i-share"/></svg></button>
+        <button id="btn-over-share" class="modal-share" aria-label="Поделиться карточкой результата" title="Поделиться карточкой"><svg class="ic"><use href="#i-share"/></svg></button>
         <div id="over-new-record" class="record-badge"><span>✦</span> Новый рекорд! <span>✦</span></div>
         <div class="over-kicker" id="over-kicker">Забег окончен</div>
         <div class="over-score" id="over-score">0</div>
@@ -181,7 +226,7 @@
     <div class="center-wrap">
       <div class="modal complete-card">
         <button id="btn-complete-menu" class="modal-share modal-home" aria-label="В меню" title="В меню"><svg class="ic"><use href="#i-home"/></svg></button>
-        <button id="btn-complete-share" class="modal-share" aria-label="Поделиться результатом" title="Поделиться"><svg class="ic"><use href="#i-share"/></svg></button>
+        <button id="btn-complete-share" class="modal-share" aria-label="Поделиться карточкой результата" title="Поделиться карточкой"><svg class="ic"><use href="#i-share"/></svg></button>
         <div id="complete-new-record" class="record-badge"><span>✦</span> Новый рекорд! <span>✦</span></div>
         <div class="over-kicker">Уровень пройден</div>
         <h2 id="complete-title" class="complete-title">Лунные луга</h2>

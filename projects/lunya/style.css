@@ -627,6 +627,8 @@ body.touch .desktop-only { display: none; }
 }
 .wbadge.low-g { color: #a8ecff; border-color: rgba(127, 218, 255, 0.3); background: rgba(90, 180, 255, 0.12); }
 .wbadge.hot { color: #ffc2a6; border-color: rgba(255, 170, 120, 0.28); background: rgba(255, 140, 90, 0.1); }
+.wbadge.time { color: #ffe38a; border-color: rgba(255, 214, 107, 0.3); background: rgba(255, 214, 107, 0.1); }
+.wbadge.time.done { color: #13221f; border-color: transparent; background: rgba(255, 224, 150, 0.9); }
 .world-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 5px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
 .world-medals { display: inline-flex; align-items: center; gap: 2px; color: rgba(255, 255, 255, 0.16); }
 .world-medals .ic { width: 15px; height: 15px; }
@@ -843,4 +845,172 @@ body.touch .desktop-only { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001s !important; transition-duration: 0.001s !important; }
   .record-badge.show { animation: none; }
+}
+
+/* ============================== Навигация, настройки, помощники ============================== */
+.d-none { display: none !important; }
+.menu-sound.menu-gear { right: 60px; }
+.menu-kicker { padding-right: 100px; }
+.btn-install {
+  width: 100%; min-height: 40px; margin-top: 8px; padding: 0 14px; border-radius: 14px;
+  font-size: 13px; font-weight: 800; color: #ffe9a8; gap: 7px;
+  background: rgba(255, 214, 107, 0.09); border: 1px dashed rgba(255, 214, 107, 0.4);
+  box-shadow: none;
+}
+.btn-install:hover { background: rgba(255, 214, 107, 0.16); border-color: rgba(255, 214, 107, 0.7); }
+.btn-install .ic { width: 16px; height: 16px; }
+
+.auto-badge {
+  display: none; align-items: center; height: 28px; padding: 0 9px; border-radius: 999px;
+  font-size: 10px; font-weight: 900; letter-spacing: 0.08em; color: #ffe9a8;
+  background: rgba(255, 214, 107, 0.14); border: 1px solid rgba(255, 214, 107, 0.36);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.auto-badge.on { display: inline-flex; }
+.route-marker {
+  position: absolute; right: calc(var(--safe-right) + 12px); top: 44%;
+  display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 10px 7px;
+  border-radius: 16px; color: #ffe38a; text-align: center; pointer-events: none;
+  background: rgba(8, 10, 32, 0.5); border: 1px solid rgba(255, 214, 107, 0.35);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  opacity: 0; transform: translateY(-50%) translateX(10px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.route-marker.on { opacity: 1; transform: translateY(-50%); }
+.route-marker small { display: block; font-size: 8.5px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255, 255, 255, 0.65); }
+.route-marker b { display: block; font-size: 13px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.route-marker i { display: block; font-style: normal; font-size: 21px; line-height: 0.95; animation: routeNudge 1.2s ease-in-out infinite; }
+@keyframes routeNudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
+
+.modal-head-spacer { width: 42px; height: 42px; }
+.settings-card { width: min(100%, 520px); padding: 20px 22px 18px; }
+.settings-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.setting-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 13px; border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.055);
+  color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.12s ease;
+}
+.setting-row:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.2); }
+.setting-row:active { transform: scale(0.992); }
+.setting-ico {
+  width: 38px; height: 38px; flex: none; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, 0.08); color: #cdbcff; transition: background 0.2s ease, color 0.2s ease;
+}
+.setting-ico .ic { width: 20px; height: 20px; }
+.setting-row[aria-checked="true"] .setting-ico { background: rgba(255, 214, 107, 0.14); color: #ffe38a; }
+.setting-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.setting-text b { font-size: 14.5px; font-weight: 800; line-height: 1.2; }
+.setting-text small { font-size: 11.5px; line-height: 1.35; color: var(--muted); }
+.switch {
+  position: relative; width: 46px; height: 28px; flex: none; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.13); border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.switch i {
+  position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s cubic-bezier(0.2, 1.3, 0.4, 1), background 0.2s ease;
+}
+.setting-row[aria-checked="true"] .switch { background: rgba(127, 242, 199, 0.88); border-color: transparent; }
+.setting-row[aria-checked="true"] .switch i { transform: translateX(18px); background: #0e2a2a; }
+.settings-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.settings-actions .btn { flex: 1; min-height: 46px; font-size: 14px; }
+.settings-help {
+  display: flex; flex-direction: column; gap: 5px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.09);
+  font-size: 11.5px; line-height: 1.45; color: rgba(255, 255, 255, 0.6);
+}
+.settings-help b { color: rgba(255, 255, 255, 0.85); font-weight: 800; }
+
+/* Атмосфера миров: лёгкие слои поверх 3D, не мешающие управлению */
+#vignette.theme-ocean {
+  background:
+    repeating-linear-gradient(112deg, rgba(160, 245, 255, 0.045) 0 10px, rgba(160, 245, 255, 0) 10px 68px),
+    radial-gradient(120% 100% at 50% 46%, rgba(3, 4, 18, 0) 50%, rgba(1, 10, 26, 0.6) 100%);
+}
+#vignette.theme-ice {
+  background:
+    radial-gradient(80% 42% at 12% 0%, rgba(200, 245, 255, 0.16), transparent 70%),
+    radial-gradient(80% 42% at 88% 100%, rgba(190, 240, 255, 0.1), transparent 70%),
+    radial-gradient(120% 100% at 50% 46%, rgba(3, 4, 18, 0) 54%, rgba(8, 22, 44, 0.52) 100%);
+}
+
+body.reduce-fx *, body.reduce-fx *::before, body.reduce-fx *::after {
+  animation-duration: 0.001s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001s !important;
+}
+body.reduce-fx .record-badge.show,
+body.reduce-fx .power.on,
+body.reduce-fx .medal.on,
+body.reduce-fx .route-marker i { animation: none !important; }
+
+@media (max-width: 760px) {
+  .settings-card { padding: 17px 14px 14px; }
+  .setting-row { padding: 10px 11px; gap: 10px; border-radius: 15px; }
+  .setting-ico { width: 34px; height: 34px; border-radius: 11px; }
+  .setting-text b { font-size: 13.5px; }
+  .setting-text small { font-size: 11px; }
+  .route-marker { right: calc(var(--safe-right) + 8px); padding: 7px 8px 6px; border-radius: 14px; }
+  .hud-right { gap: 6px; }
+}
+@media (max-width: 380px) {
+  .menu-kicker { padding-right: 94px; font-size: 9.5px; letter-spacing: 0.14em; gap: 5px; }
+  .menu-kicker span { font-size: 10px; }
+  .menu-sound { width: 34px; height: 34px; top: 15px; }
+  .menu-sound.menu-gear { right: 55px; }
+  .setting-text small { font-size: 10.5px; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .menu-sound.menu-gear { right: 48px; }
+  .menu-kicker { padding-right: 34px; }
+  .btn-install { min-height: 34px; margin-top: 6px; font-size: 12.5px; border-radius: 12px; }
+  .settings-card { width: min(640px, 86vw); padding: 12px 18px 11px; }
+  .settings-card .modal-sub { display: none; }
+  .settings-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-bottom: 8px; }
+  .setting-row { padding: 7px 9px; gap: 8px; border-radius: 13px; }
+  .setting-ico { width: 30px; height: 30px; border-radius: 9px; }
+  .setting-ico .ic { width: 17px; height: 17px; }
+  .setting-text b { font-size: 12.5px; }
+  .setting-text small { font-size: 10px; line-height: 1.25; }
+  .switch { width: 40px; height: 24px; }
+  .switch i { width: 17px; height: 17px; top: 2.5px; left: 2.5px; }
+  .setting-row[aria-checked="true"] .switch i { transform: translateX(16px); }
+  .settings-actions { margin-bottom: 6px; }
+  .settings-actions .btn { min-height: 36px; font-size: 12.5px; border-radius: 12px; }
+  .settings-help { padding-top: 7px; gap: 3px; font-size: 10.5px; }
+  .settings-help span:first-of-type { display: none; }
+  .route-marker { padding: 6px 7px 5px; }
+  .route-marker i { font-size: 18px; }
+}
+
+/* Компактные портретные экраны: меню и настройки должны помещаться без лишней прокрутки */
+@media (max-aspect-ratio: 1/1) {
+  .menu-card { max-height: 64dvh; }
+  .btn-install { min-height: 34px; margin-top: 6px; font-size: 12.5px; border-radius: 12px; }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .menu-card { max-height: 68dvh; }
+  .settings-help { display: none; }
+  .settings-card { padding-top: 14px; padding-bottom: 12px; }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 600px) {
+  .settings-card .modal-sub { display: none; }
+  .settings-list { gap: 6px; }
+  .setting-row { padding: 8px 10px; gap: 9px; }
+  .setting-ico { width: 30px; height: 30px; border-radius: 9px; }
+  .setting-ico .ic { width: 17px; height: 17px; }
+  .setting-text b { font-size: 13px; }
+  .setting-text small { display: none; }
+  .switch { width: 42px; height: 25px; }
+  .switch i { width: 17px; height: 17px; top: 3px; left: 3px; }
+  .setting-row[aria-checked="true"] .switch i { transform: translateX(17px); }
+  .settings-actions { margin-bottom: 6px; }
+  .settings-actions .btn { min-height: 38px; font-size: 13px; border-radius: 12px; }
+  .settings-card .modal-head { margin-bottom: 2px; }
+}
+@media (max-width: 350px) {
+  .complete-card .btn-row .btn { font-size: 12.5px; padding: 0 8px; gap: 5px; }
+  .complete-card .btn-row .btn .ic { width: 14px; height: 14px; }
 }

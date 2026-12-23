@@ -561,7 +561,7 @@
       varying vec4 vC;
       uniform vec3 uLightDir, uLightColor, uAmbient, uFogColor, uRimColor, uCamPos, uTint;
       uniform vec2 uFog;
-      uniform float uFlash, uUnlit, uEmissive, uAlphaMul;
+      uniform float uFlash, uUnlit, uEmissive, uAlphaMul, uOpacity;
       void main() {
         vec3 base = vC.rgb;
         if (uUnlit > 0.5) {
@@ -582,7 +582,7 @@
         col = mix(col, uFogColor, smoothstep(uFog.x, uFog.y, dist));
         col *= uTint;
         col = mix(col, vec3(1.0, 0.94, 0.82), clamp(uFlash, 0.0, 1.0) * 0.72);
-        gl_FragColor = vec4(col, 1.0);
+        gl_FragColor = vec4(col, uOpacity);
       }`,
     skyVS: `
       attribute vec2 aPos;
@@ -728,7 +728,7 @@
       const gl = this.gl;
       this.main = this._program(SHADERS.mainVS, SHADERS.mainFS, [
         'uProj', 'uView', 'uModel', 'uShift', 'uLightDir', 'uLightColor', 'uAmbient',
-        'uFogColor', 'uRimColor', 'uCamPos', 'uTint', 'uFog', 'uFlash', 'uUnlit', 'uEmissive', 'uAlphaMul'
+        'uFogColor', 'uRimColor', 'uCamPos', 'uTint', 'uFog', 'uFlash', 'uUnlit', 'uEmissive', 'uAlphaMul', 'uOpacity'
       ]);
       this.sky = this._program(SHADERS.skyVS, SHADERS.skyFS, [
         'uTop', 'uBottom', 'uHorizon', 'uSun', 'uAccent', 'uSunPos', 'uAspect', 'uTime', 'uAurora', 'uSunSize', 'uHorizonY'
@@ -883,6 +883,7 @@
       gl.uniform1f(u.uUnlit, opt.unlit ? 1 : 0);
       gl.uniform1f(u.uEmissive, opt.emissive === undefined ? 1 : opt.emissive);
       gl.uniform1f(u.uAlphaMul, opt.alphaMul === undefined ? 1 : opt.alphaMul);
+      gl.uniform1f(u.uOpacity, opt.opacity === undefined ? 1 : opt.opacity);
       this._blend(opt.blend || 'none');
 
       gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
