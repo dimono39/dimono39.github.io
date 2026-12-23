@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Эврика — ежедневная логическая игра о скрытых законах</title>
+  <meta name="description" content="Эврика — бесплатная ежедневная логическая игра. Смотрите на узоры, угадывайте, какие из них подчиняются скрытому закону, и раскройте его за 8 ходов. Без регистрации, работает офлайн.">
+  <meta name="theme-color" content="#f3eee3">
+  <meta name="color-scheme" content="light">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Эврика">
+
+  <link rel="canonical" href="https://dimono39.github.io/projects/eureka/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:site_name" content="Эврика">
+  <meta property="og:title" content="Эврика — ежедневная игра о скрытых законах">
+  <meta property="og:description" content="Один скрытый закон. Восемь узоров. Угадайте, какие из них подходят, и раскройте закономерность. Новый выпуск каждый день.">
+  <meta property="og:url" content="https://dimono39.github.io/projects/eureka/">
+  <meta property="og:image" content="https://dimono39.github.io/projects/eureka/assets/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Обложка игры «Эврика»: узор из геометрических фигур и заголовок «Один скрытый закон. Восемь узоров»">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Эврика — ежедневная игра о скрытых законах">
+  <meta name="twitter:description" content="Один скрытый закон. Восемь узоров. Новый выпуск каждый день.">
+  <meta name="twitter:image" content="https://dimono39.github.io/projects/eureka/assets/og-cover.png">
+  <meta name="twitter:image:alt" content="Обложка игры «Эврика»: узор из геометрических фигур и заголовок «Один скрытый закон. Восемь узоров»">
+
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <pattern id="tex-red" width="14" height="14" patternUnits="userSpaceOnUse">
+        <rect width="14" height="14" fill="#df4a32"></rect>
+        <circle cx="4" cy="4" r="1.7" fill="#fffdf7" opacity=".8"></circle>
+        <circle cx="11" cy="11" r="1.7" fill="#fffdf7" opacity=".8"></circle>
+      </pattern>
+      <pattern id="tex-blue" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="12" height="12" fill="#2e58d7"></rect>
+        <rect width="3" height="12" fill="#fffdf7" opacity=".65"></rect>
+      </pattern>
+      <pattern id="tex-yellow" width="12" height="12" patternUnits="userSpaceOnUse">
+        <rect width="12" height="12" fill="#efb52f"></rect>
+        <rect x="2" y="2" width="3" height="3" fill="#17140f" opacity=".55"></rect>
+        <rect x="8" y="8" width="3" height="3" fill="#17140f" opacity=".55"></rect>
+      </pattern>
+    </defs>
+  </svg>
+
+  <div class="page">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Эврика — к сегодняшнему выпуску">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48">
+            <rect width="48" height="48" rx="14" fill="#17140f"></rect>
+            <path d="M0 16h48M0 32h48M16 0v48M32 0v48" stroke="#fffdf7" stroke-opacity=".12" stroke-width="1"></path>
+            <circle cx="14" cy="14" r="6.2" fill="#df4a32"></circle>
+            <rect x="18" y="18" width="12" height="12" rx="1.5" fill="#2e58d7"></rect>
+            <polygon points="36,18 42.5,31 29.5,31" fill="#efb52f"></polygon>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-name">ЭВРИКА</span>
+          <span class="brand-sub">скрытый закон</span>
+        </span>
+      </a>
+
+      <nav class="top-actions" aria-label="Настройки и разделы">
+        <button type="button" class="icon-btn" data-action="open-help" aria-label="Как играть" title="Как играть">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9.1 9a3 3 0 1 1 5 2.2c-1.4 1-2.1 1.6-2.1 3"></path>
+            <circle cx="12" cy="18" r="1.15" fill="currentColor" stroke="none"></circle>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" data-action="open-stats" aria-label="Статистика" title="Статистика">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <path d="M5 20V11M12 20V4M19 20v-6"></path>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" data-action="open-archive" aria-label="Архив выпусков" title="Архив выпусков">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="2.5"></rect>
+            <path d="M3 10h18M8 3v4M16 3v4"></path>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" data-action="toggle-sound" aria-label="Выключить звук" title="Выключить звук" aria-pressed="true" data-sound="on">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"></path>
+            <path class="sound-wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"></path>
+            <path class="sound-slash" d="M4 4l16 16"></path>
+          </svg>
+        </button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="issue-bar" aria-labelledby="issue-title">
+        <div class="issue-meta">
+          <p class="eyebrow" id="mode-label">Ежедневная логическая игра</p>
+          <h1 class="issue-title" id="issue-title">Выпуск №1</h1>
+          <p class="issue-date" id="issue-date"></p>
+        </div>
+        <div class="issue-side">
+          <div class="issue-metrics">
+            <div class="metric-card">
+              <span>Серия дней</span>
+              <strong id="metric-streak">0</strong>
+            </div>
+            <div class="metric-card metric-countdown">
+              <span id="countdown-label">Новый закон через</span>
+              <strong id="metric-countdown">--:--:--</strong>
+            </div>
+          </div>
+          <div class="issue-links" id="issue-links"></div>
+        </div>
+      </section>
+
+      <div id="game-root">
+        <noscript>
+          <div class="noscript-card">Для игры нужен JavaScript. Включите его в настройках браузера и обновите страницу.</div>
+        </noscript>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <span>Эврика · 2026—2027</span>
+      <span class="footer-sep" aria-hidden="true">•</span>
+      <a href="../../index.html">← Все проекты</a>
+      <span class="footer-sep" aria-hidden="true">•</span>
+      <span>без регистрации и рекламы</span>
+    </footer>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="sr-live" class="sr-only" aria-live="polite"></div>
+
+  <script src="js/engine.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
