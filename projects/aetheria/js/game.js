@@ -204,7 +204,7 @@ const MAP_LABELS = {
    ============================================================ */
 
 function loadSettings() {
-  const def = { music: 0.55, sfx: 0.7, shake: true, muted: false };
+  const def = { music: 0.55, sfx: 0.7, shake: true, muted: false, view: "2d" };
   try {
     const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
     if (raw && typeof raw === "object") {
@@ -212,6 +212,7 @@ function loadSettings() {
       if (Number.isFinite(raw.sfx)) def.sfx = clamp(raw.sfx, 0, 1);
       def.shake = raw.shake !== false;
       def.muted = !!raw.muted;
+      def.view = raw.view === "fps" ? "fps" : "2d";
     }
   } catch (e) { /* ignore */ }
   return def;
@@ -244,6 +245,10 @@ class Game {
     this.touchFiring = false;
     this.touchMode = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
     if (this.touchMode) document.body.classList.add("touch");
+    this.fpsView = null;
+    this._fpsLoading = false;
+    this._fpsUnlockIntentional = false;
+    this.viewMode = (this.settings.view === "fps" && !this.touchMode) ? "fps" : "2d";
 
     this.el.darkCanvas = document.createElement("canvas");
     this.darkCtx = this.el.darkCanvas.getContext("2d");
@@ -777,6 +782,12 @@ class Game {
      ============================================================ */
 
   setMode(mode) {
+    // 3D-режим: когда открывается оверлей — отпускаем мышь, при возврате в игру — захватываем.
+    if (mode !== "playing" && this.fpsView && this.fpsView.enabled && document.pointerLockElement) {
+      this._fpsUnlockIntentional = true;
+      try { document.exitPointerLock(); } catch (e) { /* ignore */ }
+      setTimeout(() => { this._fpsUnlockIntentional = false; }, 80);
+    }
     this.mode = mode;
     const ducked = ["paused", "codex", "map", "dialogue", "shop", "levelup", "lore", "confirm", "dead", "victory", "intro"].includes(mode);
     try { this.audio.setPaused(ducked); } catch (e) { /* ignore */ }
@@ -785,6 +796,9 @@ class Game {
     document.body.classList.toggle("touch-play", mode === "playing");
     if (mode === "playing") this.el.game.classList.add("playing");
     else this.el.game.classList.remove("playing");
+    if (mode === "playing" && this.fpsView && this.fpsView.enabled) {
+      setTimeout(() => { if (this.fpsView && this.fpsView.enabled && this.mode === "playing") this.fpsView.requestLock(); }, 40);
+    }
   }
 
   clearInput() {
@@ -851,6 +865,11 @@ class Game {
 
   showTitle() {
     document.body.classList.remove("boss-fight");
+    if (this.fpsActive()) {
+      this.fpsView.enabled = false;
+      this.fpsView.releaseLock();
+    }
+    this.updateViewButtons();
     this.el.titleScreen.classList.remove("hidden");
     this.el.hud.classList.add("hidden");
     this.hideAllOverlays();
@@ -909,6 +928,7 @@ class Game {
     this.hideOverlay("introScreen");
     this.el.hud.classList.remove("hidden");
     this.setMode("playing");
+    this.autoEnableFps();
     this.audio.unlock().catch(() => {});
     try { this.audio.setMode("explore"); } catch (e) { /* ignore */ }
     this.snapCamera();
@@ -936,6 +956,7 @@ class Game {
     this.hideOverlay("loadingScreen");
     this.el.hud.classList.remove("hidden");
     this.setMode("playing");
+    this.autoEnableFps();
     try { this.audio.setMode("explore"); } catch (e) { /* ignore */ }
     this.snapCamera();
     this.showCoach("С возвращением, Странник. <b>Tab</b> — карта и обелиски, <b>F</b> — взаимодействие.");
@@ -991,6 +1012,11 @@ class Game {
 
   returnToTitle() {
     this.saveGame(true);
+    if (this.fpsActive()) {
+      this.fpsView.enabled = false;
+      this.fpsView.releaseLock();
+    }
+    this.updateViewButtons();
     this.el.hud.classList.add("hidden");
     this.hideAllOverlays();
     this.el.titleScreen.classList.remove("hidden");
@@ -1424,6 +1450,7 @@ class Game {
     this.click("btnPauseCodex", () => this.pauseToCodex());
     this.click("btnPauseMenu", () => this.pauseToMenu());
     this.click("btnPause", () => this.openPause());
+    this.click("btnView3d", () => this.toggleViewMode());
     this.click("btnSound", () => this.toggleMute());
     this.click("btnCoachClose", () => { this.coachDismissed = true; this.el.coach.classList.add("hidden"); });
     this.click("btnDialogueContinue", () => this.advanceDialogue());
@@ -1521,6 +1548,7 @@ class Game {
     this.zoom = clamp(z, 0.62, 1.55);
     if (!this.mouse.sx && !this.mouse.sy) { this.mouse.sx = w * 0.62; this.mouse.sy = h * 0.42; }
     this.mapDirty = true;
+    if (this.fpsView) this.fpsView.resize();
   }
 
   onKeyDown(e) {
@@ -2122,6 +2150,81 @@ class Game {
     else if (kind === "h") this.usePotion();
   }
 
+  /* ---------- 3D-режим от первого лица ---------- */
+
+  fpsActive() {
+    return !!(this.fpsView && this.fpsView.enabled);
+  }
+
+  updateViewButtons() {
+    const on = this.fpsActive();
+    document.body.classList.toggle("view-fps", on);
+    const btn = this.el.btnView3d;
+    if (btn) {
+      btn.classList.toggle("active", on);
+      const label = btn.querySelector("span");
+      if (label) label.textContent = on ? "Изометрическая камера (2D)" : "3D от первого лица";
+    }
+    if (this.el.fpsCrosshair) this.el.fpsCrosshair.classList.toggle("hidden", !on);
+    if (!on && this.el.fpsHint) this.el.fpsHint.classList.add("hidden");
+  }
+
+  async toggleViewMode() {
+    if (this.touchMode) {
+      this.toast("3D-режим", "На сенсорных экранах остаётся изометрическая камера — она удобнее для пальцев.", "", "warn");
+      return;
+    }
+    const enable = !this.fpsActive();
+    if (enable) {
+      if (!this.fpsView) {
+        if (!this._fpsPromise) {
+          this._fpsPromise = (async () => {
+            try {
+              const mod = await import("./fps.js");
+              if (!this.fpsView) {
+                this.fpsView = new mod.FPSView(this);
+                this.fpsView.resize();
+              }
+              return true;
+            } catch (err) {
+              console.error("Aetheria 3D init failed", err);
+              this.toast("Ошибка 3D", "Браузер не смог создать WebGL-сцену.", "", "warn");
+              return false;
+            }
+          })();
+        }
+        const ok = await this._fpsPromise;
+        if (!ok || !this.fpsView) return;
+        if (this.fpsActive()) return; // уже включили в параллельном вызове — не переключаем обратно
+      }
+      if (this.fpsActive()) return;
+      this.fpsView.enabled = true;
+      this.viewMode = "fps";
+      this.settings.view = "fps";
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)); } catch (e) { /* ignore */ }
+      this.updateViewButtons();
+      this.resize();
+      if (this.mode === "playing") {
+        this.toast("3D-режим", "Вид от первого лица. Esc — пауза, клик — захват мыши.", "", "gold");
+        this.fpsView.requestLock();
+      }
+    } else {
+      this.fpsView.enabled = false;
+      this.fpsView.releaseLock();
+      this.viewMode = "2d";
+      this.settings.view = "2d";
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.settings)); } catch (e) { /* ignore */ }
+      this.updateViewButtons();
+      if (this.mode === "playing") this.toast("Камера", "Изометрический вид (2D).", "", "gold");
+    }
+  }
+
+  autoEnableFps() {
+    if (this.touchMode || this.viewMode !== "fps") return;
+    if (this.fpsActive()) return;
+    this.toggleViewMode();
+  }
+
   getMoveVector() {
     let x = 0, y = 0;
     if (this.keys.has("KeyD") || this.keys.has("ArrowRight")) x += 1;
@@ -2147,6 +2250,13 @@ class Game {
     if (p.mana < 12) { this.playerNoMana(); return; }
     const m = this.getMoveVector();
     let dx = m.x, dy = m.y;
+    if (this.fpsActive()) {
+      const yaw = this.fpsView.yaw;
+      const fwx = -Math.sin(yaw), fwy = -Math.cos(yaw);
+      const rx = Math.cos(yaw), ry = -Math.sin(yaw);
+      dx = m.x * rx + (-m.y) * fwx;
+      dy = m.x * ry + (-m.y) * fwy;
+    }
     if (m.len < 0.15) { dx = Math.cos(p.aim); dy = Math.sin(p.aim); }
     const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
     p.mana -= 12;
@@ -3061,18 +3171,29 @@ class Game {
     } else if (p.ultFired) {
       p.ultFired = false;
     }
-    const move = this.getMoveVector();
+    let move = this.getMoveVector();
     // Прицеливание.
-    if (this.touchMode) {
+    if (this.fpsActive()) {
+      // Вид от первого лица: движение относительно камеры, прицел — в центр экрана.
+      const yaw = this.fpsView.yaw;
+      const fwx = -Math.sin(yaw), fwy = -Math.cos(yaw);
+      const rx = Math.cos(yaw), ry = -Math.sin(yaw);
+      const mx = move.x * rx + (-move.y) * fwx;
+      const my = move.x * ry + (-move.y) * fwy;
+      move = { x: mx, y: my, len: move.len };
+      p.aim = Math.atan2(fwy, fwx);
+    } else if (this.touchMode) {
       const target = this.nearestEnemy(p.x, p.y - 30, 760);
       if (target) {
         const c = this.enemyCenter(target);
         p.aim = Math.atan2(c.y - (p.y - 30), c.x - p.x);
       } else if (move.len > 0.2) p.aim = Math.atan2(move.y, move.x);
     } else {
-      const wx = this.cam.x + (this.mouse.sx - this.W / 2) / this.zoom;
-      const wy = this.cam.y + (this.mouse.sy - this.H / 2) / this.zoom;
-      p.aim = Math.atan2(wy - (p.y - 28), wx - p.x);
+      if (this.mouse.sx !== null) {
+        const wx = this.cam.x + (this.mouse.sx - this.W / 2) / this.zoom;
+        const wy = this.cam.y + (this.mouse.sy - this.H / 2) / this.zoom;
+        p.aim = Math.atan2(wy - (p.y - 28), wx - p.x);
+      }
     }
     const ca = Math.cos(p.aim);
     if (Math.abs(ca) > 0.12) p.facing = ca >= 0 ? 1 : -1;
@@ -3592,9 +3713,13 @@ class Game {
     if (this.mode === "playing") this.update(dt);
     else if (this.mode === "dialogue") this.updateDialogue(dt);
     if (this.player) {
-      const camDt = this.mode === "playing" ? dt : 0;
-      this.updateCamera(camDt);
-      this.renderWorld(dt);
+      if (this.fpsActive()) {
+        this.fpsView.update(this.mode === "playing" ? dt : 0, this.visualTime);
+      } else {
+        const camDt = this.mode === "playing" ? dt : 0;
+        this.updateCamera(camDt);
+        this.renderWorld(dt);
+      }
       this.updateHUD(dt);
     }
   }

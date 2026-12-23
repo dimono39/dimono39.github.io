@@ -104,6 +104,9 @@
 
 <div id="app">
   <canvas id="game" aria-label="Игровой мир Аэтерии"></canvas>
+  <canvas id="game3d" aria-label="Мир Аэтерии в 3D от первого лица"></canvas>
+  <div id="fpsCrosshair" class="hidden"><span></span></div>
+  <div id="fpsHint" class="hidden">Кликните по экрану, чтобы захватить мышь · <b>Esc</b> — пауза</div>
 
   <!-- ============================================================
        HUD
@@ -313,6 +316,7 @@
       <div class="pause-grid">
         <div class="pause-col">
           <button id="btnResume" class="btn btn-primary"><svg class="icon"><use href="#i-play"></use></svg><span>Вернуться в мир</span></button>
+          <button id="btnView3d" class="btn btn-secondary"><svg class="icon"><use href="#i-settings"></use></svg><span>3D от первого лица</span></button>
           <button id="btnPauseCodex" class="btn btn-secondary"><svg class="icon"><use href="#i-book"></use></svg><span>Кодекс и управление</span></button>
           <button id="btnPauseMenu" class="btn btn-ghost"><svg class="icon"><use href="#i-map"></use></svg><span>Сохранить и выйти</span></button>
         </div>
