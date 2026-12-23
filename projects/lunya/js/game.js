@@ -3496,6 +3496,7 @@
    *  Главный цикл
    * ------------------------------------------------------------------ */
   let lastFrame = 0;
+  let debugFrozen = false;
   function adaptQuality(rawDt) {
     if (mode === 'paused' || document.hidden) return;
     quality.acc += rawDt;
@@ -3524,6 +3525,7 @@
 
   function frame(now) {
     requestAnimationFrame(frame);
+    if (debugFrozen) { lastFrame = 0; return; }
     if (!lastFrame) lastFrame = now;
     const rawDt = clamp((now - lastFrame) / 1000, 0.0005, 0.1);
     lastFrame = now;
@@ -3621,6 +3623,13 @@
     get view() { return view; },
     get level() { return activeLevel; },
     get levels() { return save.levels; },
+    freeze: (on) => { debugFrozen = !!on; lastFrame = 0; },
+    stepRender: (dt) => {
+      if (!debugFrozen) return false;
+      dt = dt || 1 / 60;
+      advance(dt); updateCamera(dt); updateHud(); render(); drawFx();
+      return true;
+    },
     CFG, start: startRun, menu: showMenu, press, release, pause: pauseGame, resume: resumeGame,
     step: (dt, n) => {
       dt = dt || 1 / 60; n = n || 1;
