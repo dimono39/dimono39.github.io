@@ -389,6 +389,36 @@
       });
     }
 
+    powerPickup() {
+      const t = this._sfx(); if (t === null) return;
+      [62, 66, 69, 74, 78, 81, 86, 90].forEach((n, i) => {
+        this._osc('triangle', midi(n), t + i * 0.045, 0.42, 0.11, this.sfxBus, { attack: 0.006, send: 0.32 });
+        this._osc('sine', midi(n + 12), t + i * 0.045 + 0.01, 0.3, 0.04, this.sfxBus, {});
+      });
+      this._noise(t, 0.5, 0.07, 'bandpass', 700, this.sfxBus, { to: 5000, attack: 0.16, q: 0.7 });
+      this._osc('sine', midi(50), t, 0.7, 0.13, this.sfxBus, { attack: 0.02 });
+    }
+
+    powerEnd() {
+      const t = this._sfx(); if (t === null) return;
+      [86, 81, 78].forEach((n, i) => {
+        this._osc('sine', midi(n), t + i * 0.07, 0.25, 0.05, this.sfxBus, {});
+      });
+    }
+
+    complete() {
+      const t = this._sfx(); if (t === null) return;
+      const melody = [74, 78, 81, 86, 90, 86, 90, 93, 98];
+      melody.forEach((n, i) => {
+        this._osc('triangle', midi(n), t + i * 0.09, 0.55, 0.12, this.sfxBus, { attack: 0.008, send: 0.4 });
+        this._osc('sine', midi(n + 12), t + i * 0.09 + 0.01, 0.4, 0.04, this.sfxBus, {});
+      });
+      [50, 57, 62, 66, 69].forEach((n) => {
+        this._osc('triangle', midi(n), t + 0.18, 1.5, 0.055, this.sfxBus, { attack: 0.12, send: 0.3 });
+      });
+      this._noise(t + 0.05, 0.75, 0.06, 'bandpass', 1800, this.sfxBus, { to: 6500, attack: 0.2, q: 0.7 });
+    }
+
     zone() {
       const t = this._sfx(); if (t === null) return;
       [62, 69, 74, 78].forEach((n, i) => {

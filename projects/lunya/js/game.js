@@ -27,6 +27,12 @@
   function mixRgb(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
   function rgbCss(c, a) { return a === undefined ? `rgb(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)})` : `rgba(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)},${a})`; }
   function randSign() { return rnd() < 0.5 ? -1 : 1; }
+  function haptic(pattern) {
+    try {
+      if (!navigator.vibrate || !touchSeen) return;
+      navigator.vibrate(pattern);
+    } catch (e) { /* вибрация не поддерживается */ }
+  }
 
   /* ------------------------------------------------------------------ *
    *  DOM
@@ -37,12 +43,21 @@
     hudScore: $('hud-score'), hudDist: $('hud-dist'), hudBest: $('hud-best'), btnPause: $('btn-pause'),
     hint: $('hint'), zoneToast: $('zone-toast'), zoneName: $('zone-name'), comboToast: $('combo-toast'),
     screenMenu: $('screen-menu'), menuBest: $('menu-best'), menuDust: $('menu-dust'), btnPlay: $('btn-play'),
-    btnGarage: $('btn-garage'), btnSound: $('btn-sound'),
+    btnGarage: $('btn-garage'), btnSound: $('btn-sound'), btnWorlds: $('btn-worlds'),
+    menuWorld: $('menu-world'), menuWorldNote: $('menu-world-note'), menuDot: document.querySelector('#screen-menu .world-dot'),
     screenGarage: $('screen-garage'), btnGarageBack: $('btn-garage-back'), garageDust: $('garage-dust'), skinList: $('skin-list'),
+    screenWorlds: $('screen-worlds'), btnWorldsBack: $('btn-worlds-back'), worldsDust: $('worlds-dust'), worldList: $('world-list'),
     screenPause: $('screen-pause'), btnResume: $('btn-resume'), btnRestart: $('btn-restart'), btnPauseSound: $('btn-pause-sound'), btnPauseMenu: $('btn-pause-menu'),
     screenOver: $('screen-over'), overNewRecord: $('over-new-record'), overScore: $('over-score'), overDist: $('over-dist'),
     overStars: $('over-stars'), overCombo: $('over-combo'), overBest: $('over-best'), overDust: $('over-dust'),
+    overKicker: $('over-kicker'), btnOverShare: $('btn-over-share'), btnCompleteShare: $('btn-complete-share'), btnCompleteMenu: $('btn-complete-menu'),
     btnRetry: $('btn-retry'), btnOverGarage: $('btn-over-garage'), btnOverMenu: $('btn-over-menu'),
+    screenComplete: $('screen-complete'), completeNewRecord: $('complete-new-record'), completeTitle: $('complete-title'),
+    completeScore: $('complete-score'), completeMedals: $('complete-medals'), completeNote: $('complete-note'),
+    completeDist: $('complete-dist'), completeTime: $('complete-time'), completeStars: $('complete-stars'), completeBest: $('complete-best'),
+    completeDust: $('complete-dust'), btnCompleteNext: $('btn-complete-next'), btnCompleteRetry: $('btn-complete-retry'), btnCompleteWorlds: $('btn-complete-worlds'),
+    goalbar: $('goalbar'), goalFill: $('goalbar-fill'), power: $('power'), powerFill: $('power-fill'), powerTime: $('power-time'),
+    zoneLabel: $('zone-label'),
     toast: $('toast'), loading: $('loading'), fatal: $('fatal'), fatalText: $('fatal-text')
   };
 
@@ -66,11 +81,12 @@
   const SFX = new window.LunyaAudio();
 
   const SAVE_KEY = 'lunya_save_v1';
-  const DEFAULT_SAVE = { best: 0, bestDist: 0, dust: 0, owned: ['lunya'], skin: 'lunya', sound: true, runs: 0 };
+  const LEVEL_IDS = ['meadows', 'moon', 'caves', 'sunset', 'aurora', 'garden', 'endless'];
+  const DEFAULT_SAVE = { best: 0, bestDist: 0, dust: 0, owned: ['lunya'], skin: 'lunya', sound: true, runs: 0, selectedLevel: 'meadows', levels: {} };
   let save = loadSave();
 
   function loadSave() {
-    const d = Object.assign({}, DEFAULT_SAVE, { owned: ['lunya'] });
+    const d = Object.assign({}, DEFAULT_SAVE, { owned: ['lunya'], levels: {} });
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return d;
@@ -86,11 +102,28 @@
       }
       if (!d.owned.includes('lunya')) d.owned.push('lunya');
       d.skin = (typeof obj.skin === 'string' && d.owned.includes(obj.skin)) ? obj.skin : 'lunya';
+      d.selectedLevel = (typeof obj.selectedLevel === 'string' && LEVEL_IDS.includes(obj.selectedLevel)) ? obj.selectedLevel : 'meadows';
+      if (obj.levels && typeof obj.levels === 'object') {
+        for (const id of LEVEL_IDS) {
+          const src = obj.levels[id];
+          if (!src || typeof src !== 'object') continue;
+          d.levels[id] = {
+            done: !!src.done,
+            best: Math.max(0, Number(src.best) || 0),
+            stars: Math.max(0, Number(src.stars) || 0),
+            time: Math.max(0, Number(src.time) || 0),
+            medals: clamp(Math.floor(Number(src.medals) || 0), 0, 3)
+          };
+        }
+      }
     } catch (e) { /* приватный режим или повреждённые данные — играем с нуля */ }
     return d;
   }
   function saveGame() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* ignore */ }
+  }
+  function freshSave() {
+    return Object.assign({}, DEFAULT_SAVE, { owned: ['lunya'], levels: {} });
   }
 
   /* ------------------------------------------------------------------ *
@@ -150,10 +183,17 @@
     gravity: 30, holdGravity: 13.2, jumpVel: 10.6, jumpHold: 0.24,
     airJumpVel: 9.9, airJumpHold: 0.20,
     halfW: 0.34, heroCenter: 0.7, heroHeight: 1.05,
-    starR: 0.92, pickupR: 1.02,
+    starR: 0.92, pickupR: 1.02, powerR: 1.7,
     fallDrop: 5.7, biomeLen: 330, trans: 24,
     startX0: -8, startX1: 13, depth: 2.6
   };
+  const BASE_PHYS = {
+    gravity: CFG.gravity, holdGravity: CFG.holdGravity, jumpVel: CFG.jumpVel, jumpHold: CFG.jumpHold,
+    airJumpVel: CFG.airJumpVel, airJumpHold: CFG.airJumpHold
+  };
+  const POWER_TIME = 6.0;      // длительность неуязвимости, сек
+  const LEVEL_CLEAR_BONUS = 20; // пыль за первое прохождение уровня
+  const MEDAL_BONUS = 10;       // пыль за каждую новую медаль
   const LIGHT_DIR = (function () { const v = [-0.36, 0.82, 0.48]; const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; })();
 
   function speedAt(x) {
@@ -212,8 +252,16 @@
     for (const k of ENV_COLOR_KEYS) o[k] = mixRgb(a[k], b[k], t);
     return o;
   }
+  const MOON_ENV = makeBiome({
+    name: 'Луна-9',
+    skyTop: '#02030d', skyBottom: '#16274c', horizon: '#9fd8ff', fog: '#131c35', sun: '#eef7ff', light: '#dbe9ff', ambient: '#5c6c9e',
+    rim: '#8ed2ff', top: '#b8c5e4', edge: '#75e6ff', side: '#3a4664', rock: '#1c2137',
+    canopy: '#a9c8ff', trunk: '#4b5878', crystal: '#8ce8ff', accent: '#ffd66b',
+    planetA: '#5fa8ff', planetB: '#7fe3c0', ring: '#d6e8ff', nebula: '#5d7dff', aurora: 0.05, sunSize: 0.032
+  });
+  let activeLevel = null;
   /* Плавный переход между биомами: окно 2*trans вокруг каждой границы. */
-  function envAt(x) {
+  function cycleEnvAt(x) {
     x = Math.max(0, x);
     const L = CFG.biomeLen, T = CFG.trans, N = BIOMES.length;
     const i = Math.floor(x / L), local = x - i * L;
@@ -222,7 +270,75 @@
     if (local > L - T) return mixEnv(cur, next, (local - (L - T)) / (2 * T));
     return cur;
   }
+  /* В обычном уровне среда постоянная, в «Бесконечности» — биомы сменяют друг друга. */
+  function envAt(x) {
+    if (activeLevel && !activeLevel.cycle) return activeLevel.env;
+    return cycleEnvAt(x);
+  }
   function zoneName(index) { return BIOMES[((index % BIOMES.length) + BIOMES.length) % BIOMES.length].name; }
+
+  /* ------------------------------------------------------------------ *
+   *  Миры (уровни)
+   * ------------------------------------------------------------------ */
+  const LEVELS = [
+    {
+      id: 'meadows', name: 'Лунные луга', short: 'Тёплый старт: розовые закаты и первые рекорды',
+      env: BIOMES[0], target: 200, gravityScale: 1, gapMul: 1, lenMul: 1,
+      movingChance: 0.14, crumbleChance: 0.12, obstacleChance: 0.33, enemyChance: 0.14, noRing: false
+    },
+    {
+      id: 'moon', name: 'Луна-9', short: 'Гравитация 0.72g: прыгай выше и лети дольше',
+      env: MOON_ENV, target: 240, gravityScale: 0.72, gapMul: 1.08, lenMul: 1.04,
+      movingChance: 0.14, crumbleChance: 0.10, obstacleChance: 0.34, enemyChance: 0.14, noRing: true
+    },
+    {
+      id: 'caves', name: 'Кристальные пещеры', short: 'Шипы, движущиеся острова и сияющие кристаллы',
+      env: BIOMES[1], target: 280, gravityScale: 1, gapMul: 1.02, lenMul: 1,
+      movingChance: 0.22, crumbleChance: 0.20, obstacleChance: 0.42, enemyChance: 0.18, noRing: false
+    },
+    {
+      id: 'sunset', name: 'Закатный океан', short: 'Быстрый закат и длинные пропасти',
+      env: BIOMES[2], target: 320, gravityScale: 0.93, gapMul: 1.05, lenMul: 1.02,
+      movingChance: 0.16, crumbleChance: 0.14, obstacleChance: 0.37, enemyChance: 0.17, noRing: false
+    },
+    {
+      id: 'aurora', name: 'Северное сияние', short: 'Лёгкие прыжки под зелёными лучами',
+      env: BIOMES[3], target: 360, gravityScale: 0.86, gapMul: 1.04, lenMul: 1.02,
+      movingChance: 0.16, crumbleChance: 0.16, obstacleChance: 0.38, enemyChance: 0.18, noRing: false
+    },
+    {
+      id: 'garden', name: 'Космический сад', short: 'Финальное испытание среди золотых деревьев',
+      env: BIOMES[4], target: 420, gravityScale: 1, gapMul: 1.05, lenMul: 1.02,
+      movingChance: 0.18, crumbleChance: 0.18, obstacleChance: 0.44, enemyChance: 0.20, noRing: false
+    },
+    {
+      id: 'endless', name: 'Бесконечность', short: 'Все миры по кругу. Сколько продержишься?',
+      env: BIOMES[0], target: 0, gravityScale: 1, gapMul: 1, lenMul: 1,
+      movingChance: 0.14, crumbleChance: 0.14, obstacleChance: 0.38, enemyChance: 0.16, noRing: false, cycle: true
+    }
+  ];
+  const LEVEL_BY_ID = {};
+  LEVELS.forEach((lv, i) => {
+    lv.number = i + 1;
+    lv.cycle = !!lv.cycle;
+    lv.medals = true;
+    lv.nextId = (i + 1 < LEVELS.length) ? LEVELS[i + 1].id : null;
+    LEVEL_BY_ID[lv.id] = lv;
+  });
+  function gravityText(scale) {
+    return 'гравитация ' + (Math.abs(scale - 1) < 0.001 ? '1.0' : scale.toFixed(2).replace(/0$/, '')) + 'g';
+  }
+  function getSelectedLevel() { return LEVEL_BY_ID[save.selectedLevel] || LEVELS[0]; }
+  function applyLevelPhysics(lv) {
+    const gs = lv && lv.gravityScale ? lv.gravityScale : 1;
+    const root = Math.sqrt(gs);
+    CFG.gravity = BASE_PHYS.gravity * gs;
+    CFG.holdGravity = BASE_PHYS.holdGravity * gs;
+    CFG.jumpVel = BASE_PHYS.jumpVel * root;
+    CFG.airJumpVel = BASE_PHYS.airJumpVel * root;
+    CFG.jumpHold = BASE_PHYS.jumpHold / root;
+    CFG.airJumpHold = BASE_PHYS.airJumpHold / root;
+  }
 
   /* ------------------------------------------------------------------ *
    *  Меши
@@ -266,21 +382,22 @@
   /* ------------------------------------------------------------------ *
    *  Состояние
    * ------------------------------------------------------------------ */
-  let mode = 'menu'; // menu | playing | paused | dying | over
+  let mode = 'menu'; // menu | playing | paused | dying | over | complete
   const world = {
     time: 0,
     platforms: [], stars: [], pickups: [], obstacles: [], enemies: [], bg: [], particles: [], texts: [],
-    gen: { nextX: CFG.startX1, lastX1: CFG.startX1, lastY: 0, count: 0, lastHeartX: -9999, lastShieldX: -9999 },
-    bgCursor: -35
+    gen: { nextX: CFG.startX1, lastX1: CFG.startX1, lastY: 0, count: 0, lastHeartX: -9999, lastShieldX: -9999, lastPowerX: -9999, powerSpawned: false },
+    bgCursor: -35, goal: null
   };
   const P = {
     x: 0, y: 0, vy: 0, onGround: true, ground: null, airJumps: 1, hold: 0, holding: false,
-    squash: 0, runPhase: 0, safeY: 0, invuln: 0, shield: 0, health: 3,
+    squash: 0, runPhase: 0, safeY: 0, invuln: 0, shield: 0, power: 0, health: 3,
     dead: false, deathRot: 0, spinT: 0, blinkT: 2.2, blink: 0, trailAcc: 0
   };
   const run = {
     time: 0, dist: 0, score: 0, bonus: 0, stars: 0, dust: 0, chain: 0, mult: 1, bestMult: 1, speed: CFG.speedStart,
-    skip: 0, zone: 0, zoneUntil: -1, liveRecord: false, recordPlayed: false, deathT: 0, overAt: 0
+    skip: 0, zone: 0, zoneUntil: -1, liveRecord: false, recordPlayed: false, deathT: 0, overAt: 0,
+    levelId: 'meadows', completeAt: 0, completeNextId: null, completeReward: 0, completeMedals: 0
   };
   const input = { down: false, source: null, pointerId: null, keyCode: null };
 
@@ -291,7 +408,10 @@
   };
 
   let loadingHidden = false;
+  let touchSeen = false; // вибрация — только после первого касания экрана
   let garageReturn = 'menu';
+  let worldsReturn = 'menu';
+  let completeAt = 0;
   let toastTimer = 0;
   let overAt = 0;
 
@@ -352,17 +472,18 @@
   }
   function emitTrail(dt) {
     P.trailAcc += dt;
-    const interval = P.onGround ? 0.045 : 0.028;
+    const powered = P.power > 0;
+    const interval = (P.onGround ? 0.045 : 0.028) * (powered ? 0.55 : 1);
     if (P.trailAcc < interval) return;
     P.trailAcc = 0;
-    const tr = skin.C.trail;
-    const strong = P.onGround ? 0.55 : 0.95;
+    const tr = powered ? [1.0, 0.84, 0.42] : skin.C.trail;
+    const strong = (P.onGround ? 0.55 : 0.95) * (powered ? 1.15 : 1);
     const c = mixRgb(tr, [1, 1, 1], rnd() * 0.35);
     const l = 0.22 + rnd() * 0.18;
     addParticle({
       x: P.x - 0.24 - rnd() * 0.16, y: P.y + 0.52 + rnd() * 0.4, z: (rnd() - 0.5) * 0.35,
       vx: -1.0 - rnd() * 1.4, vy: 0.15 + rnd() * 0.5, vz: (rnd() - 0.5) * 0.5,
-      life: l, maxLife: l, size: 0.17 + rnd() * 0.16,
+      life: l, maxLife: l, size: (0.17 + rnd() * 0.16) * (powered ? 1.25 : 1),
       r: c[0], g: c[1], b: c[2], a: strong, grav: -1.2, drag: 1.2
     });
   }
@@ -526,14 +647,16 @@
 
   function generatePlatform() {
     const g = world.gen;
+    const lv = activeLevel || LEVEL_BY_ID.endless;
     const d = g.nextX;
     const prevX1 = g.lastX1, prevY = g.lastY;
     const diff = clamp((d - 40) / 1400, 0, 1);
-    let gap = 2.0 + rnd() * (0.9 + diff * 1.1);
-    if (d < 32) gap = 1.9 + rnd() * 0.7;
-    let len = 5.0 + rnd() * 2.8 - diff * 0.5;
-    len = Math.max(len, 4.3);
-    if (rnd() < 0.14) len += 1.4 + rnd() * 1.4;
+    const gapMul = lv.gapMul || 1, lenMul = lv.lenMul || 1;
+    let gap = (2.0 + rnd() * (0.9 + diff * 1.1)) * gapMul;
+    if (d < 32) gap = (1.9 + rnd() * 0.7) * gapMul;
+    let len = (5.0 + rnd() * 2.8 - diff * 0.5) * lenMul;
+    len = Math.max(len, 4.3 * lenMul);
+    if (rnd() < 0.14) len += (1.4 + rnd() * 1.4) * lenMul;
 
     let dy = 0;
     if (d >= 40) {
@@ -548,15 +671,25 @@
     y = clamp(y, -2.6, 6.6);
 
     let kind = 'normal';
-    if (d > 230 && rnd() < 0.15) kind = 'crumble';
-    else if (d > 135 && rnd() < 0.14) kind = 'moving';
+    const movingChance = lv.movingChance === undefined ? 0.14 : lv.movingChance;
+    const crumbleChance = lv.crumbleChance === undefined ? 0.14 : lv.crumbleChance;
+    if (d > 230 && rnd() < crumbleChance) kind = 'crumble';
+    else if (d > 135 && rnd() < movingChance) kind = 'moving';
     const moveAmp = kind === 'moving' ? 0.45 + rnd() * 0.55 : 0;
     const moveSpeed = kind === 'moving' ? 1.25 + rnd() * 0.8 : 0;
     const phase = rnd() * TAU;
 
     const x0 = g.nextX + gap, x1 = x0 + len;
+    /* Платформа, на которой стоит финишные врата, всегда обычная и без препятствий. */
+    let finishHere = false;
+    if (world.goal && !world.goal.platform && x1 >= world.goal.x - 0.01) {
+      finishHere = true;
+      kind = 'normal';
+      if (world.goal.x < x0 + 1.0) world.goal.x = x0 + 1.0;
+    }
     const p = makePlatform(x0, x1, y, kind, { moveAmp, moveSpeed, phase });
     world.platforms.push(p);
+    if (finishHere) { world.goal.platform = p; world.goal.y = y; }
 
     /* Звёздная арка над пропастью */
     const arcChance = d < 40 ? 1 : 0.74;
@@ -573,10 +706,10 @@
     /* Особенности платформы */
     let special = null;
     const pad = 1.95 + diff * 0.45;
-    if (kind === 'normal' && d > 55) {
+    if (kind === 'normal' && d > 55 && !finishHere) {
       const r = rnd();
-      const obstacleChance = 0.38;
-      const enemyChance = d > 120 ? 0.16 : 0;
+      const obstacleChance = lv.obstacleChance === undefined ? 0.38 : lv.obstacleChance;
+      const enemyChance = d > 120 ? (lv.enemyChance === undefined ? 0.16 : lv.enemyChance) : 0;
       if (len >= 5.7 && r < obstacleChance) {
         const ox = pad + rnd() * (len - pad * 2);
         const w = 0.82, h = 0.86 + rnd() * 0.24;
@@ -592,8 +725,14 @@
       }
     }
 
-    if (!special && kind === 'normal') {
-      if (d > 150 && d - g.lastShieldX > 155 && rnd() < 0.44) {
+    if (!special && kind === 'normal' && !finishHere) {
+      /* Первый бонус неуязвимости гарантированно встречается до ~100 м,
+         дальше — с шансом примерно раз в 160–300 м. */
+      if ((!g.powerSpawned && d > 85 && len >= 4.5) ||
+          (d > 140 && d - g.lastPowerX > 160 && rnd() < 0.38)) {
+        addPickup('power', x0 + len * 0.5, y + 1.62, p, envAt(x0 + len * 0.5));
+        g.lastPowerX = d; g.powerSpawned = true; special = 'power';
+      } else if (d > 150 && d - g.lastShieldX > 155 && rnd() < 0.44) {
         addPickup('shield', x0 + len * 0.5, y + 1.45, p, envAt(x0 + len * 0.5));
         g.lastShieldX = d; special = 'shield';
       } else if (d > 95 && d - g.lastHeartX > 240 && rnd() < 0.55) {
@@ -620,7 +759,8 @@
     world.obstacles.length = 0; world.enemies.length = 0; world.bg.length = 0;
     world.particles.length = 0; world.texts.length = 0;
     world.bgCursor = -35;
-    world.gen = { nextX: CFG.startX1, lastX1: CFG.startX1, lastY: 0, count: 0, lastHeartX: -9999, lastShieldX: -9999 };
+    world.goal = (activeLevel && activeLevel.target > 0) ? { x: activeLevel.target, y: 0, platform: null } : null;
+    world.gen = { nextX: CFG.startX1, lastX1: CFG.startX1, lastY: 0, count: 0, lastHeartX: -9999, lastShieldX: -9999, lastPowerX: -9999, powerSpawned: false };
     const start = makePlatform(CFG.startX0, CFG.startX1, 0, 'start', {});
     world.platforms.push(start);
     let guard = 0;
@@ -658,13 +798,16 @@
   function resetPlayer() {
     P.x = 0; P.y = 0; P.vy = 0; P.onGround = true; P.ground = world.platforms[0] || null;
     P.airJumps = 1; P.hold = 0; P.holding = false; P.squash = 0; P.runPhase = 0; P.safeY = 0;
-    P.invuln = 0; P.shield = 0; P.health = 3; P.dead = false; P.deathRot = 0; P.spinT = 0;
+    P.invuln = 0; P.shield = 0; P.power = 0; P.health = 3; P.dead = false; P.deathRot = 0; P.spinT = 0;
     P.blinkT = 2 + rnd() * 2; P.blink = 0; P.trailAcc = 0;
   }
   function resetRun() {
     run.time = 0; run.dist = 0; run.score = 0; run.bonus = 0; run.stars = 0; run.dust = 0;
     run.chain = 0; run.mult = 1; run.bestMult = 1; run.speed = CFG.speedStart; run.skip = 0;
-    run.zone = 0; run.zoneUntil = -1; run.liveRecord = false; run.recordPlayed = false; run.deathT = 0; run.overAt = 0;
+    run.zone = (activeLevel && activeLevel.cycle) ? 0 : -1; run.zoneUntil = -1;
+    run.liveRecord = false; run.recordPlayed = false; run.deathT = 0; run.overAt = 0;
+    run.levelId = activeLevel ? activeLevel.id : 'meadows';
+    run.completeAt = 0; run.completeNextId = null; run.completeReward = 0; run.completeMedals = 0;
   }
   function inputReset() {
     input.down = false; input.source = null; input.pointerId = null; input.keyCode = null;
@@ -774,6 +917,16 @@
       }
     }
     if (P.invuln > 0) P.invuln = Math.max(0, P.invuln - dt);
+    if (P.power > 0) {
+      P.power -= dt;
+      if (P.power <= 0) {
+        P.power = 0;
+        P.invuln = Math.max(P.invuln, 0.6);
+        addText('ЗАРЯД ВЫШЕЛ', P.x, P.y + 2.0, 0, '#ffe7b0', { size: 19, life: 0.9 });
+        burst(P.x, P.y + 0.8, 0, 10, [1.0, 0.85, 0.45], [1, 1, 1], { speed: 2.4, life: 0.5, size: 0.28, grav: 1, up: 0.4 });
+        SFX.powerEnd();
+      }
+    }
   }
 
   function findNextSafePlatform(fromX) {
@@ -810,8 +963,18 @@
   }
 
   function onFall() {
+    if (P.power > 0) {
+      if (teleportToNextPlatform()) {
+        addText('ПАРИТ!', P.x, P.y + 2.2, 0, '#ffe38a', { size: 26, life: 1.0 });
+        burst(P.x, P.y + 0.7, 0, 18, [1.0, 0.85, 0.45], [1, 1, 1], { speed: 3.8, life: 0.7, size: 0.34, grav: 1, up: 0.5 });
+        haptic(12);
+        SFX.respawn();
+        return;
+      }
+    }
     resetChain();
     SFX.fall();
+    haptic(35);
     if (P.shield > 0) {
       P.shield = 0;
       if (teleportToNextPlatform()) {
@@ -890,16 +1053,18 @@
   }
 
   function damagePlayer(source) {
-    if (mode !== 'playing' || P.invuln > 0 || P.dead) return;
+    if (mode !== 'playing' || P.invuln > 0 || P.power > 0 || P.dead) return;
     resetChain();
     if (P.shield > 0) {
       P.shield = 0; P.invuln = 1.4; cam.shake = Math.max(cam.shake, 0.28);
+      haptic(20);
       addText('ЩИТ!', P.x, P.y + 1.9, 0, '#8ff3ff', { size: 26, life: 1.0 });
       burst(P.x, P.y + 0.8, 0, 20, [0.45, 0.95, 1.0], [1, 1, 1], { speed: 3.8, life: 0.7, size: 0.34, grav: 2, up: 0.4 });
       SFX.shieldBreak();
       return;
     }
     P.health--; P.invuln = 1.75; cam.shake = Math.max(cam.shake, 0.4);
+    haptic(40);
     hurtFlash(); updateHeartsDOM();
     addText('−1 ♥', P.x, P.y + 1.9, 0, '#ff9ab6', { size: 25, life: 1.0 });
     burst(P.x, P.y + 0.8, 0, 22, [1.0, 0.4, 0.55], [1.0, 0.82, 0.55], { speed: 4.0, life: 0.75, size: 0.36, grav: 2.5, up: 0.5 });
@@ -924,7 +1089,18 @@
   function collectPickup(q) {
     q.taken = true;
     const y = q.platform.y + q.yOff + Math.sin(world.time * 2.2 + q.phase) * 0.1;
-    if (q.type === 'heart') {
+    if (q.type === 'power') {
+      const again = P.power > 0;
+      P.power = POWER_TIME;
+      P.invuln = Math.max(P.invuln, 0.4);
+      addText('НЕУЯЗВИМОСТЬ!', q.x, y + 0.6, 0, '#ffe38a', { size: 26, life: 1.15 });
+      if (again) run.bonus += 50;
+      SFX.powerPickup();
+      haptic([12, 30, 20]);
+      burst(q.x, y, 0, 22, [1.0, 0.85, 0.42], [1.0, 0.55, 0.85], { speed: 3.8, life: 0.75, size: 0.36, grav: 1, up: 0.6 });
+      burst(q.x, y, 0, 12, [0.55, 0.95, 1.0], [1, 1, 1], { speed: 2.6, life: 0.65, size: 0.3, grav: 1, up: 0.7 });
+      cam.shake = Math.max(cam.shake, 0.14);
+    } else if (q.type === 'heart') {
       if (P.health < 3) {
         P.health++; updateHeartsDOM();
         addText('+1 ♥', q.x, y + 0.5, 0, '#ff9ab6', { size: 26, life: 1.0 });
@@ -958,6 +1134,17 @@
     addText('+' + value, e.x, ey + 0.55, 0, '#ffd66b', { size: 24, life: 0.9 });
     burst(e.x, ey, 0, 16, [0.95, 0.45, 0.9], [1.0, 0.85, 0.45], { speed: 3.6, life: 0.65, size: 0.36, grav: 2, up: 0.5 });
     SFX.stomp();
+    haptic(12);
+  }
+  function smashObstacle(o) {
+    o.alive = false;
+    const mult = bumpChain(1);
+    const value = 20 * mult;
+    run.bonus += value;
+    addText('+' + value, o.x, o.platform.y + o.h + 0.75, 0, '#ffd66b', { size: 24, life: 0.9 });
+    burst(o.x, o.platform.y + o.h * 0.55, 0, 16, [1.0, 0.42, 0.52], [1.0, 0.86, 0.45], { speed: 3.6, life: 0.65, size: 0.36, grav: 2, up: 0.5 });
+    SFX.stomp();
+    haptic(10);
   }
 
   function checkCollisions() {
@@ -977,7 +1164,8 @@
       if (Math.abs(q.x - cx) > 1.6) continue;
       const qy = q.platform.y + q.yOff + Math.sin(world.time * 2.2 + q.phase) * 0.1;
       const dx = q.x - cx, dy = qy - cy;
-      if (dx * dx + dy * dy < CFG.pickupR * CFG.pickupR) collectPickup(q);
+      const pr = q.type === 'power' ? CFG.powerR : CFG.pickupR;
+      if (dx * dx + dy * dy < pr * pr) collectPickup(q);
     }
     for (let i = 0; i < world.obstacles.length; i++) {
       const o = world.obstacles[i];
@@ -986,8 +1174,12 @@
       if (Math.abs(o.x - cx) < o.w * 0.5 + 0.3) {
         const top = o.platform.y + o.h;
         if (P.y < top - 0.06 && P.y + CFG.heroHeight > o.platform.y + 0.05) {
-          damagePlayer('spike');
-          if (mode !== 'playing') return;
+          if (P.power > 0) {
+            smashObstacle(o);
+          } else {
+            damagePlayer('spike');
+            if (mode !== 'playing') return;
+          }
         }
       }
     }
@@ -997,7 +1189,7 @@
       if (e.platform.kind === 'crumble' && e.platform.falling) continue;
       const ey = e.platform.y + e.baseO + Math.sin(world.time * 2.2 + e.phase) * 0.18;
       if (Math.abs(e.x - cx) < 0.64 && Math.abs(ey - cy) < 0.84) {
-        if (P.vy < -1.0 && P.y > ey - 0.38) stompEnemy(e, ey);
+        if (P.power > 0 || (P.vy < -1.0 && P.y > ey - 0.38)) stompEnemy(e, ey);
         else { damagePlayer('enemy'); if (mode !== 'playing') return; }
       }
     }
@@ -1043,13 +1235,16 @@
     checkCollisions();
     if (mode !== 'playing') return;
 
-    const zi = Math.floor(P.x / CFG.biomeLen);
-    if (zi !== run.zone) {
-      run.zone = zi;
-      run.zoneUntil = world.time + 2.7;
-      el.zoneName.textContent = zoneName(zi);
-      SFX.zone();
-      burst(P.x, P.y + 1.4, 0, 12, envAt(P.x).edge, [1, 1, 1], { speed: 3.2, life: 0.7, size: 0.3, grav: 1, up: 0.6 });
+    if (!activeLevel || activeLevel.cycle) {
+      const zi = Math.floor(P.x / CFG.biomeLen);
+      if (zi !== run.zone) {
+        run.zone = zi;
+        run.zoneUntil = world.time + 2.7;
+        el.zoneLabel.textContent = 'Новая зона';
+        el.zoneName.textContent = zoneName(zi);
+        SFX.zone();
+        burst(P.x, P.y + 1.4, 0, 12, envAt(P.x).edge, [1, 1, 1], { speed: 3.2, life: 0.7, size: 0.3, grav: 1, up: 0.6 });
+      }
     }
 
     run.dist = Math.max(0, Math.floor(P.x - run.skip));
@@ -1059,6 +1254,11 @@
       run.liveRecord = true;
       addText('НОВЫЙ РЕКОРД!', P.x, P.y + 2.5, 0, '#ffe38a', { size: 27, life: 1.5, rise: 1.2 });
       SFX.record();
+    }
+
+    if (world.goal && activeLevel && activeLevel.target > 0 && P.x >= world.goal.x) {
+      completeLevel();
+      return;
     }
 
     emitTrail(dt);
@@ -1154,7 +1354,9 @@
     if (deadTumbling) yaw += P.deathRot;
     let tilt = air ? clamp(P.vy * 0.021, -0.27, 0.22) : -0.04 + Math.sin(runPhase * 2 + 0.4) * 0.012 * (1 - pose);
     if (deadTumbling) tilt = -0.25;
-    const heroFlash = (mode === 'playing' && P.invuln > 0.15) ? 0.16 + 0.16 * Math.sin(t * 34) : 0;
+    const powerOn = P.power > 0 && (mode === 'playing' || mode === 'dying');
+    const powerFlash = powerOn ? 0.12 + 0.08 * Math.sin(t * 14) : 0;
+    const heroFlash = ((mode === 'playing' && P.invuln > 0.15) ? 0.16 + 0.16 * Math.sin(t * 34) : 0) + powerFlash;
     if (mode === 'playing' && P.invuln > 0.2) tilt += Math.sin(t * 40) * 0.025;
 
     const base = M4.compose(P.x, P.y, 0, 0, yaw, tilt, sxz, sy, sxz);
@@ -1239,6 +1441,23 @@
         sprites.push({ x: P.x + Math.cos(a) * 0.95, y: cy + Math.sin(a * 1.3) * 0.75, z: 0.2, size: 0.42, r: 0.65, g: 0.95, b: 1.0, a: 0.6 });
       }
     }
+
+    /* Неуязвимость: золотая аура и разноцветные искры */
+    if (powerOn) {
+      const pulse = 0.85 + 0.15 * Math.sin(t * 8);
+      const cy = P.y + 0.82;
+      sprites.push({ x: P.x, y: cy, z: 0.05, size: 2.35 * pulse, r: 1.0, g: 0.82, b: 0.4, a: 0.16 });
+      sprites.push({ x: P.x, y: cy, z: -0.1, size: 1.55 * pulse, r: 1.0, g: 0.58, b: 0.84, a: 0.13 });
+      const cols = [[1.0, 0.84, 0.4], [1.0, 0.5, 0.8], [0.55, 0.9, 1.0], [0.65, 1.0, 0.75], [1.0, 0.72, 0.4]];
+      for (let i = 0; i < 5; i++) {
+        const a = t * 3.2 + i * 1.2566;
+        const col = cols[i % cols.length];
+        sprites.push({
+          x: P.x + Math.cos(a) * 1.0, y: cy + Math.sin(a * 1.35) * 0.72, z: 0.25,
+          size: 0.36 + 0.08 * Math.sin(t * 9 + i), r: col[0], g: col[1], b: col[2], a: 0.78
+        });
+      }
+    }
   }
 
   function drawPlanet(sprites, env) {
@@ -1258,11 +1477,35 @@
     const radius = Math.min(halfH * 0.225, halfW * 0.32);
     const M = M4.compose(px, py, pz, 0.2, 0.4, 0.15, radius, radius, radius);
     R.drawMesh(MESH.sphere, M, { tint: env.planetA });
-    const R2 = radius / 0.44 * 2.15;
-    const ringM = M4.mul(M4.translation(px, py, pz), M4.compose(0, 0, 0, 1.12, 0.25, 0.33, R2, R2, R2));
-    R.drawMesh(MESH.ring, ringM, { tint: env.ring });
+    if (!(activeLevel && activeLevel.noRing)) {
+      const R2 = radius / 0.44 * 2.15;
+      const ringM = M4.mul(M4.translation(px, py, pz), M4.compose(0, 0, 0, 1.12, 0.25, 0.33, R2, R2, R2));
+      R.drawMesh(MESH.ring, ringM, { tint: env.ring });
+    }
     /* мягкий ореол */
     sprites.push({ x: px, y: py, z: pz, size: radius * 3.1, r: env.planetB[0], g: env.planetB[1], b: env.planetB[2], a: 0.16 });
+  }
+
+  function drawGoalGate(sprites, env) {
+    const goal = world.goal;
+    if (!goal || !goal.platform || goal.platform.removed) return;
+    const gx = goal.x;
+    const gy = goal.platform.y + 2.15;
+    const le = (activeLevel && activeLevel.env) ? activeLevel.env : env;
+    const t = world.time;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 2.2);
+    R.drawMesh(MESH.ring, M4.compose(gx, gy, 0, 0, 0, Math.PI / 2, 4.9, 4.9, 4.9), { tint: le.accent });
+    R.drawMesh(MESH.ring, M4.compose(gx, gy, 0, 0, 0.45 + Math.sin(t * 0.6) * 0.25, Math.PI / 2 + 0.18, 4.25, 4.25, 4.25), { tint: le.crystal });
+    R.drawMesh(MESH.ring, M4.compose(gx, gy, 0, 0, -0.45 - Math.sin(t * 0.6) * 0.25, Math.PI / 2 - 0.18, 3.65, 3.65, 3.65), { tint: le.edge });
+    sprites.push({ x: gx, y: gy, z: 0, size: 6.0, r: le.accent[0], g: le.accent[1], b: le.accent[2], a: 0.09 + 0.03 * pulse });
+    for (let i = 0; i < 7; i++) {
+      const a = t * 1.5 + i * TAU / 7;
+      const c = i % 2 ? le.crystal : le.accent;
+      sprites.push({
+        x: gx, y: gy + Math.sin(a) * 2.3, z: Math.cos(a) * 2.3,
+        size: 0.5 + 0.12 * Math.sin(t * 5 + i), r: c[0], g: c[1], b: c[2], a: 0.62
+      });
+    }
   }
 
   function render() {
@@ -1341,6 +1584,9 @@
       }
     }
 
+    /* Финишные врата уровня */
+    drawGoalGate(sprites, env);
+
     /* Звёзды-собиралки */
     for (const s of world.stars) {
       if (s.taken || s.platform.removed) continue;
@@ -1361,6 +1607,17 @@
         const m = M4.compose(q.x, qy, q.z, 0, Math.sin(world.time * 1.6 + q.phase) * 0.45, 0.06, sc, sc, sc);
         R.drawMesh(MESH.heart, m, {});
         sprites.push({ x: q.x, y: qy, z: q.z, size: 1.5, r: 1.0, g: 0.4, b: 0.6, a: 0.34 });
+      } else if (q.type === 'power') {
+        const pulse = 1 + 0.07 * Math.sin(world.time * 4.2 + q.phase);
+        const m = M4.compose(q.x, qy, 0, 0.1, world.time * 2.3 + q.phase, 0.08, 0.86 * pulse, 0.86 * pulse, 0.86 * pulse);
+        R.drawMesh(MESH.star, m, {});
+        R.drawMesh(MESH.ring, M4.compose(q.x, qy, 0, 1.25, world.time * 1.3, 0.42, 0.98, 0.98, 0.98), { tint: [1.0, 0.8, 0.36] });
+        R.drawMesh(MESH.ring, M4.compose(q.x, qy, 0, -0.95, world.time * 1.6 + 0.7, 0.22, 0.8, 0.8, 0.8), { tint: [1.0, 0.5, 0.86] });
+        sprites.push({ x: q.x, y: qy, z: 0, size: 2.3 + 0.2 * pulse, r: 1.0, g: 0.82, b: 0.38, a: 0.38 });
+        sprites.push({ x: q.x, y: qy, z: 0, size: 1.5, r: 1.0, g: 0.45, b: 0.85, a: 0.2 });
+        for (let b = 0; b < 5; b++) {
+          sprites.push({ x: q.x, y: qy + 0.24 + b * 0.5, z: 0, size: 0.95 - b * 0.1, r: 1.0, g: 0.82, b: 0.4, a: 0.14 - b * 0.022 });
+        }
       } else {
         const sc = 0.34 + 0.025 * Math.sin(world.time * 4 + q.phase);
         const m = M4.compose(q.x, qy, 0, 0.3, world.time * 1.1 + q.phase, 0, sc, sc, sc);
@@ -1439,11 +1696,40 @@
     const ctx = fxCtx;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, el.fx.width, el.fx.height);
-    if (!world.texts.length) return;
     ctx.setTransform(fxDprX, 0, 0, fxDprY, 0, 0);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
+    /* Подпись над финишными вратами */
+    const goal = world.goal;
+    if (goal && goal.platform && !goal.platform.removed && (mode === 'playing' || mode === 'paused')) {
+      const d = goal.x - P.x;
+      if (d > -1.5 && d < 85) {
+        const ndc = M4.project(cam.vp, goal.x, goal.platform.y + 4.95, 0);
+        if (ndc.w > 0) {
+          const sx = (ndc.x * 0.5 + 0.5) * view.w;
+          const sy = (1 - (ndc.y * 0.5 + 0.5)) * view.h;
+          if (sx > -60 && sx < view.w + 60 && sy > -30 && sy < view.h + 30) {
+            const alpha = clamp(1.2 - d / 100, 0.22, 1) * clamp((d + 1.5) / 4, 0, 1);
+            ctx.globalAlpha = alpha;
+            ctx.font = '900 14px "Arial Rounded MT Bold", "Trebuchet MS", "Segoe UI", sans-serif';
+            const label = 'ФИНИШ';
+            const tw = ctx.measureText(label).width + 26;
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(sx - tw / 2, sy - 13, tw, 26, 13); else ctx.rect(sx - tw / 2, sy - 13, tw, 26);
+            ctx.fillStyle = 'rgba(8,10,32,0.68)';
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = 'rgba(255,214,107,0.72)';
+            ctx.stroke();
+            ctx.fillStyle = '#ffe38a';
+            ctx.fillText(label, sx, sy + 0.5);
+            ctx.globalAlpha = 1;
+          }
+        }
+      }
+    }
+    if (!world.texts.length) return;
     for (const t of world.texts) {
       const ndc = M4.project(cam.vp, t.x, t.y, t.z);
       if (ndc.w <= 0) continue;
@@ -1475,7 +1761,8 @@
     if (node && textCache.get(node) !== v) { node.textContent = v; textCache.set(node, v); }
   }
   function updateHud() {
-    if (mode === 'playing' || mode === 'dying') {
+    const activePlay = mode === 'playing' || mode === 'dying';
+    if (activePlay) {
       setText(el.hudScore, run.score);
       setText(el.hudDist, run.dist + ' м');
       setText(el.hudDust, run.dust);
@@ -1489,6 +1776,22 @@
         if (el.comboFill._w !== f) { el.comboFill.style.width = f; el.comboFill._w = f; }
       }
     }
+    /* Бонус неуязвимости */
+    const powerOn = activePlay && P.power > 0;
+    if (el.power.classList.contains('on') !== powerOn) el.power.classList.toggle('on', powerOn);
+    if (powerOn) {
+      setText(el.powerTime, P.power.toFixed(1) + 'с');
+      const pw = Math.round(clamp(P.power / POWER_TIME, 0, 1) * 100) + '%';
+      if (el.powerFill._w !== pw) { el.powerFill.style.width = pw; el.powerFill._w = pw; }
+    }
+    /* Прогресс до финиша уровня */
+    const showGoal = activePlay && activeLevel && activeLevel.target > 0 && world.goal;
+    if (el.goalbar.classList.contains('off') === showGoal) el.goalbar.classList.toggle('off', !showGoal);
+    if (showGoal) {
+      const target = Math.max(1, world.goal.x);
+      const gw = Math.round(clamp(P.x / target, 0, 1) * 100) + '%';
+      if (el.goalFill._w !== gw) { el.goalFill.style.width = gw; el.goalFill._w = gw; }
+    }
     const hintOn = mode === 'playing' && run.time < 9 && run.dist < 95;
     if (el.hint.classList.contains('on') !== hintOn) el.hint.classList.toggle('on', hintOn);
     const zoneOn = (mode === 'playing' || mode === 'dying') && world.time < run.zoneUntil;
@@ -1499,7 +1802,16 @@
     setText(el.menuBest, save.best);
     setText(el.menuDust, save.dust);
     setText(el.garageDust, save.dust);
+    setText(el.worldsDust, save.dust);
     setText(el.hudBest, save.best);
+    const lv = getSelectedLevel();
+    setText(el.menuWorld, lv.name);
+    setText(el.menuWorldNote, lv.cycle ? 'все биомы по кругу' : (gravityText(lv.gravityScale) + ' · ' + lv.target + ' м'));
+    if (el.menuDot) {
+      const col = lv.cycle ? [1.0, 0.84, 0.42] : lv.env.accent;
+      el.menuDot.style.background = rgbCss(col);
+      el.menuDot.style.boxShadow = '0 0 10px ' + rgbCss(col, 0.85);
+    }
     updateSoundUI();
   }
   function updateSoundUI() {
@@ -1522,18 +1834,17 @@
    *  Экраны и переходы
    * ------------------------------------------------------------------ */
   function setScreen(name) {
-    el.screenMenu.classList.toggle('hidden', name !== 'menu');
-    el.screenGarage.classList.toggle('hidden', name !== 'garage');
-    el.screenPause.classList.toggle('hidden', name !== 'pause');
-    el.screenOver.classList.toggle('hidden', name !== 'over');
-    if (name !== 'garage') {
-      const g = el.screenGarage.querySelector('.modal');
-      if (g) g.style.animation = '';
-    }
+    const screens = {
+      menu: el.screenMenu, garage: el.screenGarage, worlds: el.screenWorlds, pause: el.screenPause,
+      over: el.screenOver, complete: el.screenComplete
+    };
+    for (const k in screens) screens[k].classList.toggle('hidden', k !== name);
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
 
   function showMenu() {
+    activeLevel = getSelectedLevel();
+    applyLevelPhysics(activeLevel);
     mode = 'menu';
     resetWorld();
     resetPlayer();
@@ -1545,16 +1856,24 @@
     el.hint.classList.remove('on');
     el.zoneToast.classList.remove('on');
     el.comboToast.classList.remove('show');
+    el.power.classList.remove('on');
+    el.goalbar.classList.add('off');
     SFX.setPaused(false);
     SFX.setMusicOn(true);
     updateMenuUI();
     setScreen('menu');
   }
 
-  function startRun() {
+  function startRun(levelId) {
     SFX.unlock();
     SFX.setMusicOn(true);
     SFX.setPaused(false);
+    if (levelId && LEVEL_BY_ID[levelId]) {
+      save.selectedLevel = levelId;
+      saveGame();
+    }
+    activeLevel = getSelectedLevel();
+    applyLevelPhysics(activeLevel);
     const wasChase = cam.blend > 0.5;
     resetWorld();
     resetPlayer();
@@ -1569,9 +1888,93 @@
     updateMenuUI();
     el.hurt.classList.remove('flash');
     el.combo.classList.remove('on');
-    el.zoneToast.classList.remove('on');
+    el.power.classList.remove('on');
+    el.comboToast.classList.remove('show');
+    el.zoneLabel.textContent = activeLevel.target > 0 ? ('Финиш через ' + activeLevel.target + ' м') : 'Новый забег';
+    el.zoneName.textContent = activeLevel.name;
+    run.zoneUntil = world.time + 2.8;
+    el.zoneToast.classList.add('on');
     setScreen(null);
     SFX.start();
+  }
+
+  function completeLevel() {
+    if (mode !== 'playing') return;
+    const lv = activeLevel || getSelectedLevel();
+    inputReset();
+    mode = 'complete';
+    run.dist = Math.max(0, Math.floor(P.x - run.skip));
+    run.score = run.dist + run.bonus;
+    run.completeAt = performance.now();
+    completeAt = run.completeAt;
+
+    const hearts = P.health;
+    const earned = 1 + (hearts >= 2 ? 1 : 0) + (hearts >= 3 ? 1 : 0);
+    run.completeMedals = earned;
+    const prev = save.levels[lv.id] || { done: false, best: 0, stars: 0, time: 0, medals: 0 };
+    const first = !prev.done;
+    const newMedals = Math.max(prev.medals || 0, earned);
+    const medalGain = newMedals - (prev.medals || 0);
+    const bonusDust = (first ? LEVEL_CLEAR_BONUS : 0) + medalGain * MEDAL_BONUS;
+    save.levels[lv.id] = {
+      done: true,
+      best: Math.max(prev.best || 0, run.score),
+      stars: Math.max(prev.stars || 0, run.stars),
+      time: (prev.done && prev.time > 0) ? Math.min(prev.time, run.time) : run.time,
+      medals: newMedals
+    };
+
+    const isRecord = run.score > save.best;
+    const isDistRecord = run.dist > save.bestDist;
+    if (isRecord) {
+      save.best = run.score;
+      if (!run.liveRecord) SFX.record();
+    }
+    if (isDistRecord) save.bestDist = run.dist;
+
+    const reward = run.dust + bonusDust;
+    save.dust += reward;
+    save.runs = (save.runs || 0) + 1;
+    run.completeReward = reward;
+    run.completeNextId = lv.nextId || null;
+    if (lv.nextId) save.selectedLevel = lv.nextId;
+    saveGame();
+
+    setText(el.completeTitle, lv.name);
+    setText(el.completeScore, run.score);
+    setText(el.completeDist, lv.target + ' м');
+    setText(el.completeStars, run.stars);
+    setText(el.completeTime, run.time.toFixed(1) + ' с');
+    setText(el.completeBest, save.levels[lv.id].best);
+    setText(el.completeDust, reward);
+    el.completeNewRecord.classList.toggle('show', isRecord);
+    let mh = '';
+    for (let i = 0; i < 3; i++) {
+      mh += '<span class="medal' + (i < earned ? ' on' : '') + '" style="animation-delay:' + (i * 0.14).toFixed(2) + 's"><svg class="ic"><use href="#i-star"></use></svg></span>';
+    }
+    el.completeMedals.innerHTML = mh;
+    const notes = ['', 'Финиш! В следующий раз постарайся сохранить хотя бы два сердца.', 'Отличный забег! До идеала — сохранить все три сердца.', 'Безупречно: все три сердца целы!'];
+    setText(el.completeNote, notes[earned]);
+    const nextLv = run.completeNextId ? LEVEL_BY_ID[run.completeNextId] : null;
+    const nextLabel = el.btnCompleteNext.querySelector('span');
+    if (nextLabel) nextLabel.textContent = nextLv ? ('Дальше: ' + nextLv.name) : 'В меню';
+    el.btnCompleteNext.dataset.next = run.completeNextId || '';
+
+    el.hud.classList.remove('on');
+    el.hint.classList.remove('on');
+    el.zoneToast.classList.remove('on');
+    el.power.classList.remove('on');
+    el.goalbar.classList.add('off');
+    SFX.setPaused(false);
+    SFX.complete();
+    haptic([20, 30, 20, 30, 70]);
+    cam.shake = Math.max(cam.shake, 0.22);
+    const cols = [[1.0, 0.84, 0.42], [1.0, 0.5, 0.8], [0.55, 0.9, 1.0], [0.65, 1.0, 0.75]];
+    for (let i = 0; i < 4; i++) {
+      burst(P.x + (rnd() - 0.5) * 2.2, P.y + 1.1 + rnd() * 1.0, 0, 16, cols[i % cols.length], [1, 1, 1], { speed: 4.2, life: 1.1, size: 0.36, grav: 4, up: 0.8, drag: 1.1 });
+    }
+    updateMenuUI();
+    setScreen('complete');
   }
 
   function pauseGame() {
@@ -1593,6 +1996,7 @@
 
   function finalizeGameOver() {
     if (mode === 'over') return;
+    const lv = activeLevel || getSelectedLevel();
     mode = 'over';
     inputReset();
     run.overAt = performance.now();
@@ -1614,10 +2018,13 @@
     setText(el.overCombo, '×' + run.bestMult);
     setText(el.overBest, save.best);
     setText(el.overDust, run.dust);
+    el.overKicker.textContent = (lv && lv.target > 0) ? (lv.name + ' · забег окончен') : 'Забег окончен';
     el.overNewRecord.classList.toggle('show', isRecord);
     el.hud.classList.remove('on');
     el.hint.classList.remove('on');
     el.zoneToast.classList.remove('on');
+    el.power.classList.remove('on');
+    el.goalbar.classList.add('off');
     SFX.setPaused(false);
     updateMenuUI();
     setScreen('over');
@@ -1626,7 +2033,7 @@
   function retryFromOver() {
     if (performance.now() - overAt < 350) return;
     SFX.ui();
-    startRun();
+    startRun(run.levelId);
   }
 
   function openGarage(from) {
@@ -1639,6 +2046,76 @@
   function closeGarage() {
     SFX.ui();
     setScreen(garageReturn);
+  }
+
+  function openWorlds(from) {
+    worldsReturn = from || 'menu';
+    SFX.ui();
+    renderWorlds();
+    el.worldsDust.textContent = String(save.dust);
+    setScreen('worlds');
+  }
+  function closeWorlds() {
+    SFX.ui();
+    if (worldsReturn === 'over') setScreen('over');
+    else if (worldsReturn === 'complete') setScreen('complete');
+    else setScreen('menu');
+  }
+
+  function renderWorlds() {
+    const list = el.worldList;
+    list.innerHTML = '';
+    for (const lv of LEVELS) {
+      const prog = save.levels[lv.id] || {};
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'world-card' + (save.selectedLevel === lv.id ? ' selected' : '') + (lv.noRing ? ' no-ring' : '') + (lv.cycle ? ' endless' : '');
+      btn.dataset.id = lv.id;
+
+      const e = lv.env;
+      const vars = lv.cycle ? {
+        sky1: '#1a1450', sky2: '#7a3a7a', planet: '#ffd66b', glow: 'rgba(255,214,107,0.75)',
+        ring: 'rgba(255,255,255,0.82)', top: '#7ff2c7', side: '#b05aa8', crystal: '#ffd66b'
+      } : {
+        sky1: rgbCss(e.skyTop), sky2: rgbCss(e.skyBottom), planet: rgbCss(e.planetA),
+        glow: rgbCss(e.planetB, 0.75), ring: rgbCss(e.ring), top: rgbCss(e.top), side: rgbCss(e.side), crystal: rgbCss(e.crystal)
+      };
+      btn.style.cssText = '--w-sky1:' + vars.sky1 + ';--w-sky2:' + vars.sky2 + ';--w-planet:' + vars.planet +
+        ';--w-glow:' + vars.glow + ';--w-ring:' + vars.ring + ';--w-top:' + vars.top + ';--w-side:' + vars.side + ';--w-crystal:' + vars.crystal;
+
+      const badges = [];
+      if (lv.cycle) {
+        badges.push('<span class="wbadge hot">все биомы</span>');
+        badges.push('<span class="wbadge">без финиша</span>');
+      } else {
+        const low = lv.gravityScale < 0.97;
+        badges.push('<span class="wbadge' + (low ? ' low-g' : '') + '">' + (low ? '↓ ' : '') + gravityText(lv.gravityScale).replace('гравитация ', '') + '</span>');
+        if (lv.crumbleChance >= 0.18) badges.push('<span class="wbadge hot">хрупкие острова</span>');
+        if (lv.movingChance >= 0.2) badges.push('<span class="wbadge">подвижные острова</span>');
+        badges.push('<span class="wbadge">медали 3★</span>');
+      }
+
+      const medalsHtml = lv.cycle ? '' : [0, 1, 2].map((i) =>
+        '<svg class="ic' + (i < (prog.medals || 0) ? ' on' : '') + '" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star"></use></svg>'
+      ).join('');
+      const best = lv.cycle ? save.best : (prog.best || 0);
+
+      btn.setAttribute('aria-label', lv.name + (lv.cycle ? ', бесконечный забег' : ', финиш ' + lv.target + ' метров') + (save.selectedLevel === lv.id ? ', выбран' : ''));
+      btn.innerHTML =
+        '<span class="world-thumb"><span class="w-stars"></span><span class="world-planet"></span>' +
+        '<span class="world-platform"></span><span class="world-crystal"></span><span class="world-crystal small"></span>' +
+        '<span class="world-num">' + (lv.cycle ? '∞' : String(lv.number).padStart(2, '0')) + '</span>' +
+        '<span class="world-goal">' + (lv.cycle ? '∞' : 'финиш ' + lv.target + ' м') + '</span></span>' +
+        '<span class="world-info"><span class="world-head"><b>' + lv.name + '</b></span>' +
+        '<span class="world-short">' + lv.short + '</span>' +
+        '<span class="world-badges">' + badges.join('') + '</span>' +
+        '<span class="world-foot">' +
+        (lv.cycle ? '' : '<span class="world-medals" aria-hidden="true">' + medalsHtml + '</span>') +
+        '<span class="world-best">' + (lv.cycle ? 'Рекорд' : 'Лучший счёт') + ': <b>' + best + '</b></span>' +
+        '</span></span>';
+      btn.addEventListener('click', () => { SFX.unlock(); SFX.ui(); startRun(lv.id); });
+      list.appendChild(btn);
+    }
   }
 
   function renderSkinList() {
@@ -1704,6 +2181,47 @@
     if (save.sound) SFX.ui();
   }
 
+  /* Поделиться результатом: Web Share API на телефонах, буфер обмена на ПК. */
+  function shareResult(kind) {
+    const lv = activeLevel || getSelectedLevel();
+    const url = location.href.split('?')[0].split('#')[0];
+    let text;
+    if (kind === 'complete') {
+      const earned = run.completeMedals || 1;
+      text = 'Я прошёл уровень «' + lv.name + '» в игре «Луня — звёздный прыжок»: ' + run.score + ' очков, ' + earned + '★ из 3! Попробуй побить мой результат!';
+    } else {
+      text = 'Мой результат в «Луне — звёздный прыжок»: ' + run.score + ' очков и ' + run.dist + ' м';
+      if (lv && lv.target > 0) text += ' в мире «' + lv.name + '»';
+      text += '. Слабо побить?';
+    }
+    const full = text + ' ' + url;
+    SFX.ui();
+    if (navigator.share) {
+      navigator.share({ title: 'Луня — звёздный прыжок', text, url }).catch((err) => {
+        if (err && err.name === 'AbortError') return;
+        copyShareText(full);
+      });
+    } else {
+      copyShareText(full);
+    }
+  }
+  function copyShareText(text) {
+    const done = () => showToast('Результат скопирован — отправляй друзьям!', 2600);
+    const legacy = () => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+        const ok = document.execCommand('copy'); ta.remove();
+        if (ok) done(); else showToast('Не удалось скопировать результат', 2400);
+      } catch (e) { showToast('Не удалось скопировать результат', 2400); }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(legacy);
+    } else legacy();
+  }
+
   /* ------------------------------------------------------------------ *
    *  События
    * ------------------------------------------------------------------ */
@@ -1713,20 +2231,36 @@
     el.btnPlay.addEventListener('click', () => { SFX.unlock(); SFX.setMusicOn(true); SFX.ui(); startRun(); });
     el.btnRetry.addEventListener('click', () => { SFX.unlock(); retryFromOver(); });
     el.btnResume.addEventListener('click', () => resumeGame());
-    el.btnRestart.addEventListener('click', () => { SFX.unlock(); resumeGame(); startRun(); });
+    el.btnRestart.addEventListener('click', () => { SFX.unlock(); SFX.setPaused(false); SFX.ui(); startRun(run.levelId); });
     el.btnPause.addEventListener('click', () => pauseGame());
+    el.btnWorlds.addEventListener('click', () => { SFX.unlock(); openWorlds('menu'); });
+    el.btnWorldsBack.addEventListener('click', () => closeWorlds());
     el.btnGarage.addEventListener('click', () => { SFX.unlock(); openGarage('menu'); });
     el.btnOverGarage.addEventListener('click', () => { SFX.unlock(); openGarage('over'); });
     el.btnGarageBack.addEventListener('click', () => closeGarage());
     el.btnOverMenu.addEventListener('click', () => { SFX.unlock(); SFX.ui(); showMenu(); });
     el.btnPauseMenu.addEventListener('click', () => { SFX.ui(); showMenu(); });
+    el.btnCompleteNext.addEventListener('click', () => {
+      if (performance.now() - completeAt < 350) return;
+      SFX.unlock(); SFX.ui();
+      const next = el.btnCompleteNext.dataset.next;
+      if (next && LEVEL_BY_ID[next]) startRun(next); else showMenu();
+    });
+    el.btnCompleteRetry.addEventListener('click', () => {
+      if (performance.now() - completeAt < 350) return;
+      SFX.unlock(); SFX.ui(); startRun(run.levelId);
+    });
+    el.btnCompleteWorlds.addEventListener('click', () => { SFX.unlock(); openWorlds('complete'); });
+    el.btnOverShare.addEventListener('click', () => { SFX.unlock(); shareResult('over'); });
+    el.btnCompleteShare.addEventListener('click', () => { SFX.unlock(); shareResult('complete'); });
+    el.btnCompleteMenu.addEventListener('click', () => { SFX.unlock(); SFX.ui(); showMenu(); });
     el.btnSound.addEventListener('click', toggleSound);
     el.btnPauseSound.addEventListener('click', toggleSound);
 
     /* Выбор действия: удержание = прыжок */
     window.addEventListener('pointerdown', (e) => {
       SFX.unlock();
-      if (e.pointerType === 'touch') setTouchUI(true);
+      if (e.pointerType === 'touch') { touchSeen = true; setTouchUI(true); }
       else if (e.pointerType === 'mouse') setTouchUI(false);
       if (mode !== 'playing') return;
       if (e.target && e.target.closest && e.target.closest('button, a, input, textarea, select')) return;
@@ -1772,19 +2306,31 @@
         }
       }
       if (e.code === 'Escape' || e.code === 'KeyP') {
+        if (!el.screenWorlds.classList.contains('hidden')) { e.preventDefault(); closeWorlds(); return; }
+        if (!el.screenGarage.classList.contains('hidden')) { e.preventDefault(); closeGarage(); return; }
         if (mode === 'playing') { e.preventDefault(); pauseGame(); return; }
         if (mode === 'paused') { e.preventDefault(); resumeGame(); return; }
-        if (!el.screenGarage.classList.contains('hidden')) { closeGarage(); return; }
+        if (mode === 'complete' || mode === 'over') { e.preventDefault(); SFX.ui(); showMenu(); return; }
       }
       if (e.code === 'Enter' && !e.repeat) {
         const garageOpen = !el.screenGarage.classList.contains('hidden');
-        if (mode === 'menu' && !garageOpen && !el.screenMenu.classList.contains('hidden')) {
+        const worldsOpen = !el.screenWorlds.classList.contains('hidden');
+        if (mode === 'menu' && !garageOpen && !worldsOpen && !el.screenMenu.classList.contains('hidden')) {
           e.preventDefault(); SFX.ui(); startRun(); return;
         }
-        if (mode === 'over' && !garageOpen && !el.screenOver.classList.contains('hidden')) {
+        if (mode === 'over' && !garageOpen && !worldsOpen && !el.screenOver.classList.contains('hidden')) {
           e.preventDefault(); retryFromOver(); return;
         }
-        if (mode === 'paused' && !garageOpen) {
+        if (mode === 'complete' && !garageOpen && !worldsOpen && !el.screenComplete.classList.contains('hidden')) {
+          e.preventDefault();
+          if (performance.now() - completeAt >= 350) {
+            SFX.ui();
+            const next = el.btnCompleteNext.dataset.next;
+            if (next && LEVEL_BY_ID[next]) startRun(next); else showMenu();
+          }
+          return;
+        }
+        if (mode === 'paused' && !garageOpen && !worldsOpen) {
           e.preventDefault(); resumeGame(); return;
         }
       }
@@ -1889,6 +2435,8 @@
     buildMeshes();
     buildSkyStars();
     resize();
+    activeLevel = getSelectedLevel();
+    applyLevelPhysics(activeLevel);
     resetWorld();
     resetPlayer();
     resetRun();
@@ -1899,6 +2447,7 @@
     updateHeartsDOM();
     updateMenuUI();
     renderSkinList();
+    renderWorlds();
     setScreen('menu');
     bindEvents();
     requestAnimationFrame(frame);
@@ -1909,12 +2458,15 @@
     get mode() { return mode; },
     get state() {
       return {
-        mode, x: P.x, y: P.y, vy: P.vy, onGround: P.onGround, airJumps: P.airJumps, health: P.health, shield: P.shield,
+        mode, x: P.x, y: P.y, vy: P.vy, onGround: P.onGround, airJumps: P.airJumps, health: P.health, shield: P.shield, power: P.power,
         invuln: P.invuln, dead: P.dead, score: run.score, dist: run.dist, bonus: run.bonus, dust: run.dust, stars: run.stars,
         chain: run.chain, mult: run.mult, bestMult: run.bestMult, speed: run.speed, zone: run.zone, skip: run.skip,
         best: save.best, bestDist: save.bestDist, dustTotal: save.dust, skin: save.skin, sound: save.sound,
         platforms: world.platforms.length, starsCount: world.stars.length, obstacles: world.obstacles.length, enemies: world.enemies.length,
-        bg: world.bg.length, particles: world.particles.length, blend: cam.blend, time: run.time
+        bg: world.bg.length, particles: world.particles.length, blend: cam.blend, time: run.time,
+        level: activeLevel ? activeLevel.id : null, selectedLevel: save.selectedLevel,
+        goalX: world.goal ? world.goal.x : 0, goalReady: !!(world.goal && world.goal.platform),
+        runLevel: run.levelId, completeNext: run.completeNextId
       };
     },
     get P() { return P; },
@@ -1925,21 +2477,22 @@
     get input() { return input; },
     get quality() { return quality; },
     get view() { return view; },
+    get level() { return activeLevel; },
+    get levels() { return save.levels; },
     CFG, start: startRun, menu: showMenu, press, release, pause: pauseGame, resume: resumeGame,
     step: (dt, n) => {
       dt = dt || 1 / 60; n = n || 1;
-      for (let i = 0; i < n; i++) advance(dt);
-      updateCamera(dt);
+      for (let i = 0; i < n; i++) { advance(dt); updateCamera(dt); }
       updateHud();
     },
     openGarage: () => openGarage('menu'), closeGarage,
+    openWorlds: () => openWorlds('menu'), closeWorlds,
     setSkin: (id) => { if (SKIN_BY_ID[id]) { if (!save.owned.includes(id)) save.owned.push(id); save.skin = id; skin = SKIN_BY_ID[id]; saveGame(); updateMenuUI(); renderSkinList(); } },
     giveDust: (n) => { save.dust = Math.max(0, save.dust + n); saveGame(); updateMenuUI(); renderSkinList(); },
     setSound: (on) => { if (save.sound !== !!on) toggleSound(); },
-    resetSave: () => { save = loadSaveDefault(); skin = SKIN_BY_ID.lunya; saveGame(); updateMenuUI(); renderSkinList(); },
+    resetSave: () => { save = freshSave(); skin = SKIN_BY_ID.lunya; activeLevel = getSelectedLevel(); applyLevelPhysics(activeLevel); saveGame(); updateMenuUI(); renderSkinList(); renderWorlds(); },
     resize
   };
-  function loadSaveDefault() { const d = Object.assign({}, DEFAULT_SAVE, { owned: ['lunya'] }); return d; }
 
   init();
 })();
