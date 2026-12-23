@@ -2166,15 +2166,13 @@ function parseCalendarFromExcel(workbook) {
 
         const cell = event && event.currentTarget ? event.currentTarget : null;
         const rect = cell ? cell.getBoundingClientRect() : null;
-        const allOptions = getAvailableMenuOptions();
-        const allowedMenus = getAllowedMenuNumbersForDate(month, day);
-        const options = filterMenuOptionsForDate(allOptions, month, day);
+        const options = getAvailableMenuOptions();
         const entry = (state.calendarData && state.calendarData[month])
             ? state.calendarData[month].find(e => e.day === day)
             : null;
         const current = entry ? entry.value : null;
         const weekday = getWeekdayName(month, day);
-        const maxMenu = allOptions.length ? allOptions[allOptions.length - 1].menuNumber : 25;
+        const maxMenu = options.length ? options[options.length - 1].menuNumber : 25;
         const currentColor = current ? getMenuNumberColor(current) : null;
 
         let gridHtml = '';
@@ -2210,7 +2208,7 @@ function parseCalendarFromExcel(workbook) {
                     <div class="cal-picker-title">${month}, ${day} · ${weekday}</div>
                     <div class="cal-picker-sub">${current
                         ? `Сейчас: Меню #${current}${currentColor ? ' · ' + currentColor.name : ''}`
-                        : 'Меню не назначено'}${allowedMenus && allowedMenus.length ? ` · для этого дня: ${allowedMenus.map(n => '#' + n).join(', ')}` : ''}</div>
+                        : 'Меню не назначено'}</div>
                 </div>
                 <button type="button" class="cal-picker-close" id="calPickerClose" title="Закрыть">&times;</button>
             </div>
@@ -2254,13 +2252,8 @@ function parseCalendarFromExcel(workbook) {
             const input = panel.querySelector('#calPickerInput');
             const n = parseInt(input.value, 10);
             if (!n || n < 1) { input.focus(); return; }
-            if (!allOptions.some(o => o.menuNumber === n)) {
+            if (!options.some(o => o.menuNumber === n)) {
                 showStatus(`Меню #${n} нет в типовом меню`, 'warning');
-                input.focus();
-                return;
-            }
-            if (allowedMenus && allowedMenus.length && !allowedMenus.includes(n)) {
-                showStatus(`Для ${weekday} в типовом меню предусмотрены меню: ${allowedMenus.map(m => '#' + m).join(', ')}`, 'warning');
                 input.focus();
                 return;
             }
@@ -2391,8 +2384,7 @@ function parseCalendarFromExcel(workbook) {
 		currentValueEl.style.color = currentValue ? '#16a34a' : '#d97706';
 
 		// Получаем список доступных меню
-		const allMenuOptions = getAvailableMenuOptions();
-		const menuOptions = filterMenuOptionsForDate(allMenuOptions, month, day);
+		const menuOptions = getAvailableMenuOptions();
 		
 		// Рендерим список
 		if (menuOptions.length === 0) {
@@ -3132,7 +3124,7 @@ function parseCalendarFromExcel(workbook) {
                     <label style="display: block; font-size: 0.75rem; color: #64748b; margin-bottom: 4px; font-weight: 600;">Номера меню (по кругу)</label>
                     <input type="text" id="fpSequence" value="${defaultSequence}" placeholder="Например: 1,2,3,4,5 или 1-5"
                         style="width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 0.9rem;">
-                    <p style="font-size: 0.72rem; color: #94a3b8; margin: 6px 0 0;">Укажите номера меню через запятую. Они будут расставлены по дням периода по кругу с учётом дня недели: понедельник — 1, 6, …; вторник — 2, 7, … и т.д.</p>
+                    <p style="font-size: 0.72rem; color: #94a3b8; margin: 6px 0 0;">Укажите номера меню через запятую. Они будут расставлены по дням периода по кругу.</p>
                 </div>
 
                 <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; font-size: 0.85rem; color: #334155;">
@@ -3196,23 +3188,9 @@ function parseCalendarFromExcel(workbook) {
             const entry = state.calendarData[m].find(e => e.day === d);
             if (!entry) return;
             if (onlyEmpty && entry.value !== null && entry.value !== undefined) return;
-            const allowed = getAllowedMenuNumbersForDate(m, d);
-            let seqIndex = -1;
-            if (!allowed || !allowed.length) {
-                seqIndex = pointer;
-            } else {
-                for (let k = 0; k < seq.length; k++) {
-                    const candidate = seq[(pointer + k) % seq.length];
-                    if (allowed.includes(Number(candidate))) {
-                        seqIndex = (pointer + k) % seq.length;
-                        break;
-                    }
-                }
-            }
-            if (seqIndex < 0) return;
-            entry.value = seq[seqIndex];
+            entry.value = seq[pointer];
             entry.raw = String(entry.value);
-            pointer = (seqIndex + 1) % seq.length;
+            pointer = (pointer + 1) % seq.length;
             filled++;
         });
 
@@ -3766,14 +3744,6 @@ function parseCalendarFromExcel(workbook) {
                         problems.push({ month, day: d, severity: 'warning', type: 'nonstudy_filled', message: `Неучебный день заполнен меню #${val}` });
                     } else if (status.kind === 'weekend') {
                         problems.push({ month, day: d, severity: 'warning', type: 'weekend_filled', message: `Выходной заполнен меню #${val}` });
-                    } else if (status.working && !isMenuAllowedForDate(month, d, val)) {
-                        const allowed = getAllowedMenuNumbersForDate(month, d) || [];
-                        problems.push({
-                            month, day: d,
-                            severity: 'warning',
-                            type: 'weekday_mismatch',
-                            message: `Меню #${val} не соответствует дню недели (${getWeekdayName(month, d)}). В типовом меню для этого дня: ${allowed.map(n => '#' + n).join(', ')}`
-                        });
                     }
                 }
             }
