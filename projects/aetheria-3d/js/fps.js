@@ -51,7 +51,9 @@ function spriteFromCanvas(cv, opts = {}) {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.minFilter = THREE.LinearFilter;
   tex.generateMipmaps = false;
-  const mat = new THREE.SpriteMaterial(Object.assign({ map: tex, transparent: true, depthWrite: false }, opts));
+  // Билборды-вырезки идут в непрозрачный проход с записью глубины:
+  // так они корректно перекрываются домами, деревьями и рельефом.
+  const mat = new THREE.SpriteMaterial(Object.assign({ map: tex, transparent: false, depthWrite: true, alphaTest: 0.0 }, opts));
   const sp = new THREE.Sprite(mat);
   return sp;
 }
@@ -371,7 +373,6 @@ export class FPSView {
       sp.position.set(npc.x, gy + 0.3, npc.y);
       sp.scale.set(69, 98, 1);
       sp.center.set(0.5, 0.083);
-      sp.renderOrder = 2;
       this.scene.add(sp);
     }
     // Обелиски.
@@ -382,7 +383,6 @@ export class FPSView {
       sp.position.set(wpt.x, gy + 0.3, wpt.y);
       sp.scale.set(150, 205, 1);
       sp.center.set(0.5, 0.14);
-      sp.renderOrder = 2;
       this.scene.add(sp);
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex("#8fe6ff"), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: wpt.active ? 0.75 : 0.22 }));
       glow.scale.set(120, 120, 1);
@@ -398,7 +398,6 @@ export class FPSView {
       sp.position.set(c.x, gy + 0.3, c.y);
       sp.scale.set(100, 87, 1);
       sp.center.set(0.5, 0.14);
-      sp.renderOrder = 2;
       this.scene.add(sp);
       if (!c.opened) {
         const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex("#ffd682"), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 }));
@@ -416,7 +415,6 @@ export class FPSView {
       sp.position.set(l.x, gy + 0.3, l.y);
       sp.scale.set(80, 117, 1);
       sp.center.set(0.5, 0.14);
-      sp.renderOrder = 2;
       this.scene.add(sp);
     }
     // Святилища — 3D.
@@ -796,7 +794,7 @@ export class FPSView {
         if (!kind) continue;
         const s = 0.75 + hash2(ix, iy, 417) * 0.9;
         let map = this._decorTex(kind);
-        const mat = new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, alphaTest: 0.05 });
+        const mat = new THREE.SpriteMaterial({ map, transparent: false, depthWrite: true, alphaTest: 0.05 });
         const sp = new THREE.Sprite(mat);
         if (kind === "sapling") {
           map = this._treeTex(this._treeTypeFor(this._regionAt(x, y), hash2(ix, iy, 211)));
