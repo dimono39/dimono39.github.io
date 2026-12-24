@@ -337,7 +337,7 @@ export class FPSView {
       const gy = this.groundAt(npc.x, npc.y);
       sp.position.set(npc.x, gy + 0.3, npc.y);
       sp.scale.set(62, 88, 1);
-      sp.center.set(0.5, 0.86);
+      sp.center.set(0.5, 0.14);
       sp.renderOrder = 2;
       this.scene.add(sp);
     }
@@ -348,7 +348,7 @@ export class FPSView {
       const gy = this.groundAt(wpt.x, wpt.y);
       sp.position.set(wpt.x, gy + 0.3, wpt.y);
       sp.scale.set(150, 205, 1);
-      sp.center.set(0.5, 0.86);
+      sp.center.set(0.5, 0.14);
       sp.renderOrder = 2;
       this.scene.add(sp);
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex("#8fe6ff"), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: wpt.active ? 0.75 : 0.22 }));
@@ -363,8 +363,8 @@ export class FPSView {
       const sp = spriteFromCanvas(cv, { alphaTest: 0.05 });
       const gy = this.groundAt(c.x, c.y);
       sp.position.set(c.x, gy + 0.3, c.y);
-      sp.scale.set(70, 61, 1);
-      sp.center.set(0.5, 0.86);
+      sp.scale.set(100, 87, 1);
+      sp.center.set(0.5, 0.14);
       sp.renderOrder = 2;
       this.scene.add(sp);
       if (!c.opened) {
@@ -382,7 +382,7 @@ export class FPSView {
       const gy = this.groundAt(l.x, l.y);
       sp.position.set(l.x, gy + 0.3, l.y);
       sp.scale.set(80, 117, 1);
-      sp.center.set(0.5, 0.86);
+      sp.center.set(0.5, 0.14);
       sp.renderOrder = 2;
       this.scene.add(sp);
     }
@@ -559,8 +559,8 @@ export class FPSView {
       const gy = this.groundAt(tree.x, tree.y);
       const s = tree.size || 1;
       sp.position.set(tree.x, gy + 0.3, tree.y);
-      sp.scale.set(180 * s, 225 * s, 1);
-      sp.center.set(0.5, 0.86);
+      sp.scale.set(220 * s, 280 * s, 1);
+      sp.center.set(0.5, 0.14);
       sp.renderOrder = 1;
       this.scene.add(sp);
       this.treeSprites.push(sp);
@@ -620,14 +620,19 @@ export class FPSView {
         eye.position.set(ex, 43, 29);
         base.add(eye);
       }
+      const legs = [];
       for (const [lx, lz] of [[-11, 10], [11, 10], [-11, -10], [11, -10]]) {
         const leg = new THREE.Mesh(new THREE.BoxGeometry(7, 22, 7), mat);
+        leg.geometry.translate(0, -11, 0); // ось вращения сверху
         leg.position.set(lx, 11, lz);
         base.add(leg);
+        legs.push(leg);
       }
       const tail = new THREE.Mesh(new THREE.BoxGeometry(6, 6, 20), mat);
       tail.position.set(0, 36, -20);
       base.add(tail);
+      grp.userData.legs = legs;
+      grp.userData.tail = tail;
     } else if (e.type === "wisp") {
       const core = new THREE.Mesh(new THREE.SphereGeometry(15, 18, 14), new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: cssColor(tint.b), emissiveIntensity: 1.6, roughness: 0.3 }));
       core.position.y = 40;
@@ -642,15 +647,18 @@ export class FPSView {
       const mat = new THREE.MeshStandardMaterial({ color: tint.c, roughness: 0.95, flatShading: true });
       const rng = (n) => ((e.seed * 1.7 * (n + 3)) % 1);
       const rocks = [[0, 30, 26], [-20, 16, 18], [20, 15, 18], [-8, 54, 20], [9, 56, 19]];
+      const rockMeshes = [];
       for (const [rx, ry, rr] of rocks) {
         const rock = new THREE.Mesh(new THREE.SphereGeometry(rr * (0.9 + rng(rx) * 0.3), 10, 8), mat);
         rock.position.set(rx, ry, 0);
         base.add(rock);
+        rockMeshes.push(rock);
       }
       const info = ELEMENTS[e.shrineElement || "frost"] || ELEMENTS.frost;
       const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(11, 0), new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: cssColor(info.color), emissiveIntensity: 1.4, roughness: 0.3 }));
       crystal.position.y = 84;
       base.add(crystal);
+      grp.userData.rocks = rockMeshes;
       grp.userData.crystal = crystal;
     }
     // Тень-круг на земле.
@@ -736,24 +744,41 @@ export class FPSView {
         this.enemyGroups.set(e.uid, grp);
       }
       const gy = this.groundAt(e.x, e.y);
-      const bob = Math.sin(time * 3.1 + e.seed * 6) * 2;
-      grp.position.set(e.x, gy + (e.type === "wisp" ? 4 + bob * 1.4 : 0), e.y);
-      // Поворот «лицом» к герою.
-      const dx = p.x - e.x, dz = p.y - e.y;
-      grp.rotation.y = Math.atan2(dx, dz);
+      const moving = Math.hypot(e.vx || 0, e.vy || 0) > 20;
+      grp.position.set(e.x, gy + (e.type === "wisp" ? 8 : 0), e.y);
+      // При движении разворачиваемся по вектору движения, иначе — на героя.
+      if (moving) {
+        grp.rotation.y = Math.atan2(e.vx || 0, e.vy || 0);
+      } else {
+        const dx = p.x - e.x, dz = p.y - e.y;
+        grp.rotation.y = Math.atan2(dx, dz);
+      }
       if (e.type === "slime" && grp.userData.squash) {
-        const squ = Math.sin(time * 4.5 + e.seed * 7) * 0.08;
+        const hop = moving ? Math.abs(Math.sin(time * 7 + e.seed * 7)) * 5 : 0;
+        grp.position.y += hop;
+        const squ = Math.sin(time * (moving ? 9 : 4.5) + e.seed * 7) * (moving ? 0.12 : 0.08);
         grp.userData.squash.scale.set(1 + squ * 0.55, 0.62 * (1 - squ), 1 + squ * 0.4);
       }
       if (e.type === "wolf") {
-        const moving = Math.hypot(e.vx || 0, e.vy || 0) > 20;
         grp.userData.base.position.y = moving ? Math.abs(Math.sin(time * 10 + e.seed)) * 3 : Math.sin(time * 2 + e.seed) * 0.8;
+        const legs = grp.userData.legs || [];
+        for (let i = 0; i < legs.length; i++) {
+          legs[i].rotation.x = moving ? Math.sin(time * 11 + e.seed + i * Math.PI) * 0.55 : 0;
+        }
+        if (grp.userData.tail) grp.userData.tail.rotation.y = Math.sin(time * 6 + e.seed) * 0.35;
       }
       if (e.type === "golem") {
-        grp.userData.base.position.y = Math.sin(time * 1.2 + e.seed) * 1.2;
+        grp.userData.base.position.y = moving ? Math.abs(Math.sin(time * 2.4 + e.seed)) * 2 : Math.sin(time * 1.2 + e.seed) * 1.2;
+        const rocks = grp.userData.rocks || [];
+        for (let i = 0; i < rocks.length; i++) rocks[i].rotation.z = Math.sin(time * 1.4 + e.seed + i) * 0.06;
+        if (grp.userData.crystal) {
+          grp.userData.crystal.rotation.y = time * 0.8;
+          grp.userData.crystal.material.emissiveIntensity = 1.2 + Math.sin(time * 3 + e.seed) * 0.5;
+        }
       }
       if (e.type === "wisp") {
-        grp.userData.glow.scale.setScalar(110 + Math.sin(time * 4 + e.seed) * 14);
+        grp.userData.glow.scale.setScalar(110 + Math.sin(time * 4 + e.seed) * 16);
+        grp.position.y += Math.sin(time * 2.2 + e.seed) * 3;
       }
       if (e.hitFlash > 0 && grp.userData.base) {
         grp.userData.base.traverse((o) => { if (o.isMesh && o.material && o.material.emissive) o.material.emissiveIntensity = 2.2; });
