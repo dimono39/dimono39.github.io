@@ -803,7 +803,12 @@ export class FPSView {
           sp.scale.set(sc[0] * s, sc[1] * s, 1);
           sp.center.set(0.5, 0.06);
         }
-        mat.rotation = hash2(ix, iy, 89) * TAU;
+        // Поворот только там, где он не ломает силуэт: кусты и камни крутим свободно,
+        // траве — лёгкий наклон от основания, цветам — чуть-чуть, саженцы строго вертикально.
+        if (kind === "bush" || kind === "rock") mat.rotation = hash2(ix, iy, 89) * TAU;
+        else if (kind === "grass") mat.rotation = (hash2(ix, iy, 89) - 0.5) * 0.5;
+        else if (kind === "flower") mat.rotation = (hash2(ix, iy, 89) - 0.5) * 0.35;
+        else mat.rotation = 0;
         const gy = this.groundAt(x, y);
         sp.position.set(x, gy + 0.4, y);
         sp.renderOrder = 1;
