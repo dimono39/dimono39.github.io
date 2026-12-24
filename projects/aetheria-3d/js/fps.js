@@ -209,24 +209,24 @@ export class FPSView {
   _buildStaff() {
     this.staff = new THREE.Group();
     const rodMat = new THREE.MeshStandardMaterial({ color: "#5b3d24", roughness: 0.7 });
-    const rod = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3.2, 74, 8), rodMat);
-    rod.position.set(0, -6, 0);
-    rod.rotation.z = 0.42;
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.026, 0.9, 8), rodMat);
+    rod.position.set(0, -0.05, 0);
+    rod.rotation.z = 0.45;
     this.staff.add(rod);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(9, 1.6, 8, 24), new THREE.MeshStandardMaterial({ color: "#c9a35f", roughness: 0.4, metalness: 0.5 }));
-    ring.position.set(4, 24, 0);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.02, 8, 24), new THREE.MeshStandardMaterial({ color: "#c9a35f", roughness: 0.4, metalness: 0.5 }));
+    ring.position.set(0.05, 0.28, 0);
     ring.rotation.set(0.4, 0.9, 0.5);
     this.staff.add(ring);
-    this.staffOrb = new THREE.Mesh(new THREE.SphereGeometry(8.5, 20, 16), new THREE.MeshStandardMaterial({ color: "#ff9650", emissive: "#ff9650", emissiveIntensity: 1.6, roughness: 0.35 }));
-    this.staffOrb.position.set(5.5, 34, 0);
+    this.staffOrb = new THREE.Mesh(new THREE.SphereGeometry(0.075, 20, 16), new THREE.MeshStandardMaterial({ color: "#ff9650", emissive: "#ff9650", emissiveIntensity: 1.6, roughness: 0.35 }));
+    this.staffOrb.position.set(0.07, 0.4, 0);
     this.staff.add(this.staffOrb);
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex("#ff9650"), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8 }));
-    halo.scale.set(46, 46, 1);
+    halo.scale.set(0.55, 0.55, 1);
     halo.position.copy(this.staffOrb.position);
     this.staff.add(halo);
     this.staffHalo = halo;
-    this.staff.position.set(0.68, -0.62, -1.35);
-    this.staff.rotation.y = -0.16;
+    this.staff.position.set(0.42, -0.34, -0.95);
+    this.staff.rotation.y = -0.25;
     this.camera.add(this.staff);
     this.scene.add(this.camera);
   }
@@ -1013,8 +1013,8 @@ export class FPSView {
     this.staffOrb.material.color.copy(c);
     this.staffOrb.material.emissive.copy(c);
     this.staffHalo.material.map = glowTex(info.color);
-    this.staff.position.set(0.68 + bobY * 0.01, -0.62 + bobY * 0.012, -1.35 + this.recoil * 0.22);
-    this.staff.rotation.y = -0.16 - this.recoil * 0.14;
+    this.staff.position.set(0.42 + bobY * 0.006, -0.34 + bobY * 0.008, -0.95 + this.recoil * 0.14);
+    this.staff.rotation.y = -0.25 - this.recoil * 0.12;
     this._syncDay(time);
     this._ensureTrees();
     this._syncEnemies(time);
