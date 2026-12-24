@@ -101,6 +101,7 @@ export class FPSView {
 
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+    this.renderer.setClearColor("#b9e2f2", 1); // страховка: фон неба, если купол вдруг не отрисуется
     this.scene = new THREE.Scene();
 
     this.camera = new THREE.PerspectiveCamera(74, 1, 0.1, FAR + 300);
@@ -167,7 +168,7 @@ export class FPSView {
         void main(){
           vec3 d = normalize(vDir);
           float h = clamp(d.y, -1.0, 1.0);
-          vec3 col = mix(bottom, top, pow(max(h, 0.0), 0.62));
+          vec3 col = mix(bottom, top, pow(max(h, 0.001), 0.62));
           col = mix(col, bottom, smoothstep(0.0, 0.12, -h) * 0.35);
           float sd = max(dot(d, normalize(sunDir)), 0.0);
           col += vec3(1.0, 0.72, 0.42) * pow(sd, 6.0) * sunI * 0.16;
@@ -177,15 +178,17 @@ export class FPSView {
           vec3 id = floor(c);
           float st = hash3(id);
           vec3 f = fract(c) - 0.5;
-          float star = step(0.5, st) * smoothstep(0.035, 0.0, length(f));
+          float star = step(0.5, st) * (1.0 - smoothstep(0.0, 0.03, length(f)));
           float tw = 0.55 + 0.45 * sin(starI * 1.0 + st * 40.0);
           col += vec3(0.85, 0.9, 1.0) * star * starI * tw * clamp(d.y, 0.0, 1.0);
-          gl_FragColor = vec4(col, 1.0);
+          gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
         }`,
     });
     const sky = new THREE.Mesh(new THREE.SphereGeometry(FAR * 0.92, 24, 16), mat);
+    sky.frustumCulled = false;
     sky.renderOrder = -10;
     this.scene.add(sky);
+    this.skyMesh = sky;
     this.skyMat = mat;
   }
 
@@ -194,6 +197,8 @@ export class FPSView {
     this.scene.add(this.sun);
     this.hemi = new THREE.HemisphereLight("#cfe8ff", "#5d6a52", 0.9);
     this.scene.add(this.hemi);
+    this.dayFill = new THREE.AmbientLight("#ffe9c8", 0.3);
+    this.scene.add(this.dayFill);
     this.nightFill = new THREE.AmbientLight("#3a4f8f", 0.0);
     this.scene.add(this.nightFill);
     this.scene.fog = new THREE.Fog("#b9e2f2", 520, 2600);
@@ -947,14 +952,19 @@ export class FPSView {
   _syncDay(time) {
     const g = this.game;
     const day = g.getDayInfo ? g.getDayInfo() : { d: 0.4, darkness: 0 };
-    const dark = day.darkness;
+    if (!Number.isFinite(day.d)) day.d = 0.4;
+    if (!Number.isFinite(day.darkness)) day.darkness = 0;
+    const dark = clamp(day.darkness, 0, 1);
     const elev = Math.sin((day.d - 0.25) * TAU);
+    // Солнце для освещения не опускаем слишком низко, чтобы виды «против света» не тонули в черноте.
+    const lElev = Math.max(elev, 0.2);
     const az = 2.6;
-    const sunDir = new THREE.Vector3(Math.cos(az) * Math.cos(Math.asin(clamp(elev, -1, 1)) * 0.9), elev, Math.sin(az) * Math.cos(Math.asin(clamp(elev, -1, 1)) * 0.9)).normalize();
+    const sunDir = new THREE.Vector3(Math.cos(az) * Math.cos(Math.asin(clamp(lElev, -1, 1)) * 0.9), lElev, Math.sin(az) * Math.cos(Math.asin(clamp(lElev, -1, 1)) * 0.9)).normalize();
     this.sun.position.copy(sunDir).multiplyScalar(1600);
     this.sun.intensity = lerp(1.35, 0.04, dark);
     this.sun.color.set(lerp(0xfff1d6, 0x8ea6ff, dark));
     this.hemi.intensity = lerp(0.95, 0.18, dark);
+    this.dayFill.intensity = lerp(0.3, 0.0, dark);
     this.nightFill.intensity = lerp(0, 0.35, dark);
     const top = new THREE.Color().lerpColors(new THREE.Color("#2f5f9e"), new THREE.Color("#0a1030"), dark);
     const bottom = new THREE.Color().lerpColors(new THREE.Color("#b9e2f2"), new THREE.Color("#232e63"), dark);
@@ -966,6 +976,7 @@ export class FPSView {
     this.scene.fog.color.copy(bottom);
     this.scene.fog.near = 500 + dark * 260;
     this.scene.fog.far = 2500 - dark * 500;
+    this.renderer.setClearColor(bottom, 1);
     for (const glow of this.buildingGlows) glow.material.opacity = 0.18 + dark * 0.6;
     for (const s of this.shrineBeams) s.beam.material.opacity = 0.13 * (0.5 + dark);
   }
@@ -990,6 +1001,8 @@ export class FPSView {
     this.camera.position.set(p.x, gy + EYE + bobY, p.y);
     this.camera.rotation.y = this.yaw;
     this.camera.rotation.x = clamp(this.pitch, -1.2, 1.2);
+    // Купол неба всегда вокруг камеры, иначе он останется в центре мира.
+    this.skyMesh.position.copy(this.camera.position);
     // Отдача посоха.
     const castNow = p.attackCd > this.prevAttackCd + 0.05;
     if (castNow) this.recoil = 1;
