@@ -8,7 +8,7 @@ import * as THREE from "../vendor/three.module.min.js";
 import { drawNpc, drawWaystone, drawChest, drawLoreStele, ELEMENTS } from "./art.js";
 import { WORLD, WORLD_SIZE, SEA_LEVEL, REGION_BY_ID, hash2 } from "./terrain.js";
 
-const H_SCALE = 75;       // вертикальный масштаб рельефа (мягкие холмы, без «стен»)
+const H_SCALE = 90;       // вертикальный масштаб рельефа (заметные, но пологие холмы)
 const EYE = 54;           // высота глаз над землёй
 const FAR = 3400;         // дальность прорисовки
 const TAU = Math.PI * 2;
@@ -102,6 +102,8 @@ export class FPSView {
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
     this.renderer.setClearColor("#b9e2f2", 1); // страховка: фон неба, если купол вдруг не отрисуется
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
 
     this.camera = new THREE.PerspectiveCamera(74, 1, 0.1, FAR + 300);
@@ -198,7 +200,18 @@ export class FPSView {
 
   _buildLights() {
     this.sun = new THREE.DirectionalLight("#fff1d6", 1.3);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(1024, 1024);
+    this.sun.shadow.camera.left = -650;
+    this.sun.shadow.camera.right = 650;
+    this.sun.shadow.camera.top = 650;
+    this.sun.shadow.camera.bottom = -650;
+    this.sun.shadow.camera.near = 10;
+    this.sun.shadow.camera.far = 3200;
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.6;
     this.scene.add(this.sun);
+    this.scene.add(this.sun.target);
     this.hemi = new THREE.HemisphereLight("#cfe8ff", "#5d6a52", 0.9);
     this.scene.add(this.hemi);
     this.dayFill = new THREE.AmbientLight("#ffe9c8", 0.3);
@@ -256,7 +269,9 @@ export class FPSView {
         const w = t.weightsAt(x, y);
         const mo = (t.noise.fbm(x * 0.0045, y * 0.0045, 3) + 1) * 0.5;
         const c = t.colorAt(x, y, h, w, mo, 0, 0);
-        colors[p] = c[0] / 255; colors[p + 1] = c[1] / 255; colors[p + 2] = c[2] / 255;
+        colors[p] = Math.min(1, (c[0] / 255) * 1.15);
+        colors[p + 1] = Math.min(1, (c[1] / 255) * 1.15);
+        colors[p + 2] = Math.min(1, (c[2] / 255) * 1.15);
       }
     }
     for (let iy = 0; iy < cn - 1; iy++) {
@@ -272,6 +287,7 @@ export class FPSView {
     geo.computeVertexNormals();
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: this._groundTexture(), roughness: 1.0, metalness: 0.0 });
     this.terrainMesh = new THREE.Mesh(geo, mat);
+    this.terrainMesh.receiveShadow = true;
     this.scene.add(this.terrainMesh);
     this._buildRoads();
 
@@ -325,8 +341,8 @@ export class FPSView {
   _smoothH(x, y) {
     const t = this.game.terrain;
     let s = 0, k = 0;
-    for (let oy = -2; oy <= 2; oy++) {
-      for (let ox = -2; ox <= 2; ox++) {
+    for (let oy = -1; oy <= 1; oy++) {
+      for (let ox = -1; ox <= 1; ox++) {
         const w = 1 / (1 + Math.abs(ox) + Math.abs(oy));
         s += t.heightAt(x + ox * t.step, y + oy * t.step) * w;
         k += w;
@@ -544,6 +560,7 @@ export class FPSView {
     chimney.position.set(w * 0.26, gy + 12 + wallH + roofH * 0.55, -d2 * 0.18);
     grp.add(chimney);
     grp.position.set(b.x, 0, b.baseY - d2 / 2);
+    grp.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     this.scene.add(grp);
     b._fpsHouse = grp;
   }
@@ -583,22 +600,22 @@ export class FPSView {
 
   _groundTexture() {
     const cv = document.createElement("canvas");
-    cv.width = 256; cv.height = 256;
+    cv.width = 512; cv.height = 512;
     const ctx = cv.getContext("2d");
     ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, 256, 256);
-    const cols = ["#4a7c33", "#5c8a3c", "#7d9257", "#8f8a5e", "#6f6f59", "#96a06b", "#55703c", "#a39a6e"];
-    for (let i = 0; i < 2800; i++) {
+    ctx.fillRect(0, 0, 512, 512);
+    const cols = ["#4a7c33", "#5c8a3c", "#7d9257", "#8f8a5e", "#96a06b", "#a39a6e"];
+    for (let i = 0; i < 9000; i++) {
       ctx.fillStyle = cols[(Math.random() * cols.length) | 0];
-      ctx.globalAlpha = 0.05 + Math.random() * 0.1;
-      const s = 1 + ((Math.random() * 3) | 0);
-      ctx.fillRect((Math.random() * 256) | 0, (Math.random() * 256) | 0, s, s);
+      ctx.globalAlpha = 0.04 + Math.random() * 0.07;
+      const s = 1 + ((Math.random() * 4) | 0);
+      ctx.fillRect((Math.random() * 512) | 0, (Math.random() * 512) | 0, s, s);
     }
     ctx.globalAlpha = 1;
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(96, 96);
+    tex.repeat.set(80, 80);
     return tex;
   }
 
@@ -893,6 +910,7 @@ export class FPSView {
     shadow.position.y = 0.4;
     grp.add(shadow);
     grp.scale.setScalar(e.scale || 1);
+    grp.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     this.scene.add(grp);
     grp.userData.base = base;
     grp.userData.enemy = e;
@@ -1271,12 +1289,17 @@ export class FPSView {
     const lElev = Math.max(elev, 0.2);
     const az = 2.6;
     const sunDir = new THREE.Vector3(Math.cos(az) * Math.cos(Math.asin(clamp(lElev, -1, 1)) * 0.9), lElev, Math.sin(az) * Math.cos(Math.asin(clamp(lElev, -1, 1)) * 0.9)).normalize();
-    this.sun.position.copy(sunDir).multiplyScalar(1600);
-    this.sun.intensity = lerp(1.35, 0.04, dark);
-    this.sun.color.set(lerp(0xfff1d6, 0x8ea6ff, dark));
-    this.hemi.intensity = lerp(0.95, 0.18, dark);
-    this.dayFill.intensity = lerp(0.3, 0.0, dark);
-    this.nightFill.intensity = lerp(0, 0.35, dark);
+    // Солнце следует за героем, чтобы карта теней всегда накрывала его окрестности.
+    const p = this.game.player;
+    const cx = p ? p.x : 3200, cz = p ? p.y : 3200;
+    this.sun.position.set(cx + sunDir.x * 1200, sunDir.y * 1200, cz + sunDir.z * 1200);
+    this.sun.target.position.set(cx, 0, cz);
+    this.sun.intensity = lerp(1.5, 0.12, dark);
+    this.sun.color.set(lerp(0xfff3de, 0x9db8ff, dark));
+    this.sun.castShadow = dark < 0.4;
+    this.hemi.intensity = lerp(1.05, 0.3, dark);
+    this.dayFill.intensity = lerp(0.35, 0.0, dark);
+    this.nightFill.intensity = lerp(0, 0.5, dark);
     const top = new THREE.Color().lerpColors(new THREE.Color("#2f5f9e"), new THREE.Color("#0a1030"), dark);
     const bottom = new THREE.Color().lerpColors(new THREE.Color("#b9e2f2"), new THREE.Color("#232e63"), dark);
     this.skyUniforms.top.value.copy(top);
