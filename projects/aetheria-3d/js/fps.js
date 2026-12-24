@@ -5,10 +5,10 @@
    той же самой (коллизии, ИИ, резонансы, босс).
    ============================================================ */
 import * as THREE from "../vendor/three.module.min.js";
-import { drawHouse, drawNpc, drawWaystone, drawChest, drawLoreStele, drawGate, ELEMENTS } from "./art.js";
+import { drawNpc, drawWaystone, drawChest, drawLoreStele, ELEMENTS } from "./art.js";
 import { WORLD_SIZE, SEA_LEVEL, REGION_BY_ID } from "./terrain.js";
 
-const H_SCALE = 150;      // вертикальный масштаб рельефа
+const H_SCALE = 75;       // вертикальный масштаб рельефа (мягкие холмы, без «стен»)
 const EYE = 54;           // высота глаз над землёй
 const FAR = 3400;         // дальность прорисовки
 const TAU = Math.PI * 2;
@@ -134,6 +134,7 @@ export class FPSView {
     this.walkPhase = 0;
     this.recoil = 0;
     this.prevAttackCd = 0;
+    this.camY = null;
 
     this._bind();
     this.resize();
@@ -235,16 +236,30 @@ export class FPSView {
 
   _buildTerrain() {
     const t = this.game.terrain;
-    const step = t.step, n = t.n;
-    const positions = new Float32Array(n * n * 3);
-    const colors = new Float32Array(n * n * 3);
+    // Сетка вдвое грубее (64px) со сглаженными высотами: пологие склоны вместо обрывов,
+    // и ~20 тыс. треугольников вместо 80 тыс.
+    const coarse = 64;
+    const cn = WORLD_SIZE / coarse + 1;
+    const sample = (x, y) => {
+      let s = 0, k = 0;
+      for (let oy = -2; oy <= 2; oy++) {
+        for (let ox = -2; ox <= 2; ox++) {
+          const w = 1 / (1 + Math.abs(ox) + Math.abs(oy));
+          s += t.heightAt(x + ox * t.step, y + oy * t.step) * w;
+          k += w;
+        }
+      }
+      return s / k;
+    };
+    const positions = new Float32Array(cn * cn * 3);
+    const colors = new Float32Array(cn * cn * 3);
     const idx = [];
-    for (let iy = 0; iy < n; iy++) {
-      for (let ix = 0; ix < n; ix++) {
-        const x = ix * step, y = iy * step;
-        const h = t.heightAt(x, y);
-        const gy = Math.max(-6, (h - SEA_LEVEL) * H_SCALE);
-        const p = (iy * n + ix) * 3;
+    for (let iy = 0; iy < cn; iy++) {
+      for (let ix = 0; ix < cn; ix++) {
+        const x = ix * coarse, y = iy * coarse;
+        const h = sample(x, y);
+        const gy = Math.max(-4, (h - SEA_LEVEL) * H_SCALE);
+        const p = (iy * cn + ix) * 3;
         positions[p] = x; positions[p + 1] = gy; positions[p + 2] = y;
         const w = t.weightsAt(x, y);
         const mo = (t.noise.fbm(x * 0.0045, y * 0.0045, 3) + 1) * 0.5;
@@ -252,9 +267,9 @@ export class FPSView {
         colors[p] = c[0] / 255; colors[p + 1] = c[1] / 255; colors[p + 2] = c[2] / 255;
       }
     }
-    for (let iy = 0; iy < n - 1; iy++) {
-      for (let ix = 0; ix < n - 1; ix++) {
-        const a = iy * n + ix, b = a + 1, c = a + n, d = c + 1;
+    for (let iy = 0; iy < cn - 1; iy++) {
+      for (let ix = 0; ix < cn - 1; ix++) {
+        const a = iy * cn + ix, b = a + 1, c = a + cn, d = c + 1;
         idx.push(a, b, c, b, d, c);
       }
     }
@@ -305,7 +320,7 @@ export class FPSView {
   }
 
   groundAt(x, y) {
-    return Math.max(-6, (this.game.terrain.heightAt(x, y) - SEA_LEVEL) * H_SCALE);
+    return Math.max(-4, (this.game.terrain.heightAt(x, y) - SEA_LEVEL) * H_SCALE);
   }
 
   /* ---------- Статика: постройки, святилища, обелиски ---------- */
@@ -314,24 +329,14 @@ export class FPSView {
     const g = this.game;
     const t = g.terrain;
     // Дома (билборды из 2D-арта).
-    for (const b of g.buildings) {
-      const w = Math.round(b.w + 90), h = Math.round(b.depth + b.roofH + 90);
-      const { cv } = paint(g, drawHouse, b, w, h, 1.1);
-      const sp = spriteFromCanvas(cv, { alphaTest: 0.05 });
-      const gy = this.groundAt(b.x, b.baseY);
-      sp.position.set(b.x, gy + 0.3, b.baseY);
-      sp.scale.set(w * 0.9, h * 0.9, 1);
-      sp.center.set(0.5, 0.86);
-      sp.renderOrder = 1;
-      this.scene.add(sp);
-    }
+    for (const b of g.buildings) this._buildHouse3D(b);
     // НИП.
     for (const npc of g.npcs) {
       const { cv } = paint(g, drawNpc, npc, 170, 240, 0);
       const sp = spriteFromCanvas(cv, { alphaTest: 0.05 });
       const gy = this.groundAt(npc.x, npc.y);
       sp.position.set(npc.x, gy + 0.3, npc.y);
-      sp.scale.set(120, 170, 1);
+      sp.scale.set(62, 88, 1);
       sp.center.set(0.5, 0.86);
       sp.renderOrder = 2;
       this.scene.add(sp);
@@ -358,7 +363,7 @@ export class FPSView {
       const sp = spriteFromCanvas(cv, { alphaTest: 0.05 });
       const gy = this.groundAt(c.x, c.y);
       sp.position.set(c.x, gy + 0.3, c.y);
-      sp.scale.set(120, 105, 1);
+      sp.scale.set(70, 61, 1);
       sp.center.set(0.5, 0.86);
       sp.renderOrder = 2;
       this.scene.add(sp);
@@ -376,7 +381,7 @@ export class FPSView {
       const sp = spriteFromCanvas(cv, { alphaTest: 0.05 });
       const gy = this.groundAt(l.x, l.y);
       sp.position.set(l.x, gy + 0.3, l.y);
-      sp.scale.set(140, 205, 1);
+      sp.scale.set(80, 117, 1);
       sp.center.set(0.5, 0.86);
       sp.renderOrder = 2;
       this.scene.add(sp);
@@ -480,6 +485,55 @@ export class FPSView {
       this.buildingGlows.push(sp);
     }
     this.staticBuilt = true;
+  }
+
+  _buildHouse3D(b) {
+    const gy = this.groundAt(b.x, b.baseY);
+    const pal = b.palette || { wall: "#d9c9a8", wallShade: "#b8a480", roof: "#315d77", roofLight: "#5b8fab", trim: "#54392a", beam: "#4a3226" };
+    const w = b.w, wallH = b.depth, roofH = b.roofH;
+    const d2 = Math.max(46, Math.round(w * 0.58));
+    const grp = new THREE.Group();
+    // Каменный цоколь.
+    const base = new THREE.Mesh(new THREE.BoxGeometry(w + 10, 12, d2 + 10), new THREE.MeshStandardMaterial({ color: "#8c8579", roughness: 0.9 }));
+    base.position.y = gy + 6;
+    grp.add(base);
+    // Стены.
+    const walls = new THREE.Mesh(new THREE.BoxGeometry(w, wallH, d2), new THREE.MeshStandardMaterial({ color: cssColor(pal.wall), roughness: 0.85 }));
+    walls.position.y = gy + 12 + wallH / 2;
+    grp.add(walls);
+    // Двускатная крыша (треугольная призма).
+    const over = 14;
+    const roofW = w + over * 2;
+    const roofD = d2 + over * 2;
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0);
+    shape.lineTo(roofW, 0);
+    shape.lineTo(roofW / 2, roofH);
+    shape.closePath();
+    const roofGeo = new THREE.ExtrudeGeometry(shape, { depth: roofD, bevelEnabled: false });
+    roofGeo.translate(-roofW / 2, 0, -roofD / 2);
+    const roof = new THREE.Mesh(roofGeo, new THREE.MeshStandardMaterial({ color: cssColor(pal.roof), roughness: 0.8, flatShading: true }));
+    roof.position.y = gy + 12 + wallH;
+    grp.add(roof);
+    // Дверь (фасад смотрит на юг, +z).
+    const door = new THREE.Mesh(new THREE.BoxGeometry(30, 44, 4), new THREE.MeshStandardMaterial({ color: "#3a2518", roughness: 0.8 }));
+    door.position.set(b.doorOffset || 0, gy + 12 + 22, d2 / 2 + 2);
+    grp.add(door);
+    // Окна с тёплым светом.
+    const winMat = new THREE.MeshStandardMaterial({ color: "#3a2a1a", emissive: "#ffd08a", emissiveIntensity: 0.85, roughness: 0.5 });
+    for (const wx of b.windows || [-w * 0.29, w * 0.29]) {
+      if (Math.abs(wx - (b.doorOffset || 0)) < 40) continue;
+      const win = new THREE.Mesh(new THREE.BoxGeometry(30, 36, 3), winMat);
+      win.position.set(wx, gy + 12 + wallH * 0.55, d2 / 2 + 1.5);
+      grp.add(win);
+    }
+    // Труба.
+    const chimney = new THREE.Mesh(new THREE.BoxGeometry(12, 30, 12), new THREE.MeshStandardMaterial({ color: "#5c5f66", roughness: 0.9 }));
+    chimney.position.set(w * 0.26, gy + 12 + wallH + roofH * 0.55, -d2 * 0.18);
+    grp.add(chimney);
+    grp.position.set(b.x, 0, b.baseY - d2 / 2);
+    this.scene.add(grp);
+    b._fpsHouse = grp;
   }
 
   /* ---------- Деревья (билборды вокруг камеры) ---------- */
@@ -613,8 +667,12 @@ export class FPSView {
 
   _buildBoss(b) {
     const grp = new THREE.Group();
-    const core = new THREE.Mesh(new THREE.SphereGeometry(52, 26, 20), new THREE.MeshStandardMaterial({ color: "#141030", emissive: "#241a52", emissiveIntensity: 0.5, roughness: 0.55, flatShading: true }));
+    const core = new THREE.Mesh(new THREE.SphereGeometry(58, 28, 22), new THREE.MeshStandardMaterial({ color: "#141030", emissive: "#2a1e5e", emissiveIntensity: 0.6, roughness: 0.5, flatShading: true }));
     grp.add(core);
+    // Кольцо-корона вокруг ядра.
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(84, 5, 10, 48), new THREE.MeshStandardMaterial({ color: "#0e0a22", emissive: "#b18cff", emissiveIntensity: 0.9, roughness: 0.4 }));
+    ring.rotation.x = Math.PI / 2.4;
+    grp.add(ring);
     const eyeTex = (() => {
       const cv = document.createElement("canvas");
       cv.width = 128; cv.height = 128;
@@ -633,9 +691,8 @@ export class FPSView {
       tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     })();
-    const eye = new THREE.Sprite(new THREE.SpriteMaterial({ map: eyeTex, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, opacity: 0.95 }));
-    eye.scale.set(120, 120, 1);
-    eye.renderOrder = 5;
+    const eye = new THREE.Sprite(new THREE.SpriteMaterial({ map: eyeTex, transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, opacity: 0.95 }));
+    eye.scale.set(104, 104, 1);
     grp.add(eye);
     const shards = new THREE.Group();
     const shardGeo = new THREE.OctahedronGeometry(13, 0);
@@ -643,19 +700,19 @@ export class FPSView {
       const mat = new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: "#b18cff", emissiveIntensity: 1.5, roughness: 0.3 });
       const sh = new THREE.Mesh(shardGeo, mat);
       const a = (i / 7) * TAU;
-      sh.position.set(Math.cos(a) * 92, Math.sin(a * 3) * 26, Math.sin(a) * 92);
+      sh.position.set(Math.cos(a) * 104, Math.sin(a * 3) * 26, Math.sin(a) * 104);
       shards.add(sh);
     }
     grp.add(shards);
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex("#b18cff"), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.7 }));
-    glow.scale.set(560, 560, 1);
+    glow.scale.set(250, 250, 1);
     glow.position.y = 4;
     grp.add(glow);
-    const shadow = new THREE.Mesh(new THREE.CircleGeometry(140, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#050914", transparent: true, opacity: 0.35, depthWrite: false }));
+    const shadow = new THREE.Mesh(new THREE.CircleGeometry(150, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#050914", transparent: true, opacity: 0.35, depthWrite: false }));
     shadow.position.y = 0.4;
     grp.add(shadow);
     this.scene.add(grp);
-    grp.userData = { core, eye, shards, glow, shadow, boss: b };
+    grp.userData = { core, eye, ring, shards, glow, shadow, boss: b };
     return grp;
   }
 
@@ -717,9 +774,10 @@ export class FPSView {
       this.bossGroup.userData.glow.material.color.set(phase >= 3 ? "#ff9a6a" : "#b18cff");
       this.bossGroup.userData.glow.material.opacity = 0.65 + Math.sin(time * 2.2) * 0.15;
       this.bossGroup.userData.core.scale.setScalar(phase >= 3 ? 1.18 : 1 + (phase - 1) * 0.06);
+      this.bossGroup.userData.ring.rotation.z = time * 0.6;
       // Глаз всегда смотрит на камеру.
       const toCam = new THREE.Vector3().subVectors(this.camera.position, this.bossGroup.position).normalize();
-      this.bossGroup.userData.eye.position.copy(toCam).multiplyScalar(34);
+      this.bossGroup.userData.eye.position.copy(toCam).multiplyScalar(56);
     } else if (this.bossGroup) {
       this.scene.remove(this.bossGroup);
       this.bossGroup = null;
@@ -998,7 +1056,10 @@ export class FPSView {
     const moving = Math.hypot(p.vx || 0, p.vy || 0) > 30 || p.dashT > 0;
     this.walkPhase += dt * (moving ? 11 : 0);
     const bobY = moving ? Math.abs(Math.sin(this.walkPhase)) * 2.6 : Math.sin(time * 1.4) * 0.6;
-    this.camera.position.set(p.x, gy + EYE + bobY, p.y);
+    const targetY = gy + EYE + bobY;
+    if (this.camY === null) this.camY = targetY;
+    this.camY += (targetY - this.camY) * (1 - Math.exp(-Math.max(dt, 0.001) * 12));
+    this.camera.position.set(p.x, this.camY, p.y);
     this.camera.rotation.y = this.yaw;
     this.camera.rotation.x = clamp(this.pitch, -1.2, 1.2);
     // Купол неба всегда вокруг камеры, иначе он останется в центре мира.
