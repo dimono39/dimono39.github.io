@@ -6,7 +6,7 @@
    ============================================================ */
 import * as THREE from "../vendor/three.module.min.js";
 import { drawNpc, drawWaystone, drawChest, drawLoreStele, ELEMENTS } from "./art.js";
-import { WORLD_SIZE, SEA_LEVEL, REGION_BY_ID } from "./terrain.js";
+import { WORLD, WORLD_SIZE, SEA_LEVEL, REGION_BY_ID, hash2 } from "./terrain.js";
 
 const H_SCALE = 75;       // вертикальный масштаб рельефа (мягкие холмы, без «стен»)
 const EYE = 54;           // высота глаз над землёй
@@ -113,6 +113,9 @@ export class FPSView {
 
     this.treeSprites = [];
     this._lastTreePos = { x: -1e9, y: -1e9 };
+    this.decorSprites = [];
+    this._lastDecorPos = { x: -1e9, y: -1e9 };
+    this._decorTexCache = {};
     this.enemyGroups = new Map();
     this.bossGroup = null;
     this.projectiles = [];
@@ -267,9 +270,10 @@ export class FPSView {
     geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1.0, metalness: 0.0 });
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: this._groundTexture(), roughness: 1.0, metalness: 0.0 });
     this.terrainMesh = new THREE.Mesh(geo, mat);
     this.scene.add(this.terrainMesh);
+    this._buildRoads();
 
     const waterGeo = new THREE.PlaneGeometry(WORLD_SIZE + 400, WORLD_SIZE + 400);
     waterGeo.rotateX(-Math.PI / 2);
@@ -307,6 +311,11 @@ export class FPSView {
       this.arenaPillars = this.arenaPillars || [];
       this.arenaPillars.push(cap);
     }
+    // Каменная площадь деревни.
+    const plaza = new THREE.Mesh(new THREE.CircleGeometry(190, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: "#b7ab86", transparent: true, opacity: 0.95, depthWrite: false, roughness: 1.0 }));
+    plaza.position.set(WORLD.plaza.x, this.groundAt(WORLD.plaza.x, WORLD.plaza.y) + 0.7, WORLD.plaza.y);
+    plaza.renderOrder = 1;
+    this.scene.add(plaza);
   }
 
   groundAt(x, y) {
@@ -571,6 +580,221 @@ export class FPSView {
   }
 
   /* ---------- Враги ---------- */
+
+  _groundTexture() {
+    const cv = document.createElement("canvas");
+    cv.width = 256; cv.height = 256;
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, 256, 256);
+    const cols = ["#4a7c33", "#5c8a3c", "#7d9257", "#8f8a5e", "#6f6f59", "#96a06b", "#55703c", "#a39a6e"];
+    for (let i = 0; i < 2800; i++) {
+      ctx.fillStyle = cols[(Math.random() * cols.length) | 0];
+      ctx.globalAlpha = 0.05 + Math.random() * 0.1;
+      const s = 1 + ((Math.random() * 3) | 0);
+      ctx.fillRect((Math.random() * 256) | 0, (Math.random() * 256) | 0, s, s);
+    }
+    ctx.globalAlpha = 1;
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(96, 96);
+    return tex;
+  }
+
+  _buildRoads() {
+    const t = this.game.terrain;
+    const mat = new THREE.MeshStandardMaterial({ color: "#b39a6e", roughness: 1.0, transparent: true, opacity: 0.92, depthWrite: false });
+    for (const path of t.paths) {
+      const pts = path.samples;
+      if (!pts || pts.length < 2) continue;
+      const positions = new Float32Array(pts.length * 6);
+      const idx = [];
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        const q = pts[i < pts.length - 1 ? i + 1 : i - 1];
+        let dx = q.x - p.x, dy = q.y - p.y;
+        const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+        const px = -dy, py = dx;
+        const w = 42;
+        positions[i * 6] = p.x + px * w;
+        positions[i * 6 + 1] = this.groundAt(p.x + px * w, p.y + py * w) + 0.6;
+        positions[i * 6 + 2] = p.y + py * w;
+        positions[i * 6 + 3] = p.x - px * w;
+        positions[i * 6 + 4] = this.groundAt(p.x - px * w, p.y - py * w) + 0.6;
+        positions[i * 6 + 5] = p.y - py * w;
+        if (i > 0) {
+          const a = (i - 1) * 2;
+          idx.push(a, a + 1, i * 2, a + 1, i * 2 + 1, i * 2);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      geo.setIndex(idx);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.renderOrder = 1;
+      this.scene.add(mesh);
+    }
+  }
+
+  _decorTex(kind) {
+    if (this._decorTexCache[kind]) return this._decorTexCache[kind];
+    const cv = document.createElement("canvas");
+    const ctx = cv.getContext("2d");
+    if (kind === "grass") {
+      cv.width = 48; cv.height = 44;
+      for (let i = 0; i < 7; i++) {
+        const x0 = 6 + (i % 4) * 10 + Math.random() * 4;
+        const h = 15 + Math.random() * 19;
+        const bend = (Math.random() - 0.5) * 12;
+        ctx.strokeStyle = ["#4e7d3a", "#5d8f43", "#477136"][i % 3];
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x0, 42);
+        ctx.quadraticCurveTo(x0 + bend * 0.5, 42 - h * 0.6, x0 + bend, 42 - h);
+        ctx.stroke();
+        ctx.fillStyle = "#9dbc54";
+        ctx.beginPath();
+        ctx.ellipse(x0 + bend, 42 - h, 2.4, 5, 0, 0, TAU);
+        ctx.fill();
+      }
+    } else if (kind === "flower") {
+      cv.width = 48; cv.height = 48;
+      for (const [fx, col] of [[16, "#ffe9a3"], [34, "#ffd0dc"]]) {
+        ctx.strokeStyle = "#3f7033";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(fx, 46);
+        ctx.quadraticCurveTo(fx - 2, 30, fx + 1, 18);
+        ctx.stroke();
+        ctx.fillStyle = col;
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * TAU;
+          ctx.beginPath();
+          ctx.ellipse(fx + 1 + Math.cos(a) * 4, 14 + Math.sin(a) * 4, 3.2, 2.2, a, 0, TAU);
+          ctx.fill();
+        }
+        ctx.fillStyle = "#e8a33c";
+        ctx.beginPath();
+        ctx.arc(fx + 1, 14, 2.4, 0, TAU);
+        ctx.fill();
+      }
+    } else if (kind === "bush") {
+      cv.width = 64; cv.height = 48;
+      ctx.fillStyle = "#2f5d33";
+      ctx.beginPath(); ctx.ellipse(22, 32, 16, 13, 0, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(42, 34, 15, 12, 0, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(32, 24, 18, 14, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#487a3d";
+      ctx.beginPath(); ctx.ellipse(30, 20, 12, 9, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#6d9a4e";
+      ctx.beginPath(); ctx.ellipse(26, 16, 5, 3.6, -0.5, 0, TAU); ctx.fill();
+    } else {
+      cv.width = 64; cv.height = 48;
+      ctx.fillStyle = "#8b8f96";
+      ctx.beginPath();
+      ctx.moveTo(8, 44); ctx.lineTo(14, 24); ctx.lineTo(30, 14); ctx.lineTo(48, 22); ctx.lineTo(56, 44);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#a9aeb5";
+      ctx.beginPath();
+      ctx.moveTo(18, 26); ctx.lineTo(30, 14); ctx.lineTo(42, 24); ctx.lineTo(32, 28);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#6d7278";
+      ctx.beginPath(); ctx.ellipse(30, 42, 20, 6, 0, 0, TAU); ctx.fill();
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearFilter;
+    this._decorTexCache[kind] = tex;
+    return tex;
+  }
+
+  _regionAt(x, y) {
+    const w = this.game.terrain.weightsAt(x, y);
+    let best = "dawn", bv = -1;
+    for (const id in w) if (w[id] > bv) { bv = w[id]; best = id; }
+    return best;
+  }
+
+  _treeTypeFor(region, r2) {
+    if (region === "forest") return r2 < 0.13 ? "mushroom" : "oak";
+    if (region === "dawn") return r2 < 0.45 ? "blossom" : "dawnOak";
+    if (region === "frost") return "pine";
+    if (region === "fire") return r2 < 0.78 ? "ember" : "dead";
+    if (region === "storm") return "twilight";
+    return "astral";
+  }
+
+  _treeTex(type) {
+    const key = "tree_" + type;
+    if (this._decorTexCache[key]) return this._decorTexCache[key];
+    const g = this.game;
+    const fake = { x: 120, y: 250, type, size: 0.8, v: 0.5, v2: 0.5, region: "dawn", sway: 0 };
+    const cv = document.createElement("canvas");
+    cv.width = 240; cv.height = 300;
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(1, 0, 0, 1, 120 - fake.x, 258 - fake.y);
+    g.renderer.drawTree(ctx, fake, 0);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearFilter;
+    this._decorTexCache[key] = tex;
+    return tex;
+  }
+
+  _ensureDecor() {
+    const g = this.game;
+    const p = g.player;
+    if (!p || !this.staticBuilt) return;
+    const dx = p.x - this._lastDecorPos.x, dy = p.y - this._lastDecorPos.y;
+    if (dx * dx + dy * dy < 110 * 110) return;
+    this._lastDecorPos = { x: p.x, y: p.y };
+    for (const sp of this.decorSprites) {
+      this.scene.remove(sp);
+      sp.material.dispose();
+    }
+    this.decorSprites = [];
+    const cell = 64, R = 780;
+    const x0 = Math.floor((p.x - R) / cell), x1 = Math.ceil((p.x + R) / cell);
+    const y0 = Math.floor((p.y - R) / cell), y1 = Math.ceil((p.y + R) / cell);
+    for (let iy = y0; iy <= y1; iy++) {
+      for (let ix = x0; ix <= x1; ix++) {
+        const x = (ix + 0.15 + hash2(ix, iy, 913) * 0.7) * cell;
+        const y = (iy + 0.25 + hash2(ix, iy, 571) * 0.6) * cell;
+        if (x < 90 || y < 90 || x > WORLD_SIZE - 90 || y > WORLD_SIZE - 90) continue;
+        const terrain = g.terrain;
+        if (!terrain.isWalkable(x, y) || terrain.isReserved(x, y)) continue;
+        const r = hash2(ix, iy, 3017);
+        let kind = null;
+        if (r < 0.55) kind = "grass";
+        else if (r < 0.66) kind = "flower";
+        else if (r < 0.77) kind = "bush";
+        else if (r < 0.84) kind = "rock";
+        else if (r < 0.88) kind = "sapling";
+        if (!kind) continue;
+        const s = 0.75 + hash2(ix, iy, 417) * 0.9;
+        let map = this._decorTex(kind);
+        const mat = new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, alphaTest: 0.05 });
+        const sp = new THREE.Sprite(mat);
+        if (kind === "sapling") {
+          map = this._treeTex(this._treeTypeFor(this._regionAt(x, y), hash2(ix, iy, 211)));
+          mat.map = map;
+          sp.scale.set(120 * s, 150 * s, 1);
+          sp.center.set(0.5, 0.14);
+        } else {
+          const sc = kind === "grass" ? [16, 15] : kind === "flower" ? [15, 15] : kind === "bush" ? [28, 21] : [22, 15];
+          sp.scale.set(sc[0] * s, sc[1] * s, 1);
+          sp.center.set(0.5, 0.06);
+        }
+        mat.rotation = hash2(ix, iy, 89) * TAU;
+        const gy = this.groundAt(x, y);
+        sp.position.set(x, gy + 0.4, y);
+        sp.renderOrder = 1;
+        this.scene.add(sp);
+        this.decorSprites.push(sp);
+      }
+    }
+  }
 
   _tintFor(e) {
     const tints = {
@@ -1084,11 +1308,11 @@ export class FPSView {
     const gy = this.groundAt(p.x, p.y);
     const moving = Math.hypot(p.vx || 0, p.vy || 0) > 30 || p.dashT > 0;
     this.walkPhase += dt * (moving ? 11 : 0);
-    const bobY = moving ? Math.abs(Math.sin(this.walkPhase)) * 2.6 : Math.sin(time * 1.4) * 0.6;
+    const bobY = moving ? Math.abs(Math.sin(this.walkPhase)) * 3.4 : Math.sin(time * 1.4) * 0.6;
     const targetY = gy + EYE + bobY;
     if (this.camY === null) this.camY = targetY;
     this.camY += (targetY - this.camY) * (1 - Math.exp(-Math.max(dt, 0.001) * 12));
-    this.camera.position.set(p.x, this.camY, p.y);
+    this.camera.position.set(p.x + Math.sin(this.walkPhase * 0.5) * (moving ? 0.35 : 0), this.camY, p.y);
     this.camera.rotation.y = this.yaw;
     this.camera.rotation.x = clamp(this.pitch, -1.2, 1.2);
     // Купол неба всегда вокруг камеры, иначе он останется в центре мира.
@@ -1107,6 +1331,7 @@ export class FPSView {
     this.staff.rotation.y = -0.25 - this.recoil * 0.12;
     this._syncDay(time);
     this._ensureTrees();
+    this._ensureDecor();
     this._syncEnemies(time);
     this._syncEffects(time);
     // Пульсация кристаллов и костров.
