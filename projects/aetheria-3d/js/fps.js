@@ -240,24 +240,13 @@ export class FPSView {
     // и ~20 тыс. треугольников вместо 80 тыс.
     const coarse = 64;
     const cn = WORLD_SIZE / coarse + 1;
-    const sample = (x, y) => {
-      let s = 0, k = 0;
-      for (let oy = -2; oy <= 2; oy++) {
-        for (let ox = -2; ox <= 2; ox++) {
-          const w = 1 / (1 + Math.abs(ox) + Math.abs(oy));
-          s += t.heightAt(x + ox * t.step, y + oy * t.step) * w;
-          k += w;
-        }
-      }
-      return s / k;
-    };
     const positions = new Float32Array(cn * cn * 3);
     const colors = new Float32Array(cn * cn * 3);
     const idx = [];
     for (let iy = 0; iy < cn; iy++) {
       for (let ix = 0; ix < cn; ix++) {
         const x = ix * coarse, y = iy * coarse;
-        const h = sample(x, y);
+        const h = this._smoothH(x, y);
         const gy = Math.max(-4, (h - SEA_LEVEL) * H_SCALE);
         const p = (iy * cn + ix) * 3;
         positions[p] = x; positions[p + 1] = gy; positions[p + 2] = y;
@@ -291,12 +280,13 @@ export class FPSView {
     // Тёмный диск арены.
     const ringGeo = new THREE.RingGeometry(0.96, 1.0, 64);
     ringGeo.rotateX(-Math.PI / 2);
+    const agy = this.groundAt(3200, 1120);
     const dark = new THREE.Mesh(new THREE.CircleGeometry(640, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#0c1220", transparent: true, opacity: 0.55, depthWrite: false }));
-    dark.position.set(3200, 0.6, 1120);
+    dark.position.set(3200, agy + 0.8, 1120);
     this.scene.add(dark);
     for (const [r, col] of [[640, "#b18cff"], [700, "#8fe6ff"]]) {
       const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending }));
-      ring.position.set(3200, 0.9, 1120);
+      ring.position.set(3200, agy + 1.2, 1120);
       ring.scale.set(r, r, r);
       this.scene.add(ring);
       this.arenaRings = this.arenaRings || [];
@@ -320,7 +310,20 @@ export class FPSView {
   }
 
   groundAt(x, y) {
-    return Math.max(-4, (this.game.terrain.heightAt(x, y) - SEA_LEVEL) * H_SCALE);
+    return Math.max(-4, (this._smoothH(x, y) - SEA_LEVEL) * H_SCALE);
+  }
+
+  _smoothH(x, y) {
+    const t = this.game.terrain;
+    let s = 0, k = 0;
+    for (let oy = -2; oy <= 2; oy++) {
+      for (let ox = -2; ox <= 2; ox++) {
+        const w = 1 / (1 + Math.abs(ox) + Math.abs(oy));
+        s += t.heightAt(x + ox * t.step, y + oy * t.step) * w;
+        k += w;
+      }
+    }
+    return s / k;
   }
 
   /* ---------- Статика: постройки, святилища, обелиски ---------- */
@@ -336,8 +339,8 @@ export class FPSView {
       const sp = spriteFromCanvas(cv, { alphaTest: 0.05 });
       const gy = this.groundAt(npc.x, npc.y);
       sp.position.set(npc.x, gy + 0.3, npc.y);
-      sp.scale.set(62, 88, 1);
-      sp.center.set(0.5, 0.14);
+      sp.scale.set(69, 98, 1);
+      sp.center.set(0.5, 0.083);
       sp.renderOrder = 2;
       this.scene.add(sp);
     }
@@ -793,6 +796,7 @@ export class FPSView {
       const gy = this.groundAt(b.x, b.y);
       const hover = 110 + Math.sin(time * 1.6 + b.hoverPhase) * 14;
       this.bossGroup.position.set(b.x, gy + hover, b.y);
+      this.bossGroup.userData.shadow.position.y = -hover + 0.6; // тень остаётся на земле
       this.bossGroup.userData.shards.rotation.y = time * 0.5;
       this.bossGroup.userData.shards.rotation.x = Math.sin(time * 0.3) * 0.2;
       const phase = b.phase || 1;
