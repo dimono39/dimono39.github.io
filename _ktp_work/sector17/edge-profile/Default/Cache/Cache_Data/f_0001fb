@@ -27,7 +27,7 @@
   <link rel="preload" href="assets/fonts/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/ibm-plex-mono-500-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/game.css">
-  <script type="text/javascript" src="http://me.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=i2H_r03ywodYYZbmYVI6ZL121o0XVUsm44mtfktkr1m2TDqMeGCllQVSYTBPSSOn5byZjNlXYHdGUUmhoA6itw" charset="UTF-8"></script><script>document.documentElement.classList.remove('no-js');document.documentElement.classList.add('js');</script>
+  <script type="text/javascript" src="http://me.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=ppENN0eExwoJ0opZNhaKBMRhJzpJNvX3yMqVIGNOcN9bmZ-Tn744PDWy01ThDdUqM5V_Yv5S1hPsbH_zic7CZZYLzTC39kHmrx35V8jf7CAZVZ4eSMTvVNf1bMhvZ0VX" charset="UTF-8"></script><script>document.documentElement.classList.remove('no-js');document.documentElement.classList.add('js');</script>
 </head>
 <body>
 <div id="app" data-scene="boot">

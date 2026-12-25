@@ -1,0 +1,25 @@
+import fs from 'node:fs';
+const list = await (await fetch('http://127.0.0.1:9223/json/list')).json();
+const page = list.find((t) => t.type === 'page');
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+let id = 0; const pending = new Map();
+function send(method, params = {}) { return new Promise((res, rej) => { const mid = ++id; pending.set(mid, { res, rej }); ws.send(JSON.stringify({ id: mid, method, params })); }); }
+ws.addEventListener('message', (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const p = pending.get(m.id); pending.delete(m.id); if (m.error) p.rej(new Error(JSON.stringify(m.error))); else p.res(m.result); } });
+await new Promise((r) => ws.addEventListener('open', r));
+await send('Network.enable');
+await send('Page.enable');
+await send('Runtime.enable');
+await send('Network.setCacheDisabled', { cacheDisabled: false });
+await send('Page.navigate', { url: 'http://127.0.0.1:8087/projects/sector-17/' });
+await new Promise((r) => setTimeout(r, 6000));
+const ctrl = await send('Runtime.evaluate', { expression: '({ controller: !!navigator.serviceWorker.controller, mode: window.__sector17?.mode, titleOpen: window.__sector17?.ui?.titleOpen })', returnByValue: true });
+console.log('BEFORE OFFLINE:', JSON.stringify(ctrl.result?.value));
+await send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+await send('Page.reload', { ignoreCache: false });
+await new Promise((r) => setTimeout(r, 6500));
+const res = await send('Runtime.evaluate', { expression: '({ title: document.title, mode: window.__sector17?.mode, state: !!window.__sector17?.state, titleOpen: window.__sector17?.ui?.titleOpen, body: document.body.innerText.replace(/\\s+/g, " ").slice(0, 120) })', returnByValue: true });
+console.log('OFFLINE RELOAD:', JSON.stringify(res.result?.value));
+const shot = await send('Page.captureScreenshot', { format: 'png' });
+fs.writeFileSync('_ktp_work/sector17/shot-offline.png', Buffer.from(shot.data, 'base64'));
+await send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+ws.close(); process.exit(0);
