@@ -17,8 +17,8 @@
     { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ],
   "screenshots": [
-    { "src": "media/screenshot-title.jpg", "sizes": "1600x900", "type": "image/jpeg", "form_factor": "wide", "label": "Титульный экран «Сектор 17: Эхо Гелиоса»" },
-    { "src": "media/screenshot-day.jpg", "sizes": "1600x900", "type": "image/jpeg", "form_factor": "wide", "label": "База «Рубеж» днём" },
-    { "src": "media/screenshot-mobile.jpg", "sizes": "390x844", "type": "image/jpeg", "form_factor": "narrow", "label": "Мобильный интерфейс" }
+    { "src": "media/title.jpg", "sizes": "1600x900", "type": "image/jpeg", "form_factor": "wide", "label": "Титульный экран «Сектор 17: Эхо Гелиоса»" },
+    { "src": "media/base-day.jpg", "sizes": "1600x900", "type": "image/jpeg", "form_factor": "wide", "label": "База «Рубеж» днём" },
+    { "src": "media/mobile-game.jpg", "sizes": "390x844", "type": "image/jpeg", "form_factor": "narrow", "label": "Мобильный интерфейс" }
   ]
 }

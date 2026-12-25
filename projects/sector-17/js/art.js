@@ -403,7 +403,7 @@ export class Renderer {
       if (c.x < -100 || c.x > this.W + 100 || c.y < -100 || c.y > this.H + 100) continue;
       const prog = 1 - clamp01(e.windup / Math.max(0.01, e.windupMax || 0.5));
       const ang = e.attackAim || e.angle || 0;
-      const isRanged = def.attackType === "ranged" || def.attackType === "psi";
+      const isRanged = def.attackType === "ranged" || def.attackType === "psi" || def.attackType === "mixed" || !!def.ranged;
       ctx.save();
       if (isRanged && e.windup > 0.08) {
         const end = this.worldToScreen(e.x + Math.cos(ang) * Math.min(13, (def.attackRange || 10) + 1), e.y + Math.sin(ang) * Math.min(13, (def.attackRange || 10) + 1));
@@ -416,7 +416,7 @@ export class Renderer {
         ctx.stroke();
         ctx.setLineDash([]);
       } else if (!isRanged && !["giant", "echo_guardian"].includes(e.id)) {
-        const range = (def.attackRange || 1.2) + (def.tags?.includes("leap") || def.tags?.includes("charge") ? 0.6 : 0.4);
+        const range = Math.min(3.4, (def.attackRange || 1.2) + (def.tags?.includes("leap") || def.tags?.includes("charge") ? 0.6 : 0.4));
         ctx.fillStyle = `rgba(255,110,80,${0.08 + prog * 0.18})`;
         ctx.strokeStyle = `rgba(255,130,90,${0.25 + prog * 0.45})`;
         ctx.lineWidth = 1.6;
