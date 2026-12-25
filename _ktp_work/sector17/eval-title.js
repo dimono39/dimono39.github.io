@@ -1,0 +1,1 @@
+﻿(() => ({ mode: window.__sector17?.mode, ui: !!window.__sectorUI, titleVisible: !document.getElementById("title-screen")?.hidden, canvas: [document.getElementById("game")?.width, document.getElementById("game")?.height], scene: document.getElementById("app")?.dataset.scene, text: document.body.innerText.slice(0,160) }))()
