@@ -22,3 +22,11 @@ node_modules/
 
 # Локальный мусор
 .cleanup/
+
+# Внутренние QA-артефакты: профили браузера и тестовые стенды (не для публикации)
+_ktp_work/sector17/edge-profile/
+_ktp_work/audio-test/
+_ktp_work/title-test/
+_ktp_work/ui-test/
+_ktp_work/aetheria-test.png
+_ktp_work/fonts.css
