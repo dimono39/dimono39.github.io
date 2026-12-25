@@ -3895,8 +3895,7 @@ export class Game {
     if (this.mode !== "playing") { if (this.lastPrompt !== null) { this.lastPrompt = null; this.ui?.setPrompt?.(null); } return; }
     const near = this.getNearestInteractive();
     this.nearInteract = near;
-    const touch = this.ui?.touchMode || (typeof document !== "undefined" && document.body.classList.contains("touch-mode"));
-    const text = near ? `${touch ? "ДЕЙСТВИЕ" : (near.key || "E")} — ${near.label}` : null;
+    const text = near ? `${near.key || "E"} — ${near.label}` : null;
     if (text !== this.lastPrompt) {
       this.lastPrompt = text;
       try { this.ui?.setPrompt?.(text); } catch (e) { /* ignore */ }

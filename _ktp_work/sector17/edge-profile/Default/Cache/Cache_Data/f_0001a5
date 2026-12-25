@@ -11,6 +11,11 @@
   <meta property="og:description" content="Зона не прощает. Она запоминает. Изометрический survival RPG в браузере — без установки и загрузок.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="assets/icon-512.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Сектор 17">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
   <link rel="apple-touch-icon" href="assets/icon-180.png">
@@ -18,7 +23,7 @@
   <link rel="preload" href="assets/fonts/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/ibm-plex-mono-500-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/game.css">
-  <script type="text/javascript" src="http://me.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=FF1Pc-VGj-VlYEK1Hwyf52zAXTp6V6dSGqoUV0PuoYZ9u2G1-MH_iqFPJwIjbvseMLr3SlK4bJHLMlm0LT3_fg" charset="UTF-8"></script><script>document.documentElement.classList.remove('no-js');document.documentElement.classList.add('js');</script>
+  <script type="text/javascript" src="http://me.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=RYGMXRm0krpVW7MMbwAgDH5qmDjxioe75xESeuy_hDo0c2DIqtYKUTtIN4PQZiaK9GsAd6rbxMSeN1TvuahE8875j7H4lZyOth6XUl_aIfcSQZuu59y5BoPinOE9F6D9WK6F1kVLXjF-1K9iEDPO-w" charset="UTF-8"></script><script>document.documentElement.classList.remove('no-js');document.documentElement.classList.add('js');</script>
 </head>
 <body>
 <div id="app" data-scene="boot">
