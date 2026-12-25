@@ -431,7 +431,10 @@ export class Game {
       return false;
     }
     try {
-      this.state = this.createBaseState(raw.seed || 2027);
+      const seed = raw.seed || 2027;
+      // Мир пересобирается детерминированно: нужен и при загрузке с титула.
+      this.world = new World(seed);
+      this.state = this.createBaseState(seed);
       const st = this.state;
       st.time = { ...st.time, ...(raw.time || {}) };
       st.player = { ...st.player, ...(raw.player || {}) };
@@ -477,7 +480,6 @@ export class Game {
       this.weatherLeft = raw.weatherLeft || 110;
       this.radioIndex = raw.radioIndex || 0;
       this.state.savedAt = raw.savedAt || null;
-      this.mode = "playing";
       this.setupWorldRuntime({ loading: true, saved: raw });
       this.ui?.closePanel?.();
       this.ui?.hideTitle?.();
@@ -3381,6 +3383,8 @@ export class Game {
     const def = e.def;
     this.updateBossPhase(e);
     const frac = e.hp / e.maxHp;
+    e.attackAim = Math.atan2(p.y - e.y, p.x - e.x);
+    e.angle = angleLerp(e.angle || 0, e.attackAim, Math.min(1, dt * 3));
     e.abilityCd = (e.abilityCd || 0) - dt;
     e.teleportCd = (e.teleportCd || 0) - dt;
     const speedMult = e.phase === 3 ? 1.2 : e.phase === 2 ? 1.1 : 1;
@@ -3414,7 +3418,7 @@ export class Game {
         e.abilityCd = 3.4;
       } else if (e.phase >= 2 && roll < 0.55) {
         // Волна по игроку + призыв.
-        this.addAoe(p.x, p.y, 2.6, 1.05, 22 + (e.phase === 3 ? 5 : 0), { color: "#ff9b5a", source: "Хранитель Эха", shake: 5, followPlayer: true });
+        this.addAoe(p.x, p.y, 2.6, 1.05, 22 + (e.phase === 3 ? 5 : 0), { color: "#ff9b5a", source: "Хранитель Эха", shake: 5 });
         if (e.phase === 2 && (e.summonCount || 0) < 2 && !e.summonedPhase2) {
           e.summonedPhase2 = true;
           e.summonCount = 2;
@@ -3538,10 +3542,8 @@ export class Game {
       a.delay -= dt;
       if (a.delay <= 0) {
         const p = this.state.player;
-        if (!a.followPlayer || true) {
-          if (dist(p.x, p.y, a.x, a.y) <= a.r + 0.35) {
-            this.damagePlayer(a.damage, { fromEnemy: true, source: a.source, shake: a.shake, bleedChance: 0.18 });
-          }
+        if (dist(p.x, p.y, a.x, a.y) <= a.r + 0.35) {
+          this.damagePlayer(a.damage, { fromEnemy: true, source: a.source, shake: a.shake, bleedChance: 0.18 });
         }
         this.rings.push({ x: a.x, y: a.y, r: 0.4, maxR: a.r + 0.3, life: 0.45, maxLife: 0.45, color: a.color, width: 4 });
         for (let k = 0; k < 12; k++) {

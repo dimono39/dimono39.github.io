@@ -75,6 +75,17 @@ async function boot() {
 
   // Полезные хуки для тестирования.
   window.__sectorUI = ui;
+
+  // PWA: установка и офлайн-старт (необязательно; тихо игнорируем ошибки).
+  try {
+    if ("serviceWorker" in navigator && location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1") {
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+      }
+    }
+  } catch (e) { /* ignore */ }
 }
 
 boot().catch((err) => showBootError(err));

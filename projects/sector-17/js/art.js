@@ -74,7 +74,8 @@ export class Renderer {
     const vw = window.innerWidth || 1600;
     const vh = window.innerHeight || 900;
     this.W = vw; this.H = vh;
-    this.dpr = Math.min(window.devicePixelRatio || 1, vw < 760 ? 1.75 : 2);
+    // Ограничиваем плотность пикселей: на Retina/4K это заметно бережёт кадр.
+    this.dpr = Math.min(window.devicePixelRatio || 1, vw < 760 ? 1.5 : 1.4);
     if (this.canvas) {
       this.canvas.width = Math.round(vw * this.dpr);
       this.canvas.height = Math.round(vh * this.dpr);
@@ -210,12 +211,43 @@ export class Renderer {
     ctx.imageSmoothingEnabled = true;
     for (let cy = y0; cy <= y1; cy++) {
       for (let cx = x0; cx <= x1; cx++) {
+        if (!this.chunkOnScreen(cx, cy, 60)) continue;
         const cv = w.getChunkCanvas(cx, cy);
         if (!cv) continue;
         const sp = this.worldToScreen(cx * CS - CS / 2, cy * CS + CS / 2);
         ctx.drawImage(cv, sp.x, sp.y, cv.width * this.zoom, cv.height * this.zoom);
       }
     }
+  }
+
+  /** Пересекает ли чанк экран (по экранному AABB его ромба). */
+  chunkOnScreen(cx, cy, margin = 40) {
+    const CS = CHUNK_SIZE;
+    const pts = [
+      this.worldToScreen(cx * CS, cy * CS),
+      this.worldToScreen((cx + 1) * CS, cy * CS),
+      this.worldToScreen((cx + 1) * CS, (cy + 1) * CS),
+      this.worldToScreen(cx * CS, (cy + 1) * CS),
+    ];
+    let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    for (const p of pts) { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y); }
+    return maxX > -margin && minX < this.W + margin && maxY > -margin && minY < this.H + margin;
+  }
+
+  /** Точная (по экранному bbox) проверка видимости статического объекта. */
+  objectOnScreen(obj) {
+    const sp = this.worldToScreen(obj.x, obj.y);
+    const w = obj.w || 0, h = obj.h || 0;
+    const minRX = Math.min(0, w * 32, -h * 32, (w - h) * 32);
+    const maxRX = Math.max(0, w * 32, -h * 32, (w - h) * 32);
+    const minRY = Math.min(0, w * 16, h * 16, (w + h) * 16);
+    const maxRY = Math.max(0, w * 16, h * 16, (w + h) * 16);
+    const Hh = (obj.height || 1) * H_UNIT;
+    const x0 = sp.x + minRX * this.zoom - 70;
+    const x1 = sp.x + maxRX * this.zoom + 70;
+    const y0 = sp.y + minRY * this.zoom - Hh * this.zoom - 110;
+    const y1 = sp.y + maxRY * this.zoom + 70;
+    return x1 > 0 && x0 < this.W && y1 > 0 && y0 < this.H;
   }
 
   drawWater(ctx, vc) {
@@ -664,6 +696,7 @@ export class Renderer {
         if (!arr) continue;
         for (const obj of arr) {
           if (obj.kind === "herb") continue;
+          if (!this.objectOnScreen(obj)) continue;
           items.push({ sort: obj._sort, kind: "obj", obj });
         }
       }
@@ -2351,8 +2384,8 @@ export class Renderer {
     const th = (obj.h || 3.2) * (kind === "truck" || kind === "bus" ? 1.25 : 1);
     const H = kind === "bus" ? 40 : kind === "truck" ? 34 : 24;
     const P = (x, y) => [(x - y) * ISO_X, (x + y) * ISO_Y];
-    // Основание: изометрический параллелепипед вокруг центра объекта.
-    const A = P(-tw / 2, -th / 2), B = P(tw / 2, -th / 2), C = P(tw / 2, th / 2), D = P(-tw / 2, th / 2);
+    // Основание: изометрический параллелепипед по пятну объекта (якорь — северо-западный угол).
+    const A = P(0, 0), B = P(tw, 0), C = P(tw, th), D = P(0, th);
     const leftFace = { a: [D[0], D[1]], b: [C[0], C[1]] };
     const rightFace = { a: [C[0], C[1]], b: [B[0], B[1]] };
     ctx.save();

@@ -1,0 +1,24 @@
+{
+  "name": "СЕКТОР 17: Эхо Гелиоса",
+  "short_name": "Сектор 17",
+  "description": "Изометрическая open-world survival RPG в Зоне отчуждения: аномалии, артефакты, Выбросы, фракции, три концовки. Играется сразу в браузере — без установки и загрузок.",
+  "lang": "ru",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "any",
+  "background_color": "#070a09",
+  "theme_color": "#0a0d0c",
+  "categories": ["games", "role-playing", "action"],
+  "icons": [
+    { "src": "assets/icon-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "screenshots": [
+    { "src": "media/screenshot-title.jpg", "sizes": "1600x900", "type": "image/jpeg", "form_factor": "wide", "label": "Титульный экран «Сектор 17: Эхо Гелиоса»" },
+    { "src": "media/screenshot-day.jpg", "sizes": "1600x900", "type": "image/jpeg", "form_factor": "wide", "label": "База «Рубеж» днём" },
+    { "src": "media/screenshot-mobile.jpg", "sizes": "390x844", "type": "image/jpeg", "form_factor": "narrow", "label": "Мобильный интерфейс" }
+  ]
+}
