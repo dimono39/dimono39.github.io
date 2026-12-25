@@ -78,12 +78,13 @@ async function boot() {
 
   // PWA: установка и офлайн-старт (необязательно; тихо игнорируем ошибки).
   try {
-    if ("serviceWorker" in navigator && location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1") {
-      if ("serviceWorker" in navigator) {
-        window.addEventListener("load", () => {
-          navigator.serviceWorker.register("./sw.js").catch(() => {});
-        });
-      }
+    const swAllowed = "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1");
+    if (swAllowed) {
+      const register = () => {
+        navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+      };
+      if (document.readyState === "complete") register();
+      else window.addEventListener("load", register, { once: true });
     }
   } catch (e) { /* ignore */ }
 }
