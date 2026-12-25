@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Сектор 17">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#17211c"/>
+      <stop offset=".55" stop-color="#0c110f"/>
+      <stop offset="1" stop-color="#060908"/>
+    </linearGradient>
+    <radialGradient id="sun" cx=".5" cy=".4" r=".62">
+      <stop offset="0" stop-color="#ffe7b0"/>
+      <stop offset=".42" stop-color="#f2ad55"/>
+      <stop offset=".82" stop-color="#b2612f"/>
+      <stop offset="1" stop-color="#6d341c"/>
+    </radialGradient>
+    <radialGradient id="halo" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#f2ad55" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#f2ad55" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wave" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7fe7ff" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#7fe7ff"/>
+      <stop offset="1" stop-color="#7fe7ff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="13" fill="url(#bg)"/>
+  <rect x="1" y="1" width="62" height="62" rx="12.4" fill="none" stroke="#e7e1cf" stroke-opacity=".12"/>
+  <circle cx="32" cy="30" r="27" fill="url(#halo)"/>
+  <path d="M32 6.6 53.6 19.1v25.8L32 57.4 10.4 44.9V19.1L32 6.6Z" fill="none" stroke="#f2ad55" stroke-opacity=".82" stroke-width="1.7"/>
+  <path d="M32 10.4 50 20.8v22.4L32 53.6 14 43.2V20.8L32 10.4Z" fill="none" stroke="#f2ad55" stroke-opacity=".26" stroke-width="1"/>
+  <circle cx="32" cy="29.6" r="14.4" fill="none" stroke="#f2ad55" stroke-opacity=".42" stroke-width="1" stroke-dasharray="2.2 3.4"/>
+  <circle cx="32" cy="29.6" r="9.2" fill="url(#sun)"/>
+  <circle cx="32" cy="29.6" r="9.2" fill="none" stroke="#ffe7b0" stroke-opacity=".55" stroke-width=".8"/>
+  <path d="M8 39.6c7.6-4.2 13.6-4.6 21-1.4 7.8 3.4 15.6 3.8 27-2.2" fill="none" stroke="url(#wave)" stroke-width="1.9" stroke-linecap="round"/>
+  <path d="M12 45.4c6-2.8 11.4-2.8 17.4-.6 6.2 2.3 12.4 2.4 22.6-2.4" fill="none" stroke="url(#wave)" stroke-width="1.2" stroke-linecap="round" opacity=".6"/>
+  <path d="M13.5 55.2h37" stroke="#e8563f" stroke-opacity=".55" stroke-width="1.4" stroke-dasharray="2 4"/>
+</svg>
