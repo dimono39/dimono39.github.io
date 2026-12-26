@@ -868,6 +868,11 @@ export class Game {
     this.radioT = 60 + Math.random() * 40;
     this.barkT = 14 + Math.random() * 10;
     this.autoSaveT = 0;
+    this.dodgeT = 0;
+    this.dodgeCd = 0;
+    this.stepT = 0;
+    this.input.moving = false;
+    this.input.sprinting = false;
     this.lastCamp = st.world.lastCamp || this.lastCamp || { x: 49.5, y: 266.5, poiId: "base_rubezh" };
     this.radioIndex = 0;
     this.weatherLeft = 110;

@@ -11,6 +11,7 @@
 
 import { ITEMS as DATA_ITEMS } from './data.js';
 import { CODEX as FALLBACK_CODEX } from './story.js';
+import { KEYBIND_GROUPS, KEYBIND_ACTIONS, formatKeyCode } from './core.js';
 
 /* ─────────────────────────── утилиты ─────────────────────────── */
 
@@ -20,6 +21,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, Number(v) || 0));
 const pad2 = (n) => String(Math.floor(Math.abs(Number(n) || 0))).padStart(2, '0');
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+// Подсказка HUD: «клавиша — текст». Ключ — до первого тире (ЛКМ, Пробел, ↑, Shift, Backspace…).
+const PROMPT_KEY_RE = /^\s*([^\s—–-]{1,10})\s*[—–-]\s*(.+)$/;
 
 const fmtTime = (sec) => {
   const s = Math.max(0, Math.ceil(Number(sec) || 0));
@@ -329,6 +332,7 @@ export class GameUI {
     this._confirmPrevFocus = null;
     this._promptKey = null;
     this._promptLabel = null;
+    this._promptText = null;
     this._toastId = 0;
     this._hudT = 0;
     this._lastHp = null;
@@ -349,11 +353,16 @@ export class GameUI {
     this._mapAnim = 0;
     this._bootHidden = false;
     this._shiftHeld = false;
+    // Режим переназначения клавиши в панели «Управление»: { action } или null.
+    this.rebinding = null;
+    // После захвата мыши гасим ближайший click: перерисовка панели не должна дать ложное нажатие.
+    this._suppressClickUntil = 0;
 
     this._cacheEls();
     this._initState();
     this._bindEvents();
     this._applySettings();
+    this._syncKeybindLabels();
     this._syncTouchMode();
     this._ensureTitleModule();
     this._hideBootSoon();
@@ -527,6 +536,22 @@ export class GameUI {
     window.addEventListener('keydown', this._onKeyDown, true);
     window.addEventListener('keyup', this._onKeyUp, true);
     window.addEventListener('keyup', this._onShiftUp, true);
+    // Захват мыши для режима переназначения клавиш: слушатели всегда на window,
+    // но реагируют только при активном this.rebinding (см. _handleRebindMouse).
+    this._onMouseDownCapture = (e) => this._handleRebindMouse(e);
+    this._onContextMenuCapture = (e) => {
+      if (this.rebinding) { e.preventDefault(); e.stopImmediatePropagation(); }
+    };
+    window.addEventListener('mousedown', this._onMouseDownCapture, true);
+    window.addEventListener('contextmenu', this._onContextMenuCapture, true);
+    this._onClickCapture = (e) => {
+      if (this._suppressClickUntil && nowMs() < this._suppressClickUntil) {
+        this._suppressClickUntil = 0;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    };
+    window.addEventListener('click', this._onClickCapture, true);
     this._onResize = () => {
       if (this.modalOpen && this.modalName === 'map') {
         clearTimeout(this._mapResizeTimer);
@@ -1177,10 +1202,18 @@ export class GameUI {
     const p = this.hud.prompt;
     if (!p) return;
     if (!text) { p.hidden = true; return; }
-    let key = 'E', label = String(text);
-    const m = /^\s*([A-ZА-ЯЁ0-9]{1,8})\s*[—–-]\s*(.+)$/.exec(String(text));
+    let key = '', label = String(text);
+    const m = PROMPT_KEY_RE.exec(label);
     if (m) { key = m[1]; label = m[2]; }
-    if (this._promptKey !== key) { this._promptKey = key; if (this.hud.promptKey) this.hud.promptKey.textContent = key; }
+    else key = this._keybindLabel('interact', 'E');
+    if (this._promptKey !== key) {
+      this._promptKey = key;
+      if (this.hud.promptKey) {
+        this.hud.promptKey.textContent = key;
+        // Длинные подписи (Пробел, Backspace) не должны вылезать за квадрат клавиши.
+        this.hud.promptKey.classList.toggle('wide', String(key).length > 3);
+      }
+    }
     if (this._promptLabel !== label) { this._promptLabel = label; this._setText(this.hud.promptText, label); }
     p.hidden = false;
   }
@@ -1756,6 +1789,8 @@ export class GameUI {
   openPanel(name, opts = {}) {
     if (!name || this._destroyed) return;
     const panel = String(name);
+    // Открытие любой панели выключает режим переназначения клавиш.
+    if (this.rebinding) this.rebinding = null;
     if (this.introOpen) this._closeIntroSilently();
     if (this.dialogueOpen) this._dismissDialogue(null, true);
     if (this.confirmOpen) this._finishConfirm(false);
@@ -1807,6 +1842,7 @@ export class GameUI {
   }
 
   closePanel(opts = {}) {
+    this.rebinding = null;
     if (!this.modalOpen) return;
     const closing = this.modalName;
     if (this._panelStack.length && !(opts && opts.force)) {
@@ -1820,6 +1856,7 @@ export class GameUI {
   }
 
   _forceCloseModal() {
+    this.rebinding = null;
     this.modalOpen = false;
     this.modalName = null;
     this.modalOpts = {};
@@ -2077,6 +2114,11 @@ export class GameUI {
     if (has('data-close')) { this.closePanel(); return; }
     if (d.pdaTab) { this._switchPdaTab(d.pdaTab); return; }
     if (d.controlsBack !== undefined) { this.closePanel(); return; }
+
+    /* управление: переназначение клавиш */
+    if (d.rebindAction) { click(); this._startRebind(d.rebindAction); return; }
+    if (has('data-rebind-cancel')) { this._cancelRebind(); return; }
+    if (has('data-keybind-reset')) { this._resetKeybinds(); return; }
 
     /* карта */
     if (d.poi != null) {
@@ -3581,40 +3623,105 @@ export class GameUI {
     this.openPanel('controls', this.modalOpen ? this.modalOpts : (this.titleOpen ? { fromTitle: true } : {}));
   }
 
-  _renderControlsPanel() {
-    const group = (icon, title, rows, wide = false) => `<div class="controls-group ${wide ? 'controls-group--wide' : ''}">
-      <div class="controls-group__title">${ico(icon, 'ico--xs')} ${esc(title)}</div>
-      ${rows.map(([keys, label]) => `<div class="control-row"><span class="control-row__label">${esc(label)}</span><span class="control-row__keys">${keys.map((k) => k === '+' ? '<span class="plus">+</span>' : k === '/' ? '<span class="plus">/</span>' : `<kbd class="${String(k).length > 3 ? 'wide' : ''}">${esc(k)}</kbd>`).join('')}</span></div>`).join('')}
-    </div>`;
+  /** Данные раскладки из game.getKeybindInfo() с фолбэком на дефолты из core.js. */
+  _keybindInfo() {
+    let info = null;
+    try { if (typeof this.game.getKeybindInfo === 'function') info = this.game.getKeybindInfo(); } catch (e) { info = null; }
+    if (info && Array.isArray(info.actions) && info.actions.length) {
+      return {
+        groups: Array.isArray(info.groups) ? info.groups : [],
+        actions: info.actions,
+        fixed: Array.isArray(info.fixed) ? info.fixed : [],
+        movementNote: info.movementNote || '',
+      };
+    }
+    // Фолбэк: API ещё не готов — показываем дефолтную раскладку, чтобы панель не оставалась пустой.
+    return {
+      groups: KEYBIND_GROUPS,
+      actions: KEYBIND_ACTIONS.map((a) => ({ id: a.id, group: a.group, label: a.label, hint: a.hint, code: a.default, keyLabel: formatKeyCode(a.default) })),
+      fixed: [],
+      movementNote: '',
+    };
+  }
 
-    const move = group('walk', 'Передвижение', [
-      [['W', 'A', 'S', 'D'], 'Движение по Зоне'],
-      [['↑', '←', '↓', '→'], 'То же стрелками'],
-      [['Shift'], 'Бег (расходует выносливость)'],
-      [['Пробел'], 'Рывок в сторону прицела'],
-      [['F'], 'Фонарь'],
-    ]);
-    const combat = group('target', 'Бой и взаимодействие', [
-      [['ЛКМ'], 'Огонь из оружия'],
-      [['ПКМ'], 'Удар ножом'],
-      [['V'], 'Удар ножом'],
-      [['R'], 'Перезарядка'],
-      [['Q'], 'Бросить болт'],
-      [['E'], 'Взаимодействие: NPC, костёр, лут, схрон'],
-      [['1', '/', '2'], 'Сменить оружие (слот I / II)'],
-      [['Колесо'], 'Сменить оружие'],
-      [['3', '4', '5', '6'], 'Аптечка · бинт · антирад · энергетик'],
-    ]);
-    const pda = group('backpack', 'КПК и меню', [
-      [['Tab', '/', 'M'], 'КПК: карта'],
-      [['J'], 'КПК: журнал заданий'],
-      [['I'], 'КПК: инвентарь и экипировка'],
-      [['K'], 'КПК: навыки'],
-      [['C'], 'КПК: кодекс'],
-      [['Esc'], 'Пауза / закрыть окно'],
-      [['Enter'], 'Диалог: далее / подтвердить'],
-      [['1', '–', '9'], 'Диалог: выбор ответа'],
-    ], true);
+  /** Подпись действия по текущей раскладке (HUD, подсказки, фолбэки). */
+  _keybindLabel(action, fallback = '—') {
+    let code = null;
+    try { code = typeof this.game.getKeybind === 'function' ? this.game.getKeybind(action) : null; } catch (e) { code = null; }
+    if (!code) {
+      const meta = KEYBIND_ACTIONS.find((a) => a.id === action);
+      code = meta ? meta.default : null;
+    }
+    if (!code) return fallback;
+    if (action === 'sprint' && code === 'ShiftLeft') return 'Shift';
+    return formatKeyCode(code);
+  }
+
+  _renderControlsPanel() {
+    const info = this._keybindInfo();
+    const actions = info.actions;
+    const groups = info.groups;
+    const fixed = info.fixed;
+    let rebinding = this.rebinding && this.rebinding.action ? this.rebinding.action : null;
+    const activeAction = rebinding ? actions.find((a) => a.id === rebinding) : null;
+    // Если действие исчезло из раскладки — выходим из захвата, чтобы не остаться без кнопки «Отмена».
+    if (rebinding && !activeAction) { this.rebinding = null; rebinding = null; }
+
+    const keycap = (label) => {
+      const text = label || '—';
+      return `<kbd class="keybind-key${String(text).length > 3 ? ' wide' : ''}">${esc(text)}</kbd>`;
+    };
+
+    const actionRow = (a) => {
+      const active = a.id === rebinding;
+      const keyLabel = a.keyLabel || this._keybindLabel(a.id);
+      return `<div class="control-row keybind-row${active ? ' is-rebinding' : ''}" data-keybind-row="${esc(a.id)}">
+        <div class="keybind-row__main">
+          <span class="keybind-row__name">${esc(a.label || a.id)}</span>
+          ${a.hint ? `<span class="keybind-row__hint">${esc(a.hint)}</span>` : ''}
+        </div>
+        <div class="keybind-row__side">
+          ${keycap(keyLabel)}
+          ${active
+            ? `<button class="keybind-edit keybind-edit--cancel" type="button" data-rebind-cancel title="Отменить назначение (Esc)">Отмена</button>`
+            : `<button class="keybind-edit" type="button" data-rebind-action="${esc(a.id)}" title="Назначить клавишу или кнопку мыши для «${esc(a.label || a.id)}»">Изменить</button>`}
+        </div>
+        ${active ? `<div class="keybind-row__wait" role="status">${ico('keyboard', 'ico--xs')}<span>Нажми клавишу или кнопку мыши… <em>Esc — отмена</em></span></div>` : ''}
+      </div>`;
+    };
+
+    const groupHtml = (g) => {
+      const rows = actions.filter((a) => a.group === g.id).map(actionRow).join('');
+      if (!rows) return '';
+      return `<div class="controls-group controls-group--keybinds" data-keybind-card="${esc(g.id)}">
+        <div class="controls-group__title">${ico(g.icon || 'keyboard', 'ico--xs')} ${esc(g.title || g.id)}</div>
+        ${rows}
+      </div>`;
+    };
+    let groupsHtml = groups.map(groupHtml).join('');
+    if (!groupsHtml && actions.length) {
+      groupsHtml = `<div class="controls-group controls-group--keybinds controls-group--wide">
+        <div class="controls-group__title">${ico('keyboard', 'ico--xs')} Действия</div>
+        ${actions.map(actionRow).join('')}
+      </div>`;
+    }
+
+    const fixedHtml = fixed.length ? `<div class="controls-group controls-group--wide controls-fixed">
+      <div class="controls-group__title">${ico('lock', 'ico--xs')} Фиксированные клавиши</div>
+      <div class="controls-fixed__grid">
+        ${fixed.map((f) => `<div class="control-row control-row--fixed">
+          <span class="control-row__label">${esc(f.label || '')}</span>
+          <span class="control-row__keys"><kbd class="${String(f.keys || '').length > 3 ? 'wide' : ''}">${esc(f.keys || '—')}</kbd></span>
+        </div>`).join('')}
+      </div>
+    </div>` : '';
+
+    const quickLabels = ['quickMedkit', 'quickBandage', 'quickAntirad', 'quickEnergy']
+      .map((id) => {
+        const a = actions.find((x) => x.id === id);
+        return a ? (a.keyLabel || this._keybindLabel(id, '')) : this._keybindLabel(id, '');
+      })
+      .filter(Boolean);
 
     const touch = `<div class="controls-touch">
       <div class="touch-note">${ico('touch')}<div><b>Левый джойстик</b>Движение. Чем дальше от центра — тем быстрее шаг; на краю — бег.</div></div>
@@ -3623,13 +3730,177 @@ export class GameUI {
     </div>`;
 
     const body = `<div class="controls-body" data-scroll="controls">
-      <div class="controls-grid">${move}${combat}${pda}</div>
+      <div class="panel-note controls-intro">${ico('keyboard')}<span><b>Раскладка настраивается.</b> Нажми «Изменить» у действия и введи новую клавишу или кнопку мыши. Если клавиша уже занята другим действием, они поменяются местами. <b>Esc</b> отменяет назначение.</span></div>
+      <div class="controls-grid">${groupsHtml}</div>
+      <div class="keybind-tools">
+        <span class="keybind-tools__hint">${ico('check', 'ico--xs')} Изменения сохраняются в браузере сразу</span>
+        <button class="btn btn--sm btn--ghost keybind-reset" type="button" data-keybind-reset>${ico('reload', 'ico--sm')}Сбросить по умолчанию</button>
+      </div>
+      ${fixedHtml}
+      ${info.movementNote ? `<div class="panel-note panel-note--amber controls-move-note">${ico('walk')}<span>${esc(info.movementNote)}</span></div>` : ''}
+      <div class="panel-note controls-mouse-note">${ico('mouse')}<span><b>Мышь и сенсор.</b> Нажми «Изменить» и кликни нужной кнопкой внутри окна: ЛКМ, СКМ и ПКМ назначаются как «ЛКМ», «СКМ» и «ПКМ». Кнопки «Изменить», «Отмена», «Сбросить по умолчанию» и «Понятно» не считаются нажатием мыши. На сенсорном экране касание считается ЛКМ, а экранные джойстики и кнопки работают независимо от раскладки.</span></div>
       ${touch}
-      <div class="panel-note">${ico('info')}<span>Быстрые слоты <b>3–6</b> работают в любой момент игры. Если открыт КПК, цифры выбирают ответ в диалоге, а <b>Esc</b> закрывает окно. Клавиши работают в русской и английской раскладке.</span></div>
+      <div class="panel-note controls-slot-note">${ico('info')}<span>Быстрые слоты${quickLabels.length ? ` <b>${esc(quickLabels.join(' · '))}</b>` : ''} работают в любой момент игры. Если открыт КПК, цифры выбирают ответ в диалоге, а <b>Esc</b> закрывает окно. Клавиши работают в русской и английской раскладке.</span></div>
     </div>
-    <footer class="controls-foot"><span class="controls-foot__note">${ico('info', 'ico--xs')} Раскладка фиксированная · мышь и клавиатура / сенсор</span><button class="btn btn--sm btn--primary" type="button" data-close>Понятно</button></footer>`;
+    <footer class="controls-foot"><span class="controls-foot__note">${ico('info', 'ico--xs')} Раскладка сохраняется в браузере · мышь и клавиатура / сенсор</span><button class="btn btn--sm btn--primary" type="button" data-close>Понятно</button></footer>`;
     const head = this._head({ icon: 'keyboard', kicker: 'СЕКТОР 17 // УПРАВЛЕНИЕ', title: 'Управление', meta: '' });
     return `<div class="panel-window panel-window--controls" data-panel="controls"><div class="modal-bg" aria-hidden="true"></div>${head}<div class="panel-body" style="display:flex;flex-direction:column;min-height:0;flex:1">${body}</div></div>`;
+  }
+
+  /* ─────────────── переназначение клавиш ─────────────── */
+
+  _startRebind(action) {
+    if (!action || this._destroyed) return;
+    const info = this._keybindInfo();
+    if (!info.actions.some((a) => a.id === action)) {
+      this._sfx('ui_error');
+      this.toast('Действие не найдено в раскладке', 'warn');
+      return;
+    }
+    this.rebinding = { action };
+    if (this.modalOpen && this.modalName === 'controls') this._renderPanel(false);
+    const reveal = () => {
+      if (!this.rebinding || this.rebinding.action !== action || !this.el.panelRoot) return;
+      try {
+        const row = this.el.panelRoot.querySelector(`[data-keybind-row="${action}"]`);
+        if (row && typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      } catch (e) { /* ignore */ }
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(reveal); else reveal();
+  }
+
+  _cancelRebind() {
+    if (!this.rebinding) return;
+    this.rebinding = null;
+    this._sfx('ui_click');
+    if (this.modalOpen && this.modalName === 'controls') this._renderPanel(false);
+  }
+
+  /** Клавиша в режиме захвата: Esc — отмена, остальное — назначение. */
+  _handleRebindKey(e) {
+    if (!this.rebinding || !e) return;
+    if (e.repeat) return;
+    if (e.key === 'Escape' || e.code === 'Escape') { this._cancelRebind(); return; }
+    const code = e.code || this._codeFromKeyEvent(e);
+    if (!code) return;
+    this._applyRebind(this.rebinding.action, code);
+  }
+
+  /**
+   * Мышь в режиме захвата: ЛКМ/СКМ/ПКМ → Mouse0/Mouse1/Mouse2.
+   * Клики по управляющим кнопкам панели и по затемнению не перехватываются:
+   * они должны штатно отработать кликом (Изменить / Отмена / Сброс / Закрыть).
+   */
+  _handleRebindMouse(e) {
+    if (!this.rebinding || !e || this._destroyed) return;
+    const button = typeof e.button === 'number' ? e.button : -1;
+    if (button < 0 || button > 2) return;
+    const t = e.target;
+    if (!t || typeof t.closest !== 'function') return;
+    if (t.closest('[data-rebind-action], [data-rebind-cancel], [data-keybind-reset], [data-close]')) return;
+    if (!this.el.panelRoot || !this.el.panelRoot.contains(t)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    // Мышь назначена на mousedown; click от этого же нажатия после перерисовки панели не нужен.
+    this._suppressClickUntil = nowMs() + 350;
+    this._applyRebind(this.rebinding.action, `Mouse${button}`);
+  }
+
+  _applyRebind(action, code) {
+    if (!this.rebinding || !action || !code) return false;
+    this.rebinding = null;
+    let res = null;
+    try {
+      if (typeof this.game.setKeybind === 'function') res = this.game.setKeybind(action, code);
+    } catch (e) {
+      console.warn('[ui] game.setKeybind failed:', e && e.message ? e.message : e);
+      res = null;
+    }
+    if (res && res.ok) {
+      const unchanged = res.message === 'Без изменений';
+      this.toast(res.message || 'Клавиша назначена', res.swappedWith ? 'info' : (unchanged ? 'info' : 'success'));
+      this._sfx('ui_confirm');
+    } else {
+      this.toast((res && res.message) || 'Не удалось назначить клавишу', 'warn');
+      this._sfx('ui_error');
+    }
+    if (this.modalOpen && this.modalName === 'controls') this._renderPanel(false);
+    this._syncKeybindLabels();
+    return !!(res && res.ok);
+  }
+
+  _resetKeybinds() {
+    this.rebinding = null;
+    let res = null;
+    try {
+      if (typeof this.game.resetKeybinds === 'function') res = this.game.resetKeybinds();
+    } catch (e) {
+      console.warn('[ui] game.resetKeybinds failed:', e && e.message ? e.message : e);
+      res = null;
+    }
+    if (res && res.ok) {
+      this.toast(res.message || 'Раскладка сброшена по умолчанию', 'success');
+      this._sfx('ui_confirm');
+    } else {
+      this.toast((res && res.message) || 'Не удалось сбросить раскладку', 'warn');
+      this._sfx('ui_error');
+    }
+    if (this.modalOpen && this.modalName === 'controls') this._renderPanel(false);
+    this._syncKeybindLabels();
+  }
+
+  /** Запасное определение кода клавиши, если событие пришло без e.code. */
+  _codeFromKeyEvent(e) {
+    const key = e && e.key;
+    if (!key) return '';
+    if (key === ' ' || key === 'Spacebar') return 'Space';
+    if (/^[a-zA-Z]$/.test(key)) return `Key${key.toUpperCase()}`;
+    if (/^[0-9]$/.test(key)) return `Digit${key}`;
+    const map = {
+      ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight',
+      Shift: 'ShiftLeft', Control: 'ControlLeft', Tab: 'Tab', Escape: 'Escape',
+      Backspace: 'Backspace', Delete: 'Delete', Insert: 'Insert', Home: 'Home', End: 'End',
+      PageUp: 'PageUp', PageDown: 'PageDown',
+    };
+    return map[key] || '';
+  }
+
+  /**
+   * Синхронизация подсказок HUD с текущей раскладкой:
+   * [data-keybind] (клавиша действия), [data-keybind-group="move"] (W A S D)
+   * и текущая подсказка взаимодействия.
+   */
+  _syncKeybindLabels() {
+    if (typeof document === 'undefined') return;
+    try {
+      for (const el of $$('[data-keybind]')) {
+        const action = el.getAttribute('data-keybind');
+        if (!action) continue;
+        let code = null;
+        try { code = typeof this.game.getKeybind === 'function' ? this.game.getKeybind(action) : null; } catch (e) { code = null; }
+        if (!code) continue;
+        const label = action === 'sprint' && code === 'ShiftLeft' ? 'Shift' : formatKeyCode(code);
+        if (el.textContent !== label) el.textContent = label;
+        el.classList.toggle('wide', label.length > 3);
+      }
+      const moveText = ['moveUp', 'moveLeft', 'moveDown', 'moveRight']
+        .map((a) => this._keybindLabel(a, ''))
+        .filter(Boolean)
+        .join(' ');
+      if (moveText) {
+        for (const el of $$('[data-keybind-group="move"]')) {
+          if (el.textContent !== moveText) el.textContent = moveText;
+        }
+      }
+      // В тексте текущей подсказки HUD хранится старая клавиша — пересобираем её с актуальной.
+      if (this._promptText && this.hud.prompt && !this.hud.prompt.hidden) {
+        const raw = String(this._promptText);
+        const m = PROMPT_KEY_RE.exec(raw);
+        const label = m ? m[2] : raw;
+        const key = this._keybindLabel('interact', 'E');
+        this.setPrompt(`${key} — ${label}`);
+      }
+    } catch (e) { /* ignore */ }
   }
 
   /* ═══════════════════════════ ТОРГОВЛЯ ═══════════════════════════ */
@@ -4358,6 +4629,13 @@ export class GameUI {
 
   _handleKeyDown(e) {
     if (!e || e.isComposing) return;
+    // Режим переназначения клавиши: перехватываем ввод раньше confirm/intro/dialogue/modal/title.
+    if (this.rebinding) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      this._handleRebindKey(e);
+      return;
+    }
     if (!this._shiftHeld && e.key === 'Shift') this._shiftHeld = true;
     const key = e.key;
     const code = e.code;
@@ -4402,10 +4680,14 @@ export class GameUI {
 
   destroy() {
     this._destroyed = true;
+    this.rebinding = null;
     for (const id of this._timers) { try { clearTimeout(id); clearInterval(id); } catch (e) { /* ignore */ } }
     this._timers.clear();
     try { window.removeEventListener('keydown', this._onKeyDown, true); } catch (e) { /* ignore */ }
     try { window.removeEventListener('keyup', this._onKeyUp, true); } catch (e) { /* ignore */ }
+    try { window.removeEventListener('mousedown', this._onMouseDownCapture, true); } catch (e) { /* ignore */ }
+    try { window.removeEventListener('contextmenu', this._onContextMenuCapture, true); } catch (e) { /* ignore */ }
+    try { window.removeEventListener('click', this._onClickCapture, true); } catch (e) { /* ignore */ }
     try { window.removeEventListener('resize', this._onResize); } catch (e) { /* ignore */ }
     try { window.removeEventListener('blur', this._onBlur); } catch (e) { /* ignore */ }
     try { document.removeEventListener('visibilitychange', this._onVis); } catch (e) { /* ignore */ }
