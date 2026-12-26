@@ -3461,7 +3461,7 @@ export class GameUI {
       <div class="pause-quote">«Зона не прощает.<br><b>Она запоминает.</b>»<br><br>Дыши ровно. Ты ещё здесь.</div>
     </div>`;
     const body = `<div class="pause-layout">${side}<div class="pause-menu" data-scroll="pause-menu">${menu}
-      <div class="pause-foot"><span>${ico('keyboard', 'ico--xs')} Esc — продолжить</span><span>v1.0.0 · Сектор 17</span></div>
+        <div class="pause-foot"><span>${ico('keyboard', 'ico--xs')} Esc — продолжить</span><span>v1.1.0 · Сектор 17</span></div>
     </div></div>`;
     const head = this._head({ icon: 'pause', kicker: 'СЕКТОР 17 // ПАУЗА', title: 'Пауза', meta: this._headMeta() });
     return this._window({ head, body, cls: 'pause' });

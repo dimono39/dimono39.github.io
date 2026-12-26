@@ -423,6 +423,7 @@ export class Game {
     if (this.mode !== "playing" || this.ui?.isModalOpen?.()) return;
     const code = e.button === 0 ? "Mouse0" : e.button === 1 ? "Mouse1" : e.button === 2 ? "Mouse2" : null;
     if (!code) return;
+    if (e.cancelable) e.preventDefault?.();
     this.audio.unlock?.();
     this.input.mouse.buttons.add(code);
     if (e.button === 0) this.input.mouse.down = true;
