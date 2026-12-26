@@ -350,7 +350,13 @@ export class Game {
   isActionHeld(action) {
     const binding = this.getKeybind(action);
     if (!binding) return false;
-    if (binding.startsWith("Mouse")) return this.input.mouse.buttons.has(binding);
+    if (binding.startsWith("Mouse")) {
+      if (this.input.mouse.buttons.has(binding)) return true;
+      // Совместимость с внешними сценариями/старым API, которые жмут mouse.down напрямую.
+      if (binding === "Mouse0" && this.input.mouse.down) return true;
+      if (binding === "Mouse2" && this.input.mouse.right) return true;
+      return false;
+    }
     if (this.input.keys.has(binding)) return true;
     // Запасные алиасы: работают, только пока код не назначен другому действию.
     let alias = null;
