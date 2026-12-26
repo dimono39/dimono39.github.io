@@ -735,8 +735,8 @@ export class Renderer {
       } else if (it.kind === "loot") {
         this.withLocal(ctx, it.v.x, it.v.y, () => drawLootVisual(ctx, it.v, g, t));
       } else if (it.kind === "player") {
-        const moving = g.input && (g.input.keys.size > 0 || g.input.touch.active);
-        const walkPhase = g.visualTime * (g.input?.keys?.has("ShiftLeft") || g.input?.keys?.has("ShiftRight") ? 11 : 8);
+    const moving = !!g.input?.moving;
+    const walkPhase = g.visualTime * (g.input?.sprinting ? 11 : 8);
         this.withLocal(ctx, p.x, p.y, () => drawPlayer(ctx, g, { time: t, moving, walk: walkPhase }), 1.12);
       }
     }

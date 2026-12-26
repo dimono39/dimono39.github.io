@@ -1,5 +1,5 @@
 /* СЕКТОР 17: Эхо Гелиоса — service worker (офлайн-старт и установка как приложение). */
-const VERSION = "sector17-v1.0.0";
+const VERSION = "sector17-v1.1.0";
 const CORE = [
   "./",
   "./index.html",

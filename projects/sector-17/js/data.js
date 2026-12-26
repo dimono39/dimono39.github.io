@@ -61,7 +61,7 @@ export const GAME_INFO = {
   subtitle: 'ЭХО ГЕЛИОСА',
   fullTitle: 'СЕКТОР 17: Эхо Гелиоса',
   tagline: 'Зона не прощает. Она запоминает.',
-  version: '1.0.0',
+  version: '1.1.0',
   year: 2027,
   site: 'https://dimono39.github.io/projects/sector-17/',
   author: 'dimono39',

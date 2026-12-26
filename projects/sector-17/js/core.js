@@ -16,7 +16,95 @@ export const CHUNK_SIZE = 16;
 export const SAVE_KEY = "sector17.save.v1";
 export const SETTINGS_KEY = "sector17.settings.v1";
 export const RECORDS_KEY = "sector17.records.v1";
+export const KEYBINDS_KEY = "sector17.keybinds.v1";
 export const SAVE_VERSION = 3;
+
+/* ---------- Раскладка управления ---------- */
+
+export const KEYBIND_GROUPS = [
+  { id: "move", title: "Движение", icon: "walk" },
+  { id: "combat", title: "Бой и взаимодействие", icon: "target" },
+  { id: "quick", title: "Быстрые слоты", icon: "medkit" },
+  { id: "pda", title: "КПК", icon: "backpack" },
+];
+
+/**
+ * Действия, которые можно переназначить.
+ * `default` — код клавиши/кнопки мыши (e.code / Mouse0..2).
+ */
+export const KEYBIND_ACTIONS = [
+  { id: "moveUp", group: "move", label: "Вверх", hint: "Движение вверх по экрану", default: "KeyW" },
+  { id: "moveDown", group: "move", label: "Вниз", hint: "Движение вниз по экрану", default: "KeyS" },
+  { id: "moveLeft", group: "move", label: "Влево", hint: "Движение влево по экрану", default: "KeyA" },
+  { id: "moveRight", group: "move", label: "Вправо", hint: "Движение вправо по экрану", default: "KeyD" },
+  { id: "sprint", group: "move", label: "Бег", hint: "Ускорение, расходует выносливость", default: "ShiftLeft" },
+  { id: "dodge", group: "move", label: "Рывок", hint: "Короткий рывок с неуязвимостью", default: "Space" },
+
+  { id: "fire", group: "combat", label: "Огонь", hint: "Стрельба из оружия; прицел — мышь или правый стик", default: "Mouse0" },
+  { id: "melee", group: "combat", label: "Удар ножом", hint: "Ближний бой; ПКМ дублирует, пока не занята", default: "KeyV" },
+  { id: "reload", group: "combat", label: "Перезарядка", hint: "Перезарядить активное оружие", default: "KeyR" },
+  { id: "bolt", group: "combat", label: "Болт", hint: "Бросить болт: подорвать аномалию или отвлечь врага", default: "KeyQ" },
+  { id: "interact", group: "combat", label: "Взаимодействие", hint: "NPC, костёр, лут, схрон, терминал", default: "KeyE" },
+  { id: "flashlight", group: "combat", label: "Фонарь", hint: "Включить или выключить фонарь", default: "KeyF" },
+
+  { id: "weapon1", group: "quick", label: "Оружие I", hint: "Взять оружие из первого слота", default: "Digit1" },
+  { id: "weapon2", group: "quick", label: "Оружие II", hint: "Взять оружие из второго слота", default: "Digit2" },
+  { id: "quickMedkit", group: "quick", label: "Аптечка", hint: "Использовать аптечку", default: "Digit3" },
+  { id: "quickBandage", group: "quick", label: "Бинт", hint: "Остановить кровотечение и подлечиться", default: "Digit4" },
+  { id: "quickAntirad", group: "quick", label: "Антирад", hint: "Снизить радиацию", default: "Digit5" },
+  { id: "quickEnergy", group: "quick", label: "Энергетик", hint: "Восстановить выносливость", default: "Digit6" },
+
+  { id: "map", group: "pda", label: "Карта", hint: "Открыть КПК на карте", default: "KeyM" },
+  { id: "pda", group: "pda", label: "КПК", hint: "Открыть КПК на карте (быстрый доступ)", default: "Tab" },
+  { id: "journal", group: "pda", label: "Журнал", hint: "Открыть журнал заданий", default: "KeyJ" },
+  { id: "inventory", group: "pda", label: "Инвентарь", hint: "Открыть инвентарь и экипировку", default: "KeyI" },
+  { id: "skills", group: "pda", label: "Навыки", hint: "Открыть дерево навыков", default: "KeyK" },
+  { id: "codex", group: "pda", label: "Кодекс", hint: "Открыть кодекс", default: "KeyC" },
+];
+
+export const DEFAULT_KEYBINDS = Object.freeze(
+  KEYBIND_ACTIONS.reduce((acc, a) => { acc[a.id] = a.default; return acc; }, {})
+);
+
+const BINDABLE_CODES = new Set([
+  "Space", "Tab", "Backspace", "Backquote", "Minus", "Equal",
+  "BracketLeft", "BracketRight", "Backslash", "Semicolon", "Quote",
+  "Comma", "Period", "Slash", "Insert", "Delete", "Home", "End", "PageUp", "PageDown",
+]);
+
+/** Можно ли назначить код на действие (Esc, Alt, Meta, F-клавиши зарезервированы). */
+export function isBindableCode(code) {
+  if (!code || typeof code !== "string") return false;
+  if (code === "Escape") return false;
+  if (/^Mouse[012]$/.test(code)) return true;
+  if (BINDABLE_CODES.has(code)) return true;
+  if (/^Key[A-Z]$/.test(code)) return true;
+  if (/^Digit[0-9]$/.test(code)) return true;
+  if (/^Numpad[0-9]$/.test(code)) return true;
+  if (/^Arrow(Up|Down|Left|Right)$/.test(code)) return true;
+  if (/^Shift(Left|Right)$/.test(code) || /^Control(Left|Right)$/.test(code)) return true;
+  return false;
+}
+
+const KEY_LABELS = {
+  Space: "Пробел", Tab: "Tab", Enter: "Enter", Backspace: "Backspace", Escape: "Esc",
+  ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→",
+  ShiftLeft: "Shift", ShiftRight: "Shift", ControlLeft: "Ctrl", ControlRight: "Ctrl",
+  Backquote: "`", Minus: "-", Equal: "=", BracketLeft: "[", BracketRight: "]",
+  Backslash: "\\", Semicolon: ";", Quote: "'", Comma: ",", Period: ".", Slash: "/",
+  Insert: "Insert", Delete: "Delete", Home: "Home", End: "End", PageUp: "PgUp", PageDown: "PgDn",
+  Mouse0: "ЛКМ", Mouse1: "СКМ", Mouse2: "ПКМ",
+};
+
+/** Красивая подпись кода клавиши/кнопки мыши для интерфейса. */
+export function formatKeyCode(code) {
+  if (!code) return "—";
+  if (KEY_LABELS[code]) return KEY_LABELS[code];
+  if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+  if (/^Digit[0-9]$/.test(code)) return code.slice(5);
+  if (/^Numpad[0-9]$/.test(code)) return "Num" + code.slice(6);
+  return code;
+}
 
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);

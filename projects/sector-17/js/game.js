@@ -9,6 +9,8 @@ import {
   randRange, chance, pick, hashString, mulberry32, safeStorageGet, safeStorageSet,
   safeStorageRemove, deepClone, uid, clockString, periodOfDay, fmtMoney, fmtInt,
   SAVE_KEY, SETTINGS_KEY, RECORDS_KEY, WORLD_SIZE, SAVE_VERSION,
+  KEYBINDS_KEY, DEFAULT_KEYBINDS, KEYBIND_ACTIONS, KEYBIND_GROUPS,
+  formatKeyCode, isBindableCode,
 } from "./core.js";
 import {
   GAME_INFO, GAMEPLAY, START_LOADOUT, START_POSITION, REGIONS, POIS, ITEMS,
@@ -106,10 +108,15 @@ export class Game {
     this.settings = { ...DEFAULT_SETTINGS };
     this.input = {
       keys: new Set(),
-      mouse: { x: 0, y: 0, down: false, right: false },
+      mouse: { x: 0, y: 0, down: false, right: false, buttons: new Set() },
       touch: { active: false, moveX: 0, moveY: 0, aimX: 0, aimY: 0, firing: false },
       gamepad: null,
+      moving: false,
+      sprinting: false,
     };
+    this.keybinds = { ...DEFAULT_KEYBINDS };
+    this._codeToAction = {};
+    this.loadKeybinds();
     this.aim = { x: 0, y: 0, angle: 0 };
     this.visualTime = 0;
     this.playTime = 0;
@@ -119,6 +126,9 @@ export class Game {
     this.muzzlePos = { x: 0, y: 0, angle: 0 };
     this.noise = 0;
     this.detectorBeepT = 0;
+    this.dodgeT = 0;
+    this.dodgeCd = 0;
+    this.stepT = 0;
     this.autoSaveT = 0;
     this.radioT = 70;
     this.barkT = 16;
@@ -210,6 +220,7 @@ export class Game {
 
   clearInput() {
     this.input.keys.clear();
+    this.input.mouse.buttons.clear();
     this.input.mouse.down = false;
     this.input.mouse.right = false;
     this.input.touch.moveX = 0;
@@ -217,6 +228,8 @@ export class Game {
     this.input.touch.aimX = 0;
     this.input.touch.aimY = 0;
     this.input.touch.firing = false;
+    this.input.moving = false;
+    this.input.sprinting = false;
   }
 
   /* ---------------- настройки ---------------- */
@@ -242,41 +255,151 @@ export class Game {
     return true;
   }
 
+  /* ---------------- раскладка управления ---------------- */
+
+  loadKeybinds() {
+    const saved = safeStorageGet(KEYBINDS_KEY, null);
+    const src = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+    const binds = {};
+    const used = new Set();
+    const allDefaults = KEYBIND_ACTIONS.map((a) => a.default);
+    for (const a of KEYBIND_ACTIONS) {
+      let code = typeof src[a.id] === "string" && isBindableCode(src[a.id]) && !used.has(src[a.id]) ? src[a.id] : null;
+      if (!code) {
+        const fallback = [a.default, ...allDefaults].find((c) => isBindableCode(c) && !used.has(c));
+        code = fallback || a.default;
+      }
+      binds[a.id] = code;
+      used.add(code);
+    }
+    this.keybinds = binds;
+    this._rebuildKeymap();
+    return this.keybinds;
+  }
+
+  _rebuildKeymap() {
+    const map = {};
+    for (const a of KEYBIND_ACTIONS) {
+      const code = this.keybinds[a.id];
+      if (code) map[code] = a.id;
+    }
+    this._codeToAction = map;
+  }
+
+  saveKeybinds() {
+    safeStorageSet(KEYBINDS_KEY, this.keybinds);
+  }
+
+  getKeybind(action) {
+    return this.keybinds?.[action] || DEFAULT_KEYBINDS[action] || null;
+  }
+
+  getKeybinds() { return { ...this.keybinds }; }
+
+  getKeybindInfo() {
+    return {
+      groups: KEYBIND_GROUPS,
+      actions: KEYBIND_ACTIONS.map((a) => ({
+        id: a.id, group: a.group, label: a.label, hint: a.hint,
+        code: this.keybinds[a.id], keyLabel: formatKeyCode(this.keybinds[a.id]),
+      })),
+      fixed: [
+        { keys: "Esc", label: "Пауза / закрыть окно" },
+        { keys: "Enter", label: "Диалог: далее / подтвердить" },
+        { keys: "1–9", label: "Диалог: выбор ответа" },
+        { keys: "Колесо", label: "Сменить оружие" },
+        { keys: "ПКМ", label: "Удар ножом, пока кнопка не занята другим действием" },
+      ],
+      movementNote: "Движение теперь по экрану: вверх — строго вверх, вниз — вниз, влево/вправо — по горизонтали. Диагонали — комбинации клавиш; скорость в мире одинаковая. Стрелки работают как запасные, пока не назначены на другое действие.",
+    };
+  }
+
+  /**
+   * Назначить действие на клавишу/кнопку мыши.
+   * Если код уже занят другим действием — раскладки меняются местами.
+   */
+  setKeybind(action, code) {
+    const meta = KEYBIND_ACTIONS.find((a) => a.id === action);
+    if (!meta) return { ok: false, message: "Неизвестное действие" };
+    if (code === "Escape") return { ok: false, message: "Esc зарезервирован: пауза и закрытие окон" };
+    if (!isBindableCode(code)) return { ok: false, message: "Эту клавишу нельзя назначить" };
+    const prev = this.keybinds[action];
+    if (prev === code) return { ok: true, message: "Без изменений", swappedWith: null, keybinds: { ...this.keybinds } };
+    const conflict = KEYBIND_ACTIONS.find((a) => a.id !== action && this.keybinds[a.id] === code) || null;
+    this.keybinds[action] = code;
+    if (conflict) this.keybinds[conflict.id] = prev;
+    this._rebuildKeymap();
+    this.saveKeybinds();
+    const label = formatKeyCode(code);
+    const message = conflict
+      ? `«${meta.label}» → ${label}, «${conflict.label}» → ${formatKeyCode(prev)}`
+      : `«${meta.label}» → ${label}`;
+    return { ok: true, message, swappedWith: conflict ? conflict.id : null, keybinds: { ...this.keybinds } };
+  }
+
+  resetKeybinds() {
+    this.keybinds = { ...DEFAULT_KEYBINDS };
+    this._rebuildKeymap();
+    this.saveKeybinds();
+    return { ok: true, message: "Раскладка сброшена по умолчанию", keybinds: { ...this.keybinds } };
+  }
+
+  actionForCode(code) { return this._codeToAction?.[code] || null; }
+
+  /** Удерживается ли действие (клавиша, кнопка мыши или запасной алиас). */
+  isActionHeld(action) {
+    const binding = this.getKeybind(action);
+    if (!binding) return false;
+    if (binding.startsWith("Mouse")) return this.input.mouse.buttons.has(binding);
+    if (this.input.keys.has(binding)) return true;
+    // Запасные алиасы: работают, только пока код не назначен другому действию.
+    let alias = null;
+    if (action === "sprint" && binding === "ShiftLeft") alias = "ShiftRight";
+    else if (action === "moveUp") alias = "ArrowUp";
+    else if (action === "moveDown") alias = "ArrowDown";
+    else if (action === "moveLeft") alias = "ArrowLeft";
+    else if (action === "moveRight") alias = "ArrowRight";
+    return !!(alias && !this._codeToAction[alias] && this.input.keys.has(alias));
+  }
+
+  /**
+   * Экранный вектор движения → мировой.
+   * Проекция: screenX = (wx - wy) * 32, screenY = (wx + wy) * 16.
+   * Обратно: wx = sx/64 + sy/32, wy = sy/32 - sx/64.
+   * W (экран вверх) даёт строго вертикальное движение по экрану.
+   */
+  getMoveInput() {
+    let sx = 0, sy = 0;
+    if (this.isActionHeld("moveUp")) sy -= 1;
+    if (this.isActionHeld("moveDown")) sy += 1;
+    if (this.isActionHeld("moveLeft")) sx -= 1;
+    if (this.isActionHeld("moveRight")) sx += 1;
+    const t = this.input.touch;
+    if (t.active) { sx += t.moveX || 0; sy += t.moveY || 0; }
+    let mag = Math.hypot(sx, sy);
+    if (mag > 1) { sx /= mag; sy /= mag; mag = 1; }
+    let wx = sx / 64 + sy / 32;
+    let wy = sy / 32 - sx / 64;
+    const wl = Math.hypot(wx, wy);
+    if (wl > 1e-6) { wx /= wl; wy /= wl; } else { wx = 0; wy = 0; }
+    return { sx, sy, wx, wy, mag };
+  }
+
   /* ---------------- ввод ---------------- */
 
   onKeyDown(e) {
-    const k = e.key;
     const code = e.code;
     if (this.mode === "title" || this.mode === "intro") return;
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
-    if (this.ui?.isModalOpen?.()) {
-      return;
-    }
-    if (["Tab", "Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(code)) e.preventDefault();
+    if (this.ui?.isModalOpen?.()) return;
+    if (this.mode !== "playing") return;
+    const action = this.actionForCode(code);
+    const heldAction = action === "moveUp" || action === "moveDown" || action === "moveLeft" || action === "moveRight" || action === "sprint" || action === "fire";
+    if (action || code === "Escape" || code.startsWith("Arrow") || code === "Tab" || code === "Space") e.preventDefault();
     if (e.repeat) return;
     this.input.keys.add(code);
-    switch (code) {
-      case "KeyE": this.interact(); break;
-      case "KeyQ": this.throwBolt(); break;
-      case "KeyR": this.reload(); break;
-      case "KeyF": this.toggleFlashlight(); break;
-      case "KeyV": this.meleeAttack(); break;
-      case "Space": this.dodge(); break;
-      case "Digit1": this.switchWeapon(0); break;
-      case "Digit2": this.switchWeapon(1); break;
-      case "Digit3": this.useQuickItem("medkit"); break;
-      case "Digit4": this.useQuickItem("bandage"); break;
-      case "Digit5": this.useQuickItem("antirad"); break;
-      case "Digit6": this.useQuickItem("energy"); break;
-      case "Tab": this.openPda("map"); break;
-      case "KeyM": this.openPda("map"); break;
-      case "KeyI": this.openPda("inventory"); break;
-      case "KeyJ": this.openPda("journal"); break;
-      case "KeyK": this.openPda("skills"); break;
-      case "KeyC": this.openPda("codex"); break;
-      case "Escape": this.openPda("pause"); break;
-      default: break;
-    }
+    if (code === "Escape") { this.openPda("pause"); return; }
+    if (action && !heldAction) this.performAction(action);
   }
 
   onKeyUp(e) {
@@ -292,18 +415,50 @@ export class Game {
 
   onMouseDown(e) {
     if (this.mode !== "playing" || this.ui?.isModalOpen?.()) return;
-    if (e.button === 0) {
-      this.input.mouse.down = true;
-      this.audio.unlock?.();
+    const code = e.button === 0 ? "Mouse0" : e.button === 1 ? "Mouse1" : e.button === 2 ? "Mouse2" : null;
+    if (!code) return;
+    this.audio.unlock?.();
+    this.input.mouse.buttons.add(code);
+    if (e.button === 0) this.input.mouse.down = true;
+    if (e.button === 2) this.input.mouse.right = true;
+    const action = this.actionForCode(code);
+    if (action) {
+      if (action !== "fire" && action !== "sprint" && !action.startsWith("move")) this.performAction(action);
     } else if (e.button === 2) {
-      this.input.mouse.right = true;
+      // ПКМ дублирует удар ножом, пока не назначена на другое действие.
       this.meleeAttack();
     }
   }
 
   onMouseUp(e) {
+    const code = e.button === 0 ? "Mouse0" : e.button === 1 ? "Mouse1" : e.button === 2 ? "Mouse2" : null;
+    if (code) this.input.mouse.buttons.delete(code);
     if (e.button === 0) this.input.mouse.down = false;
     if (e.button === 2) this.input.mouse.right = false;
+  }
+
+  performAction(action) {
+    if (this.mode !== "playing" || this.ui?.isModalOpen?.()) return;
+    switch (action) {
+      case "dodge": this.dodge(); break;
+      case "melee": this.meleeAttack(); break;
+      case "reload": this.reload(); break;
+      case "bolt": this.throwBolt(); break;
+      case "interact": this.interact(); break;
+      case "flashlight": this.toggleFlashlight(); break;
+      case "weapon1": this.switchWeapon(0); break;
+      case "weapon2": this.switchWeapon(1); break;
+      case "quickMedkit": this.useQuickItem("medkit"); break;
+      case "quickBandage": this.useQuickItem("bandage"); break;
+      case "quickAntirad": this.useQuickItem("antirad"); break;
+      case "quickEnergy": this.useQuickItem("energy"); break;
+      case "map": case "pda": this.openPda("map"); break;
+      case "journal": this.openPda("journal"); break;
+      case "inventory": this.openPda("inventory"); break;
+      case "skills": this.openPda("skills"); break;
+      case "codex": this.openPda("codex"); break;
+      default: break;
+    }
   }
 
   onWheel(e) {
@@ -2355,17 +2510,10 @@ export class Game {
     const p = st.player;
     const d = this.getDerivedStats();
     const inp = this.input;
-    const keys = inp.keys;
 
-    // Движение.
-    let mx = 0, my = 0;
-    if (keys.has("KeyW") || keys.has("ArrowUp")) my -= 1;
-    if (keys.has("KeyS") || keys.has("ArrowDown")) my += 1;
-    if (keys.has("KeyA") || keys.has("ArrowLeft")) mx -= 1;
-    if (keys.has("KeyD") || keys.has("ArrowRight")) mx += 1;
-    if (inp.touch.active) { mx += inp.touch.moveX || 0; my += inp.touch.moveY || 0; }
-    const mlen = Math.hypot(mx, my);
-    if (mlen > 1) { mx /= mlen; my /= mlen; }
+    // Движение: экранные оси → мировые (W — строго вверх по экрану, S — вниз, A/D — влево/вправо).
+    const move = this.getMoveInput();
+    const mx = move.wx, my = move.wy, mlen = move.mag;
 
     // Прицел.
     if (inp.touch.active && (inp.touch.aimX || inp.touch.aimY)) {
@@ -2407,7 +2555,7 @@ export class Game {
     if (p.invuln > 0) p.invuln -= dt;
 
     const moving = mlen > 0.08;
-    const wantSprint = (keys.has("ShiftLeft") || keys.has("ShiftRight")) && moving && p.stamina > 1 && this.dodgeT <= 0;
+    const wantSprint = this.isActionHeld("sprint") && moving && p.stamina > 1 && this.dodgeT <= 0;
     const over = this.currentWeight() > d.carryCapacity + 0.05;
     let speed = wantSprint ? d.runSpeed : d.speed;
     if (over) speed *= 0.82;
@@ -2415,10 +2563,9 @@ export class Game {
     if (this.dodgeT > 0) speed = 0;
 
     if (moving && speed > 0) {
-      const mv = this.world.moveCircle(p.x, p.y, 0.36, mx * speed * dt, my * speed * dt);
+      const mv = this.world.moveCircle(p.x, p.y, 0.36, mx * mlen * speed * dt, my * mlen * speed * dt);
       p.x = mv.x; p.y = mv.y;
-      const moved = Math.hypot(mv.x - p.x + mx * speed * dt, mv.y - p.y + my * speed * dt);
-      this.state.stats.distance = (this.state.stats.distance || 0) + speed * dt;
+      this.state.stats.distance = (this.state.stats.distance || 0) + speed * dt * mlen;
       this.stepT = (this.stepT || 0) + dt * (wantSprint ? 1.6 : 1);
       if (this.stepT > 0.36) {
         this.stepT = 0;
@@ -2428,6 +2575,8 @@ export class Game {
     } else {
       this.stepT = 0;
     }
+    this.input.moving = moving;
+    this.input.sprinting = !!(wantSprint && moving);
     // Выносливость.
     if (wantSprint && moving) {
       p.stamina = Math.max(0, p.stamina - (GAMEPLAY.player.staminaDrain || 14) * dt);
@@ -2579,7 +2728,7 @@ export class Game {
       this.playerReload.left -= dt;
       if (this.playerReload.left <= 0) this.finishReload();
     }
-    const firing = this.input.mouse.down || (this.input.touch.active && this.input.touch.firing);
+    const firing = this.isActionHeld("fire") || (this.input.touch.active && this.input.touch.firing);
     if (!firing || this.dodgeT > 0) return;
     if (this.playerReload) return;
     if (this.fireCd > 0) return;
@@ -2696,15 +2845,10 @@ export class Game {
     const p = this.state.player;
     const cost = GAMEPLAY.player.dodgeStamina || 18;
     if (p.stamina < cost) { this.sfx("empty"); return; }
-    const keys = this.input.keys;
-    let mx = 0, my = 0;
-    if (keys.has("KeyW") || keys.has("ArrowUp")) my -= 1;
-    if (keys.has("KeyS") || keys.has("ArrowDown")) my += 1;
-    if (keys.has("KeyA") || keys.has("ArrowLeft")) mx -= 1;
-    if (keys.has("KeyD") || keys.has("ArrowRight")) mx += 1;
-    if (this.input.touch.active) { mx += this.input.touch.moveX || 0; my += this.input.touch.moveY || 0; }
+    // Рывок — в сторону экранного движения (или прицела, если герой стоит).
+    const mv = this.getMoveInput();
     let ang;
-    if (Math.hypot(mx, my) > 0.1) ang = Math.atan2(my, mx);
+    if (mv.mag > 0.1) ang = Math.atan2(mv.wy, mv.wx);
     else ang = this.aim.angle;
     p.stamina -= cost;
     this.dodgeT = GAMEPLAY.player.dodgeTime || 0.16;
@@ -3895,7 +4039,7 @@ export class Game {
     if (this.mode !== "playing") { if (this.lastPrompt !== null) { this.lastPrompt = null; this.ui?.setPrompt?.(null); } return; }
     const near = this.getNearestInteractive();
     this.nearInteract = near;
-    const text = near ? `${near.key || "E"} — ${near.label}` : null;
+    const text = near ? `${formatKeyCode(this.getKeybind("interact"))} — ${near.label}` : null;
     if (text !== this.lastPrompt) {
       this.lastPrompt = text;
       try { this.ui?.setPrompt?.(text); } catch (e) { /* ignore */ }

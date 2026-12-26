@@ -111,7 +111,7 @@
           <svg class="ico ico--sm"><use href="#i-blood"></use></svg>
           <span>Кровотечение</span>
           <i class="bleed-chip__pulse"></i>
-          <span class="bleed-chip__hint"><kbd>4</kbd> бинт</span>
+          <span class="bleed-chip__hint"><kbd data-keybind="quickBandage">4</kbd> бинт</span>
         </div>
       </div>
     </div>
@@ -171,7 +171,7 @@
       </div>
     </div>
     <div class="hud-hint" id="hud-hint" hidden>
-      <kbd>WASD</kbd> движение <span>·</span> <kbd>Shift</kbd> бег <span>·</span> <kbd>E</kbd> действие <span>·</span> <kbd>Tab</kbd> КПК
+      <kbd data-keybind-group="move">WASD</kbd> движение <span>·</span> <kbd data-keybind="sprint">Shift</kbd> бег <span>·</span> <kbd data-keybind="interact">E</kbd> действие <span>·</span> <kbd data-keybind="pda">Tab</kbd> КПК
     </div>
 
     <!-- Низ-лево: оружие и артефакты -->
@@ -201,8 +201,8 @@
         <div class="reload-line" id="hud-reload" hidden><span>Перезарядка</span><i><b id="hud-reload-fill"></b></i></div>
         <div class="weapon-card__foot">
           <button class="linkbtn" type="button" id="btn-cycle-weapon"><svg class="ico ico--xs"><use href="#i-reload"></use></svg>Сменить</button>
-          <span class="weapon-card__hint"><kbd>R</kbd> перезарядка</span>
-          <span class="weapon-card__hint"><kbd>Q</kbd> болт</span>
+          <span class="weapon-card__hint"><kbd data-keybind="reload">R</kbd> перезарядка</span>
+          <span class="weapon-card__hint"><kbd data-keybind="bolt">Q</kbd> болт</span>
         </div>
       </div>
       <div class="artifacts" id="hud-artifacts">
@@ -220,25 +220,25 @@
       </div>
       <div class="quickbar" id="hud-quickbar" role="group" aria-label="Быстрые слоты">
         <button class="quick" type="button" data-quick="medkit" title="Аптечка АИ-2">
-          <span class="quick__kbd"><kbd>3</kbd></span>
+          <span class="quick__kbd"><kbd data-keybind="quickMedkit">3</kbd></span>
           <span class="quick__icon"><svg class="ico"><use href="#i-medkit"></use></svg></span>
           <span class="quick__name">Аптечка</span>
           <span class="quick__count" id="hud-qty-medkit">0</span>
         </button>
         <button class="quick" type="button" data-quick="bandage" title="Бинт">
-          <span class="quick__kbd"><kbd>4</kbd></span>
+          <span class="quick__kbd"><kbd data-keybind="quickBandage">4</kbd></span>
           <span class="quick__icon"><svg class="ico"><use href="#i-bandage"></use></svg></span>
           <span class="quick__name">Бинт</span>
           <span class="quick__count" id="hud-qty-bandage">0</span>
         </button>
         <button class="quick" type="button" data-quick="antirad" title="Антирад">
-          <span class="quick__kbd"><kbd>5</kbd></span>
+          <span class="quick__kbd"><kbd data-keybind="quickAntirad">5</kbd></span>
           <span class="quick__icon"><svg class="ico"><use href="#i-antirad"></use></svg></span>
           <span class="quick__name">Антирад</span>
           <span class="quick__count" id="hud-qty-antirad">0</span>
         </button>
         <button class="quick" type="button" data-quick="energy" title="Энергетик «Заря»">
-          <span class="quick__kbd"><kbd>6</kbd></span>
+          <span class="quick__kbd"><kbd data-keybind="quickEnergy">6</kbd></span>
           <span class="quick__icon"><svg class="ico"><use href="#i-energy"></use></svg></span>
           <span class="quick__name">Энергетик</span>
           <span class="quick__count" id="hud-qty-energy">0</span>
@@ -352,7 +352,7 @@
 
     <footer class="title-foot">
       <div class="title-foot__left">
-        <span class="title-ver">v1.0.0</span><span class="title-dot"></span>
+    <span class="title-ver">v1.1.0</span><span class="title-dot"></span>
         <span class="title-foot__tech">Canvas 2D · без установки · прогресс в браузере</span>
       </div>
       <div class="title-foot__right">
