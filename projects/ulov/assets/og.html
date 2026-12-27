@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1200px;height:630px;overflow:hidden}
+  body{font-family:"Segoe UI",Arial,sans-serif;background:#0b232c;color:#f6f0e2;position:relative}
+  .bg{position:absolute;inset:0;background:url("og-cover.png") center/cover no-repeat}
+  .veil{position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,27,31,.94) 0%,rgba(9,29,34,.88) 40%,rgba(9,29,34,.35) 68%,rgba(9,29,34,.05) 100%)}
+  .inner{position:absolute;inset:0;padding:56px 68px 44px;display:flex;flex-direction:column}
+  .kicker{font-family:Bahnschrift,"Segoe UI",sans-serif;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#e8ad65;display:flex;align-items:center;gap:12px}
+  .kicker:before{content:"";width:34px;height:1px;background:#e8ad65}
+  h1{font-family:Georgia,"Times New Roman",serif;font-size:156px;font-weight:700;letter-spacing:-.06em;line-height:.9;margin-top:32px;color:#f8f3e6}
+  h1 span{color:#e8ad65}
+  .sub{font-family:Georgia,serif;font-size:35px;line-height:1.15;margin-top:22px;color:#f6f0e2;max-width:650px;letter-spacing:-.015em}
+  .sub em{font-style:italic;color:#e8ad65}
+  .lede{font-size:18px;line-height:1.55;color:#bfd0ca;max-width:570px;margin-top:18px}
+  .chips{display:flex;gap:9px;margin-top:24px;flex-wrap:wrap}
+  .chip{font-size:12px;letter-spacing:.09em;text-transform:uppercase;font-family:Bahnschrift,sans-serif;border:1px solid rgba(246,240,226,.28);border-radius:999px;padding:7px 13px;color:#eae5d7}
+  .foot{margin-top:auto;display:flex;align-items:center;gap:14px;color:#9db4b5;font-family:Bahnschrift,sans-serif;font-size:11px;letter-spacing:.15em;text-transform:uppercase}
+  .foot b{color:#f6f0e2;font-weight:600}
+  .fish{position:absolute;right:-30px;bottom:80px;width:520px;color:#e8ad65;--fish-tint:#0f2b33;transform:rotate(-4deg);filter:drop-shadow(0 20px 30px rgba(0,0,0,.3))}
+  .fish svg{width:100%;height:auto;display:block}
+  .fish-svg .fish-body{fill:currentColor}
+  .fish-svg .fish-fin{fill:currentColor;opacity:.78}
+  .fish-svg .fish-fin--accent{fill:#f0c58a;opacity:.9}
+  .fish-svg .fish-detail,.fish-svg .fish-spot{fill:#0f2b33;opacity:.7}
+  .fish-svg .fish-eye{fill:#0f2b33}
+  .fish-svg .fish-pupil{fill:currentColor}
+  .fish-svg .fish-line{fill:none;stroke:#0f2b33;stroke-width:2.1;stroke-linecap:round;opacity:.7}
+  .fish-svg .fish-stripe{fill:none;stroke:#0f2b33;stroke-width:7.5;stroke-linecap:round;opacity:.5}
+  .badge{position:absolute;right:60px;top:56px;border:1px solid rgba(246,240,226,.3);border-radius:999px;padding:8px 14px;font-family:Bahnschrift,sans-serif;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#efe8d7;background:rgba(8,25,30,.35)}
+</style></head><body>
+<div class="bg"></div><div class="veil"></div>
+<div class="inner">
+  <div class="kicker">Полевой атлас · Свердловская область</div>
+  <h1>Улов<span>.</span></h1>
+  <div class="sub">Рыбалка на Урале — <em>со знанием дела.</em></div>
+  <div class="lede">Кого искать, где стоять, на что ловить и как приготовить добычу. Справочник рыбака Среднего Урала — зимой и летом.</div>
+  <div class="chips"><span class="chip">25 видов рыб</span><span class="chip">24 водоёма</span><span class="chip">Наживки и снасти</span><span class="chip">Кухня и правила</span></div>
+  <div class="foot"><b>ЗИМА И ЛЕТО</b><span>·</span><span>Работает офлайн</span><span>·</span><span>Свердловская область</span></div>
+</div>
+<div class="badge">Полевой справочник · 2026</div>
+<div class="fish" id="fish"></div>
+<script src="../js/art.js"></script>
+<script>document.getElementById('fish').innerHTML = UlovArt.fish('perch');</script>
+</body></html>

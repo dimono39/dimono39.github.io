@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ru" data-season="winter">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Улов — атлас рыбака Свердловской области</title>
+<meta name="description" content="Полный помощник рыбака Среднего Урала: 25 видов рыб, 24 водоёма Свердловской области, наживки и снасти, календарь активности, обработка улова, рецепты, правила и безопасность. Отдельные режимы для зимней и летней рыбалки.">
+<meta name="theme-color" content="#0d171c" id="themeColor">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Улов — атлас рыбака Свердловской области">
+<meta property="og:description" content="Кого искать, где стоять, на что ловить и как приготовить добычу. Полевой справочник рыбака Среднего Урала — зимой и летом.">
+<meta property="og:image" content="assets/og-cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+<script>
+(function(){
+  try {
+    var s = localStorage.getItem('ulov:season');
+    if (s !== 'winter' && s !== 'summer') {
+      var m = new Date().getMonth();
+      s = (m >= 3 && m <= 10) ? 'summer' : 'winter';
+    }
+    document.documentElement.dataset.season = s;
+  } catch (e) { document.documentElement.dataset.season = 'winter'; }
+})();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Перейти к содержанию</a>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="site-header" id="siteHeader">
+  <div class="topbar wrap">
+    <a class="brand" href="#home" aria-label="Улов — на главную">
+      <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="21.5" fill="none" stroke="currentColor" stroke-width="1.35"/>
+        <path d="M9.6 25.4c5.7-7.3 16.8-9.1 25.1-4.1-4.6.4-8.1 2.5-10.6 5.9 4.1-1.5 8.2-1.2 12 .8-7.7 4.3-18.2 3.1-26.5-2.6Z" fill="currentColor"/>
+        <circle cx="17.1" cy="22.7" r="1.35" fill="var(--bg)"/>
+        <path d="M12.4 10.7h23.2M17 38.8h14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+      <span class="brand-text">
+        <span class="brand-name">Улов<span class="brand-dot">.</span></span>
+        <span class="brand-sub">атлас рыбака Среднего Урала</span>
+      </span>
+    </a>
+
+    <div class="topbar-actions">
+      <div class="season-toggle" role="group" aria-label="Режим сезона">
+        <button type="button" class="season-btn" data-season-btn="summer" aria-pressed="false">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.6v2.3M12 19.1v2.3M2.6 12h2.3M19.1 12h2.3M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/></svg>
+          <span>Лето</span>
+        </button>
+        <button type="button" class="season-btn" data-season-btn="winter" aria-pressed="true">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8v18.4M3.9 7.4l16.2 9.2M20.1 7.4 3.9 16.6M8.8 4.7 12 7.9l3.2-3.2M8.8 19.3 12 16.1l3.2 3.2M3.4 10.3l2.9 1.7-.1-3.4M20.6 13.7l-2.9-1.7.1 3.4M3.4 13.7l2.9-1.7-.1 3.4M20.6 10.3l-2.9 1.7.1-3.4"/></svg>
+          <span>Зима</span>
+        </button>
+      </div>
+      <button type="button" class="btn btn-primary btn-plan" data-open-planner>
+        <span class="btn-plan-long">Собрать рыбалку</span>
+        <span class="btn-plan-short">План</span>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <nav class="main-nav wrap" aria-label="Разделы атласа">
+    <a href="#home" data-nav="home">Обзор</a>
+    <a href="#fish" data-nav="fish">Рыба</a>
+    <a href="#waters" data-nav="waters">Водоёмы</a>
+    <a href="#gear" data-nav="gear">Снасти</a>
+    <a href="#season" data-nav="season">Календарь</a>
+    <a href="#kitchen" data-nav="kitchen">Кухня</a>
+    <a href="#rules" data-nav="rules">Правила</a>
+    <a href="#journal" data-nav="journal">Дневник</a>
+  </nav>
+</header>
+
+<main id="main" class="wrap" tabindex="-1">
+  <div id="view" class="view" aria-live="off"></div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <a class="brand brand--footer" href="#home" aria-label="Улов — на главную">
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="21.5" fill="none" stroke="currentColor" stroke-width="1.35"/>
+          <path d="M9.6 25.4c5.7-7.3 16.8-9.1 25.1-4.1-4.6.4-8.1 2.5-10.6 5.9 4.1-1.5 8.2-1.2 12 .8-7.7 4.3-18.2 3.1-26.5-2.6Z" fill="currentColor"/>
+          <circle cx="17.1" cy="22.7" r="1.35" fill="var(--bg)"/>
+          <path d="M12.4 10.7h23.2M17 38.8h14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <span class="brand-text"><span class="brand-name">Улов<span class="brand-dot">.</span></span><span class="brand-sub">полевой справочник рыбака</span></span>
+      </a>
+      <p>Знать водоём. Читать рыбу. Возвращаться с уловом — и с чистой совестью.</p>
+      <div class="footer-badges">
+        <span class="pill pill--quiet"><span class="status-dot"></span>Работает офлайн</span>
+        <span class="pill pill--quiet">Данные — в вашем браузере</span>
+      </div>
+    </div>
+    <div class="footer-col">
+      <h3>Атлас</h3>
+      <a href="#fish">Рыба Урала</a>
+      <a href="#waters">Водоёмы рядом</a>
+      <a href="#gear">Снасти и наживки</a>
+      <a href="#season">Календарь активности</a>
+    </div>
+    <div class="footer-col">
+      <h3>На практике</h3>
+      <a href="#kitchen">Обработка и рецепты</a>
+      <a href="#rules">Правила и нормы</a>
+      <a href="#rules" data-open-rules-safety>Безопасность на воде и льду</a>
+      <a href="#journal">Мой дневник</a>
+    </div>
+    <div class="footer-col footer-note">
+      <h3>Перед выездом</h3>
+      <p>Атлас — помощник, а не замена официальным правилам, прогнозу и здравому смыслу. Проверяйте ограничения своего водоёма и фактическую толщину льда.</p>
+      <button type="button" class="link-btn" data-open-sources>Источники и о проекте <svg class="ico ico--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
+    </div>
+  </div>
+  <div class="wrap footer-bottom">
+    <span>© 2026 Улов · Свердловская область</span>
+    <span class="footer-coords">56°50′ с. ш. · 60°39′ в. д. · Екатеринбург</span>
+    <div class="footer-bottom-links">
+      <button type="button" class="link-btn" data-open-sources>О проекте</button>
+      <button type="button" class="link-btn" data-install-app hidden>Установить приложение</button>
+      <a href="#home">Наверх ↑</a>
+    </div>
+  </div>
+</footer>
+
+<dialog id="modal" class="modal" aria-label="Подробная информация">
+  <div class="modal__panel" id="modalPanel"><div id="modalContent"></div></div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="print-area" id="printArea" aria-hidden="true"></div>
+
+<noscript>
+  <div class="noscript">Для работы атласа нужен JavaScript. Включите его в настройках браузера — все данные хранятся локально и не требуют интернета.</div>
+</noscript>
+
+<script src="js/art.js"></script>
+<script src="js/data-species.js"></script>
+<script src="js/data-waters.js"></script>
+<script src="js/data-gear.js"></script>
+<script src="js/data-kitchen.js"></script>
+<script src="js/data-guides.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

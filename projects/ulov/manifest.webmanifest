@@ -1,0 +1,19 @@
+{
+  "name": "Улов — атлас рыбака Свердловской области",
+  "short_name": "Улов",
+  "description": "Полный помощник рыбака Среднего Урала: 25 видов рыб, 24 водоёма, наживки, снасти, календарь, обработка улова, рецепты, правила и безопасность. Зимой и летом.",
+  "lang": "ru",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b151a",
+  "theme_color": "#0b151a",
+  "categories": ["lifestyle", "reference", "outdoors"],
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
