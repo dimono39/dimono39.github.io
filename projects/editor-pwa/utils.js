@@ -70,6 +70,29 @@ const RoundingModule = (function() {
     }
 
     /**
+     * Округляет значение ячейки таблицы по правилам для его столбца.
+     * @param {string} field - weight | calories | proteins | fats | carbs.
+     * @param {number|string} value - Значение ячейки.
+     * @returns {number} Округленное значение.
+     */
+    function roundField(field, value) {
+        if (field === 'weight') return roundWeight(value);
+        if (field === 'calories') return roundCalories(value);
+        if (field === 'proteins' || field === 'fats' || field === 'carbs') {
+            return roundNutrient(value);
+        }
+        return toNumber(value);
+    }
+
+    /**
+     * Приводит значение к неотрицательному числу без округления.
+     * Используется, когда округление в ячейках выключено.
+     */
+    function normalizeNumber(value) {
+        return toNumber(value);
+    }
+
+    /**
      * Применяет правила округления ко всем блюдам в структуре меню.
      * @param {Object} menuData - Объект меню (типовое или ежедневное).
      * @returns {Object} Новый объект меню с округленными значениями.
@@ -115,6 +138,8 @@ const RoundingModule = (function() {
         roundCalories: roundCalories,
         roundNutrient: roundNutrient,
         roundWeight: roundWeight,
+        roundField: roundField,
+        normalizeNumber: normalizeNumber,
         applyRoundingToMenu: applyRoundingToMenu
     };
 })();

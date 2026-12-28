@@ -1378,6 +1378,88 @@
 			background: rgba(255,255,255,0.5);
 		}
 
+		/* Переключатель округления в ячейках */
+		.editor-header-controls {
+			display: flex;
+			align-items: center;
+			justify-content: flex-end;
+			flex-wrap: wrap;
+			gap: 10px;
+		}
+
+		.rounding-toggle {
+			display: inline-flex;
+			align-items: center;
+			gap: 8px;
+			padding: 6px 12px;
+			border: 1px solid #cbd5e1;
+			border-radius: 40px;
+			background: #f8fafc;
+			color: #64748b;
+			font-family: inherit;
+			font-size: 0.75rem;
+			font-weight: 700;
+			line-height: 1.2;
+			white-space: nowrap;
+			cursor: pointer;
+			transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+		}
+
+		.rounding-toggle:hover {
+			background: #f1f5f9;
+			box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+		}
+
+		.rounding-toggle:focus-visible {
+			outline: 3px solid rgba(5, 150, 105, 0.3);
+			outline-offset: 2px;
+		}
+
+		.rounding-toggle-track {
+			position: relative;
+			display: inline-block;
+			width: 30px;
+			height: 16px;
+			border-radius: 999px;
+			background: #cbd5e1;
+			transition: background 0.2s ease;
+		}
+
+		.rounding-toggle-knob {
+			position: absolute;
+			top: 2px;
+			left: 2px;
+			width: 12px;
+			height: 12px;
+			border-radius: 50%;
+			background: #ffffff;
+			box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+			transition: transform 0.2s ease;
+		}
+
+		.rounding-toggle.active {
+			background: #ecfdf5;
+			border-color: #86efac;
+			color: #047857;
+		}
+
+		.rounding-toggle.active:hover {
+			background: #d1fae5;
+		}
+
+		.rounding-toggle.active .rounding-toggle-track {
+			background: #10b981;
+		}
+
+		.rounding-toggle.active .rounding-toggle-knob {
+			transform: translateX(14px);
+		}
+
+		.rounding-toggle-status {
+			min-width: 32px;
+			text-align: left;
+		}
+
 		/* Поисковая панель */
 		.search-panel-premium {
 			padding: 20px 28px;
@@ -6272,6 +6354,34 @@ body.theme-dark .view-btn.active {
     color: #34d399 !important;
 }
 
+body.theme-dark .rounding-toggle {
+    background: #1e293b !important;
+    border-color: #334155 !important;
+    color: #cbd5e1 !important;
+}
+
+body.theme-dark .rounding-toggle:hover {
+    background: #263449 !important;
+}
+
+body.theme-dark .rounding-toggle-track {
+    background: #475569 !important;
+}
+
+body.theme-dark .rounding-toggle.active {
+    background: #064e3b !important;
+    border-color: #059669 !important;
+    color: #a7f3d0 !important;
+}
+
+body.theme-dark .rounding-toggle.active:hover {
+    background: #065f46 !important;
+}
+
+body.theme-dark .rounding-toggle.active .rounding-toggle-track {
+    background: #34d399 !important;
+}
+
 /* Поля ввода */
 body.theme-dark input,
 body.theme-dark select,
@@ -7152,19 +7262,27 @@ body.fullscreen-mode .tab-content {
 						</div>
 					</div>
 					<div class="card-header-right">
-						<div class="view-toggle">
-							<button class="view-btn active" data-view="table">
-								<i class="fas fa-table"></i>
-								<span>Таблица</span>
+						<div class="editor-header-controls">
+							<button type="button" id="roundingToggleBtn" class="rounding-toggle active" role="switch" aria-checked="true" aria-label="Округление в ячейках: включено">
+								<i class="fas fa-calculator" aria-hidden="true"></i>
+								<span>Округление</span>
+								<span class="rounding-toggle-track" aria-hidden="true"><span class="rounding-toggle-knob"></span></span>
+								<span class="rounding-toggle-status">Вкл</span>
 							</button>
-							<button class="view-btn" data-view="compact">
-								<i class="fas fa-compress-alt"></i>
-								<span>Компактный</span>
-							</button>
-							<button class="view-btn" data-view="days">
-								<i class="fas fa-calendar-day"></i>
-								<span>По дням</span>
-							</button>
+							<div class="view-toggle">
+								<button class="view-btn active" data-view="table">
+									<i class="fas fa-table"></i>
+									<span>Таблица</span>
+								</button>
+								<button class="view-btn" data-view="compact">
+									<i class="fas fa-compress-alt"></i>
+									<span>Компактный</span>
+								</button>
+								<button class="view-btn" data-view="days">
+									<i class="fas fa-calendar-day"></i>
+									<span>По дням</span>
+								</button>
+							</div>
 						</div>
 						<div class="quick-info">
 							<div class="quick-info-item">
@@ -8718,6 +8836,76 @@ body.fullscreen-mode .tab-content {
         let currentStatusFilter = '';
 		let isSummerCamp = false; // Флаг летнего лагеря (увеличение калорийности на 10%)
 
+		// ========== ОКРУГЛЕНИЕ В ЯЧЕЙКАХ ==========
+		// Настройка сохраняется отдельно от данных меню и по умолчанию включена.
+		const ROUNDING_ENABLED_KEY = 'menuEditor.roundingEnabled';
+		let roundingEnabled = true;
+		try {
+			if (localStorage.getItem(ROUNDING_ENABLED_KEY) === 'false') roundingEnabled = false;
+		} catch (e) {}
+
+		// Число из ячейки: при включённом округлении — по ТР ТС 022/2011,
+		// при выключенном — исходная точность введённого значения.
+		function normalizeCellValue(field, rawValue) {
+			if (roundingEnabled) return RoundingModule.roundField(field, rawValue);
+			return RoundingModule.normalizeNumber(rawValue);
+		}
+
+		// Применяет действующий режим к данным, загруженным извне (файл, бэкап, история).
+		function applyActiveRounding(menuData) {
+			if (!menuData || !roundingEnabled) return menuData;
+			return RoundingModule.applyRoundingToMenu(menuData);
+		}
+
+		function updateRoundingToggleUI() {
+			const btn = document.getElementById('roundingToggleBtn');
+			if (!btn) return;
+			btn.classList.toggle('active', roundingEnabled);
+			btn.setAttribute('aria-checked', roundingEnabled ? 'true' : 'false');
+			const status = btn.querySelector('.rounding-toggle-status');
+			if (status) status.textContent = roundingEnabled ? 'Вкл' : 'Выкл';
+			btn.setAttribute('aria-label', `Округление в ячейках: ${roundingEnabled ? 'включено' : 'выключено'}`);
+			btn.title = roundingEnabled
+				? 'Округление включено: вес, калорийность и БЖУ округляются по правилам ТР ТС 022/2011. Нажмите, чтобы вводить значения без округления.'
+				: 'Округление выключено: вес, калорийность и БЖУ можно вводить без округления. Нажмите, чтобы включить округление.';
+		}
+
+		function setRoundingEnabled(enabled) {
+			const next = !!enabled;
+			if (next === roundingEnabled) {
+				updateRoundingToggleUI();
+				return;
+			}
+			roundingEnabled = next;
+			try {
+				localStorage.setItem(ROUNDING_ENABLED_KEY, roundingEnabled ? 'true' : 'false');
+			} catch (e) {}
+
+			if (roundingEnabled && currentTemplateData) {
+				// Включая режим, сразу приводим уже введённые значения к правилам округления.
+				currentTemplateData = RoundingModule.applyRoundingToMenu(currentTemplateData);
+				flatItems = buildFlatFromTemplate(currentTemplateData);
+				renderEditor();
+				immediateSave();
+			} else if (currentTemplateData) {
+				renderEditor();
+			}
+			updateRoundingToggleUI();
+			showStatus(
+				roundingEnabled
+					? '🧮 Округление включено: значения в ячейках пересчитаны'
+					: '🔢 Округление выключено: можно вводить значения без округления',
+				roundingEnabled ? 'success' : 'info'
+			);
+		}
+
+		function initRoundingToggle() {
+			const btn = document.getElementById('roundingToggleBtn');
+			if (btn) btn.addEventListener('click', () => setRoundingEnabled(!roundingEnabled));
+			updateRoundingToggleUI();
+		}
+		updateRoundingToggleUI();
+
         const VALID_SECTIONS = [
             'гор.блюдо', 'гор.напиток', 'хлеб', 'фрукты', 'закуска',
             '1 блюдо', '2 блюдо', 'гарнир', 'напиток', 'хлеб бел.',
@@ -8793,7 +8981,7 @@ body.fullscreen-mode .tab-content {
             if (historyIndex > 0 && currentTemplateData) {
                 historyIndex--;
                 isUndoRedo = true;
-                currentTemplateData = JSON.parse(JSON.stringify(historyStack[historyIndex]));
+                currentTemplateData = applyActiveRounding(JSON.parse(JSON.stringify(historyStack[historyIndex])));
                 flatItems = buildFlatFromTemplate(currentTemplateData);
                 renderEditor();
                 showStatus('Отменено', 'info');
@@ -8805,7 +8993,7 @@ body.fullscreen-mode .tab-content {
             if (historyIndex < historyStack.length - 1 && currentTemplateData) {
                 historyIndex++;
                 isUndoRedo = true;
-                currentTemplateData = JSON.parse(JSON.stringify(historyStack[historyIndex]));
+                currentTemplateData = applyActiveRounding(JSON.parse(JSON.stringify(historyStack[historyIndex])));
                 flatItems = buildFlatFromTemplate(currentTemplateData);
                 renderEditor();
                 showStatus('Повторено', 'info');
@@ -8864,6 +9052,15 @@ body.fullscreen-mode .tab-content {
                                 }
                             }
                             meal.items = Object.values(merged);
+                            if (roundingEnabled) {
+                                meal.items.forEach(item => {
+                                    item.weight = normalizeCellValue('weight', item.weight);
+                                    item.calories = normalizeCellValue('calories', item.calories);
+                                    item.proteins = normalizeCellValue('proteins', item.proteins);
+                                    item.fats = normalizeCellValue('fats', item.fats);
+                                    item.carbs = normalizeCellValue('carbs', item.carbs);
+                                });
+                            }
                         }
                     }
                 }
@@ -9831,7 +10028,11 @@ body.fullscreen-mode .tab-content {
 			}
 
 			// ОБЪЯВЛЯЕМ ПЕРЕМЕННУЮ html
-			const bjuRoundingHint = 'Округление по ТР ТС 022/2011: ккал — 1–5 до целого, 6–100 до 5, >100 до 10; БЖУ — до 0,5 г при значениях до 10 г и до целого свыше';
+			const bjuRoundingHint = roundingEnabled
+				? 'Округление по ТР ТС 022/2011: ккал — 1–5 до целого, 6–100 до 5, >100 до 10; БЖУ — до 0,5 г при значениях до 10 г и до целого свыше'
+				: 'Округление в ячейках выключено: значения веса, калорийности и БЖУ сохраняются без округления';
+			const integerStep = roundingEnabled ? '1' : 'any';
+			const nutrientStep = roundingEnabled ? '0.1' : 'any';
 			let html = `<table class="editor-table"><thead><tr>
 				<th class="checkbox-col"><input type="checkbox" id="selectAllCheckbox"></th>
 				<th>Неделя</th><th>День</th><th>Приём пищи</th><th>Раздел</th><th>Блюдо</th>
@@ -9901,12 +10102,6 @@ body.fullscreen-mode .tab-content {
 									  currentTemplateData.weeks[item.week][item.day][item.meal]) ? 
 									  currentTemplateData.weeks[item.week][item.day][item.meal].items : [];
 
-					// ===== ПРИМЕНЯЕМ ОКРУГЛЕНИЕ ПРИ ОТОБРАЖЕНИИ =====
-					const roundedCalories = RoundingModule.roundCalories(item.calories);
-					const roundedProteins = RoundingModule.roundNutrient(item.proteins);
-					const roundedFats = RoundingModule.roundNutrient(item.fats);
-					const roundedCarbs = RoundingModule.roundNutrient(item.carbs);
-
 					html += `<tr class="meal-row w-${item.week} d-${item.week}-${item.day}" data-week="${item.week}" data-day="${item.day}" data-meal="${item.meal}">`;
 
 					if (firstRow) {
@@ -9952,11 +10147,11 @@ body.fullscreen-mode .tab-content {
 							</select>
 						</td>
 						<td class="tooltip-cell cell-name ${nameClass}" title="${escapeAttr((item.name || '—') + ' — ' + nameTip)}"><input type="text" value="${escapeHtml(item.name)}" data-id="${item.id}" data-field="name" title="${escapeAttr(item.name || '')}"></td>
-						<td class="cell-weight ${weightClass}" title="${escapeAttr(bjuOverTip ? bjuOverTip + '\n' + weightTip : weightTip)}"><input type="number" value="${item.weight}" data-id="${item.id}" data-field="weight" step="1"></td>
-						<td class="cell-calories ${caloriesClass}" title="${escapeAttr(caloriesTip)}"><input type="number" value="${item.calories}" data-id="${item.id}" data-field="calories" step="1"></td>
-						<td class="cell-proteins ${proteinsClass}" title="${escapeAttr(bjuOverTip)}"><input type="number" value="${item.proteins}" data-id="${item.id}" data-field="proteins" step="0.1"></td>
-						<td class="cell-fats ${fatsClass}" title="${escapeAttr(bjuOverTip)}"><input type="number" value="${item.fats}" data-id="${item.id}" data-field="fats" step="0.1"></td>
-						<td class="cell-carbs ${carbsClass}" title="${escapeAttr(bjuOverTip)}"><input type="number" value="${item.carbs}" data-id="${item.id}" data-field="carbs" step="0.1"></td>
+						<td class="cell-weight ${weightClass}" title="${escapeAttr(bjuOverTip ? bjuOverTip + '\n' + weightTip : weightTip)}"><input type="number" value="${item.weight}" data-id="${item.id}" data-field="weight" step="${integerStep}"></td>
+						<td class="cell-calories ${caloriesClass}" title="${escapeAttr(caloriesTip)}"><input type="number" value="${item.calories}" data-id="${item.id}" data-field="calories" step="${integerStep}"></td>
+						<td class="cell-proteins ${proteinsClass}" title="${escapeAttr(bjuOverTip)}"><input type="number" value="${item.proteins}" data-id="${item.id}" data-field="proteins" step="${nutrientStep}"></td>
+						<td class="cell-fats ${fatsClass}" title="${escapeAttr(bjuOverTip)}"><input type="number" value="${item.fats}" data-id="${item.id}" data-field="fats" step="${nutrientStep}"></td>
+						<td class="cell-carbs ${carbsClass}" title="${escapeAttr(bjuOverTip)}"><input type="number" value="${item.carbs}" data-id="${item.id}" data-field="carbs" step="${nutrientStep}"></td>
 						<td><input type="text" value="${item.recipeId || ''}" data-id="${item.id}" data-field="recipeId"></td>
 						<td><input type="number" value="${item.price || 0}" data-id="${item.id}" data-field="price" step="0.5" min="0" style="width: 80px;"></td>
 						<td><button class="btn btn-secondary" style="padding: 4px 12px;" data-del="${item.id}"><i class="fas fa-trash"></i></button></td>
@@ -10176,11 +10371,11 @@ body.fullscreen-mode .tab-content {
                             ${VALID_SECTIONS.map(s => `<option value="${s}" ${item.section === s ? 'selected' : ''}>${s}</option>`).join('')}
                         </select></td>
                         <td class="col-name"><input type="text" value="${escapeHtml(item.name)}" data-id="${item.id}" data-field="name" title="${escapeAttr(item.name || '')}"></td>
-                        <td class="col-num"><input type="number" value="${item.weight}" data-id="${item.id}" data-field="weight" step="1"></td>
-                        <td class="col-num"><input type="number" value="${item.calories}" data-id="${item.id}" data-field="calories" step="1"></td>
-                        <td class="col-small"><input type="number" value="${item.proteins}" data-id="${item.id}" data-field="proteins" step="0.1"></td>
-                        <td class="col-small"><input type="number" value="${item.fats}" data-id="${item.id}" data-field="fats" step="0.1"></td>
-                        <td class="col-small"><input type="number" value="${item.carbs}" data-id="${item.id}" data-field="carbs" step="0.1"></td>
+                        <td class="col-num"><input type="number" value="${item.weight}" data-id="${item.id}" data-field="weight" step="${roundingEnabled ? '1' : 'any'}"></td>
+                        <td class="col-num"><input type="number" value="${item.calories}" data-id="${item.id}" data-field="calories" step="${roundingEnabled ? '1' : 'any'}"></td>
+                        <td class="col-small"><input type="number" value="${item.proteins}" data-id="${item.id}" data-field="proteins" step="${roundingEnabled ? '0.1' : 'any'}"></td>
+                        <td class="col-small"><input type="number" value="${item.fats}" data-id="${item.id}" data-field="fats" step="${roundingEnabled ? '0.1' : 'any'}"></td>
+                        <td class="col-small"><input type="number" value="${item.carbs}" data-id="${item.id}" data-field="carbs" step="${roundingEnabled ? '0.1' : 'any'}"></td>
                         <td class="col-small"><input type="text" value="${item.recipeId || ''}" data-id="${item.id}" data-field="recipeId"></td>
                         <td class="col-num"><input type="number" value="${item.price || 0}" data-id="${item.id}" data-field="price" step="0.5" min="0"></td>
                         <td class="col-del"><button class="btn btn-secondary" style="padding: 4px 10px;" data-del="${item.id}" title="Удалить блюдо"><i class="fas fa-trash"></i></button></td>
@@ -10574,11 +10769,21 @@ body.fullscreen-mode .tab-content {
                 const [week, day, meal, idx] = id.split('_');
                 if (currentTemplateData.weeks[week] && currentTemplateData.weeks[week][day] && currentTemplateData.weeks[week][day][meal]) {
                     const item = currentTemplateData.weeks[week][day][meal].items[parseInt(idx)];
-                    item.weight = Math.round((item.weight || 0) * multiplier);
-                    item.calories = Math.round((item.calories || 0) * multiplier);
-                    item.proteins = Math.round((item.proteins || 0) * multiplier * 10) / 10;
-                    item.fats = Math.round((item.fats || 0) * multiplier * 10) / 10;
-                    item.carbs = Math.round((item.carbs || 0) * multiplier * 10) / 10;
+                    if (roundingEnabled) {
+                        item.weight = Math.round((item.weight || 0) * multiplier);
+                        item.calories = Math.round((item.calories || 0) * multiplier);
+                        item.proteins = Math.round((item.proteins || 0) * multiplier * 10) / 10;
+                        item.fats = Math.round((item.fats || 0) * multiplier * 10) / 10;
+                        item.carbs = Math.round((item.carbs || 0) * multiplier * 10) / 10;
+                    } else {
+                        // Без округления сохраняем точность произведения (убираем только двоичный «хвост» JS).
+                        const multiplied = (value) => parseFloat(((parseFloat(value) || 0) * multiplier).toPrecision(12));
+                        item.weight = multiplied(item.weight);
+                        item.calories = multiplied(item.calories);
+                        item.proteins = multiplied(item.proteins);
+                        item.fats = multiplied(item.fats);
+                        item.carbs = multiplied(item.carbs);
+                    }
                     item.price = Math.round((item.price || 0) * multiplier * 100) / 100;
                 }
             }
@@ -10741,7 +10946,9 @@ body.fullscreen-mode .tab-content {
                 onApply: (root) => {
                     const val = (sel) => {
                         const raw = root.querySelector(sel).value;
-                        return raw === '' ? null : parseFloat(raw);
+                        if (raw === '') return null;
+                        const n = parseFloat(String(raw).replace(',', '.'));
+                        return Number.isFinite(n) ? n : null;
                     };
                     const weight = val('#batchTplWeight');
                     const calories = val('#batchTplCalories');
@@ -10756,11 +10963,11 @@ body.fullscreen-mode .tab-content {
                     entries.forEach(e => {
                         const item = getTemplateItemAt(e);
                         if (!item) return;
-                        if (weight !== null) item.weight = weight;
-                        if (calories !== null) item.calories = calories;
-                        if (proteins !== null) item.proteins = proteins;
-                        if (fats !== null) item.fats = fats;
-                        if (carbs !== null) item.carbs = carbs;
+                        if (weight !== null) item.weight = normalizeCellValue('weight', weight);
+                        if (calories !== null) item.calories = normalizeCellValue('calories', calories);
+                        if (proteins !== null) item.proteins = normalizeCellValue('proteins', proteins);
+                        if (fats !== null) item.fats = normalizeCellValue('fats', fats);
+                        if (carbs !== null) item.carbs = normalizeCellValue('carbs', carbs);
                         count++;
                     });
                     saveToHistory();
@@ -10813,15 +11020,11 @@ body.fullscreen-mode .tab-content {
             const item = flatItems.find(i => i.id === id);
             if (!item) return;
 
-            // ===== ОКРУГЛЕНИЕ ПО ТР ТС 022/2011 =====
-            // ккал: 1–5 → целое, 6–100 → до 5, >100 → до 10
-            // БЖУ: <0,5 → до 0,1; 0,5–10 → до 0,5; >10 → целое; вес → целые граммы
-            if (field === 'weight') {
-                value = RoundingModule.roundWeight(value);
-            } else if (field === 'calories') {
-                value = RoundingModule.roundCalories(value);
-            } else if (field === 'proteins' || field === 'fats' || field === 'carbs') {
-                value = RoundingModule.roundNutrient(value);
+            // ===== ОКРУГЛЕНИЕ В ЯЧЕЙКАХ =====
+            // Включено: вес, ккал и БЖУ округляются по ТР ТС 022/2011.
+            // Выключено: значение сохраняется с исходной точностью.
+            if (field === 'weight' || field === 'calories' || field === 'proteins' || field === 'fats' || field === 'carbs') {
+                value = normalizeCellValue(field, value);
             } else if (field === 'price') {
                 value = Math.max(0, Math.round((parseFloat(String(value).replace(',', '.')) || 0) * 100) / 100);
             } else if (typeof value === 'string') {
@@ -11006,10 +11209,8 @@ body.fullscreen-mode .tab-content {
 				}
 			}
 			
-			// ===== ПРИМЕНЯЕМ ОКРУГЛЕНИЕ К ДЕМО-ДАННЫМ =====
-			const roundedData = RoundingModule.applyRoundingToMenu(currentTemplateData);
-			currentTemplateData = roundedData;
-			originalTemplateData = JSON.parse(JSON.stringify(roundedData));			
+			// ===== ПРИМЕНЯЕМ ДЕЙСТВУЮЩИЙ РЕЖИМ ОКРУГЛЕНИЯ К ДЕМО-ДАННЫМ =====
+			currentTemplateData = applyActiveRounding(currentTemplateData);
 			
 			flatItems = buildFlatFromTemplate(currentTemplateData);
 			originalTemplateData = JSON.parse(JSON.stringify(currentTemplateData));
@@ -11044,8 +11245,8 @@ body.fullscreen-mode .tab-content {
 					const saveData = JSON.parse(saved);
 					if (saveData.data && saveData.data.weeks && Object.keys(saveData.data.weeks).length > 0) {
 						console.log('Найдены сохранённые данные, загружаем...');
-						currentTemplateData = saveData.data;
-						originalTemplateData = JSON.parse(JSON.stringify(saveData.data));
+						currentTemplateData = applyActiveRounding(saveData.data);
+						originalTemplateData = JSON.parse(JSON.stringify(currentTemplateData));
 						schoolInfo = saveData.schoolInfo || schoolInfo;
 						if (typeof saveData.isSummerCamp !== 'undefined') {
 							isSummerCamp = saveData.isSummerCamp;
@@ -11148,7 +11349,7 @@ body.fullscreen-mode .tab-content {
 								const idx = parseInt(item.dataset.idx);
 								const backup = backupList[idx];
 								if (backup && backup.data) {
-									currentTemplateData = backup.data;
+									currentTemplateData = applyActiveRounding(backup.data);
 									schoolInfo = backup.schoolInfo || schoolInfo;
 									if (typeof backup.isSummerCamp !== 'undefined') {
 										isSummerCamp = backup.isSummerCamp;
@@ -11235,7 +11436,7 @@ body.fullscreen-mode .tab-content {
 				try {
 					const data = JSON.parse(e.target.result);
 					if (data.menu && data.menu.weeks) {
-						currentTemplateData = data.menu;
+						currentTemplateData = applyActiveRounding(data.menu);
 						if (data.schoolInfo) schoolInfo = data.schoolInfo;
 						if (typeof data.isSummerCamp !== 'undefined') isSummerCamp = data.isSummerCamp;
 						
@@ -11263,7 +11464,7 @@ body.fullscreen-mode .tab-content {
 
         function resetToOriginal() {
             if (originalTemplateData) {
-                currentTemplateData = JSON.parse(JSON.stringify(originalTemplateData));
+                currentTemplateData = applyActiveRounding(JSON.parse(JSON.stringify(originalTemplateData)));
                 saveToHistory();
                 flatItems = buildFlatFromTemplate(currentTemplateData);
                 renderEditor();
@@ -13055,16 +13256,16 @@ body.fullscreen-mode .tab-content {
 					const result = parseRealTemplateFile(wb);
 					
 					if (result.template && result.template.weeks && Object.keys(result.template.weeks).length > 0) {
-						// ===== ПРИМЕНЯЕМ ОКРУГЛЕНИЕ К ЗАГРУЖЕННЫМ ДАННЫМ =====
-						const roundedTemplate = RoundingModule.applyRoundingToMenu(result.template);
-						currentTemplateData = roundedTemplate;
-						originalTemplateData = JSON.parse(JSON.stringify(roundedTemplate));
+						// ===== ПРИМЕНЯЕМ ДЕЙСТВУЮЩИЙ РЕЖИМ ОКРУГЛЕНИЯ К ЗАГРУЖЕННЫМ ДАННЫМ =====
+						const preparedTemplate = applyActiveRounding(result.template);
+						currentTemplateData = preparedTemplate;
+						originalTemplateData = JSON.parse(JSON.stringify(preparedTemplate));
 						
 						schoolInfo = result.schoolInfo;
 						updateSchoolInfoUI();
 						localStorage.setItem('schoolInfo', JSON.stringify(schoolInfo));
 						
-						historyStack = [JSON.parse(JSON.stringify(roundedTemplate))];
+						historyStack = [JSON.parse(JSON.stringify(preparedTemplate))];
 						historyIndex = 0;
 						flatItems = buildFlatFromTemplate(currentTemplateData);
 						renderEditor();
@@ -15268,6 +15469,7 @@ body.fullscreen-mode .tab-content {
 			initRulesToggle();
 			initEmptyStateUpload();
 			initActionGroups();
+			initRoundingToggle();
 		}, 100);
 
 		// Функция для расчёта стоимости дня
@@ -15769,12 +15971,6 @@ body.fullscreen-mode .tab-content {
 			// Создаём новую структуру
 			const newTemplate = { weeks: {} };
 			
-			// ===== ПРИМЕНЯЕМ ОКРУГЛЕНИЕ К СОЗДАННОМУ МЕНЮ =====
-			const roundedData = RoundingModule.applyRoundingToMenu(currentTemplateData);
-			currentTemplateData = roundedData;
-			originalTemplateData = JSON.parse(JSON.stringify(roundedData));
-						
-			
 			for (let week = 1; week <= weeksCount; week++) {
 				newTemplate.weeks[week] = {};
 				
@@ -15794,11 +15990,11 @@ body.fullscreen-mode .tab-content {
 			}
 			
 			// Применяем новую структуру
-			currentTemplateData = newTemplate;
-			originalTemplateData = JSON.parse(JSON.stringify(newTemplate));
+			currentTemplateData = applyActiveRounding(newTemplate);
+			originalTemplateData = JSON.parse(JSON.stringify(currentTemplateData));
 			
 			// Обновляем историю
-			historyStack = [JSON.parse(JSON.stringify(newTemplate))];
+			historyStack = [JSON.parse(JSON.stringify(currentTemplateData))];
 			historyIndex = 0;
 			
 			// Перестраиваем плоский список и рендерим
@@ -16608,7 +16804,7 @@ body.fullscreen-mode .tab-content {
 				try {
 					const backup = JSON.parse(emergencyBackup);
 					if (confirm('⚠️ Найдена аварийная копия от ' + new Date(backup.timestamp).toLocaleString() + '. Восстановить?')) {
-						currentTemplateData = backup.menu;
+						currentTemplateData = applyActiveRounding(backup.menu);
 						schoolInfo = backup.schoolInfo;
 						isSummerCamp = backup.isSummerCamp;
 						flatItems = buildFlatFromTemplate(currentTemplateData);
@@ -16642,8 +16838,8 @@ body.fullscreen-mode .tab-content {
 					const saveData = JSON.parse(saved);
 					if (saveData.data && saveData.data.weeks && Object.keys(saveData.data.weeks).length > 0) {
 						console.log('✅ Найдены сохранённые данные, загружаем...');
-						currentTemplateData = saveData.data;
-						originalTemplateData = JSON.parse(JSON.stringify(saveData.data));
+						currentTemplateData = applyActiveRounding(saveData.data);
+						originalTemplateData = JSON.parse(JSON.stringify(currentTemplateData));
 						schoolInfo = saveData.schoolInfo || schoolInfo;
 						if (typeof saveData.isSummerCamp !== 'undefined') {
 							isSummerCamp = saveData.isSummerCamp;

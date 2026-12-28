@@ -1,7 +1,7 @@
 // ============================================================
 // Service Worker — оффлайн-кеш приложения
 // ============================================================
-const CACHE_NAME = 'fcmpo-editor-v8';
+const CACHE_NAME = 'fcmpo-editor-v9';
 const CORE_ASSETS = [
   '/editor.html',
   '/messages.js',
