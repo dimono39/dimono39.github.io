@@ -308,7 +308,7 @@
             '</div>' +
             '<div class="side-panel side-panel--tip">' +
               '<div class="side-panel-head"><span class="side-panel-title">' + icon('alert') + ' Осторожно в этом месяце</span><a class="side-panel-link" href="#rules">Правила ' + icon('arrow-right') + '</a></div>' +
-              '<div class="side-tip-body"><span class="side-tip-icon">' + icon('shield') + '</span><div><div class="side-tip-title">' + esc(meta.caution.split('.')[0]) + '</div><p class="side-tip-text">' + esc(meta.caution) + '</p></div></div>' +
+              '<div class="side-tip-body"><span class="side-tip-icon">' + icon('shield') + '</span><div><div class="side-tip-title">' + esc((meta.caution.split(/(?<=[.!?])\s+/)[0] || meta.caution).replace(/[.!?]$/, '')) + '</div><p class="side-tip-text">' + esc(meta.caution.split(/(?<=[.!?])\s+/).slice(1).join(' ') || meta.caution) + '</p></div></div>' +
             '</div>' +
           '</div>' +
         '</div>' +

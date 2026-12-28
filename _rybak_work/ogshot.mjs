@@ -1,0 +1,11 @@
+import { connect, wait } from './cdp.mjs';
+import fs from 'node:fs';
+const c = await connect();
+await c.setViewport(1200, 630);
+await c.goto('http://127.0.0.1:8765/projects/ulov/assets/og.html', 1800);
+await c.eval('document.fonts.ready');
+await wait(400);
+const res = await c.send('Page.captureScreenshot', { format: 'png', fromSurface: true });
+fs.writeFileSync('projects/ulov/assets/og-cover.png', Buffer.from(res.data, 'base64'));
+console.log('og saved', fs.statSync('projects/ulov/assets/og-cover.png').size, 'errors', JSON.stringify(c.errors));
+process.exit(0);

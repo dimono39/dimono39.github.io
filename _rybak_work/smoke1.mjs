@@ -1,0 +1,26 @@
+import { connect, wait } from './cdp.mjs';
+const c = await connect();
+await c.setViewport(1440, 1000);
+await c.goto('http://127.0.0.1:8765/projects/ulov/');
+console.log('title:', await c.eval('document.title'));
+console.log('season:', await c.eval('document.documentElement.dataset.season'));
+console.log('view len:', await c.eval('document.querySelector("#view").innerHTML.length'));
+console.log('heroH1:', await c.eval('document.querySelector(".hero-title")?.innerText'));
+console.log('errors:', JSON.stringify(c.errors));
+console.log('logs:', JSON.stringify(c.logs.slice(-8)));
+await c.shot('_rybak_work/shot-home-top.png');
+await c.eval('location.hash = "fish"');
+await wait(700);
+console.log('fish view hash:', await c.eval('location.hash'), 'cards:', await c.eval('document.querySelectorAll(".fish-card").length'));
+console.log('fish errors:', JSON.stringify(c.errors));
+await c.shot('_rybak_work/shot-fish.png');
+// open first fish
+await c.eval('document.querySelector(".fish-card a").click()');
+await wait(700);
+console.log('modal open:', await c.eval('document.querySelector("#modal").open'), 'hash:', await c.eval('location.hash'), 'h2:', await c.eval('document.querySelector("#modal h2")?.innerText'));
+console.log('modal errors:', JSON.stringify(c.errors));
+await c.shot('_rybak_work/shot-fish-modal.png');
+await c.eval('document.querySelector("[data-close-modal]").click()');
+await wait(400);
+console.log('after close hash:', await c.eval('location.hash'), 'open:', await c.eval('document.querySelector("#modal").open'));
+process.exit(0);
