@@ -63,6 +63,10 @@ function mulberry32(seed) {
 // ============================================================================================
 
 const _tmpColor = new THREE.Color(0xffffff);
+const _e = new THREE.Euler();
+const _q = new THREE.Quaternion();
+const _p = new THREE.Vector3();
+const _s = new THREE.Vector3();
 
 /**
  * Собирает множество примитивов в один BufferGeometry на каждый материал.
