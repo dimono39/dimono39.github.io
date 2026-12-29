@@ -1781,6 +1781,16 @@ function createDebugApi() {
     selectDifficulty(diff) { return selectDifficulty(diff); },
     chooseUpgrade(id) { return chooseUpgrade(id); },
     restart() { const run = state.run; if (run) restartRun(run); },
+    setSetting(key, value) {
+      if (!(key in state.settings)) return false;
+      if (key === 'quality') { setQuality(value); return true; }
+      if (typeof value === 'boolean') {
+        if (state.settings[key] !== value) toggleSetting(key);
+        return state.settings[key] === value;
+      }
+      return false;
+    },
+    setQuality(quality) { setQuality(quality); },
     openUpgradeDialog() { const run = state.run; if (run && run.game) { const g = run.game; openUpgrade({ wave: g.wave, choices: g.upgradeChoices.length ? g.upgradeChoices : ['damage', 'reload', 'hull'] }, run); } },
     toast(message) { showToast(message); }
   };
