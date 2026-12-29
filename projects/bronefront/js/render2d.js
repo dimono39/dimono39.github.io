@@ -4165,8 +4165,8 @@ Object.assign(Render2D.prototype, {
     const seed = ((Math.random() * 1e9) | 0) ^ (this._craters.length * 7919);
 
     // вспышка
-    this._addGlow(x, y, r * 2.7, { sprite: 'glowOrange', life: 0.22, alpha: 0.95 });
-    this._addGlow(x, y, r * 1.15, { sprite: 'glowWhite', life: 0.11, alpha: 1 });
+    this._addGlow(x, y, r * 1.85, { sprite: 'glowOrange', life: 0.2, alpha: 0.62 });
+    this._addGlow(x, y, r * 0.9, { sprite: 'glowWhite', life: 0.1, alpha: 0.95 });
     this._addPart({ kind: 'muzzle', x, y, angle: Math.random() * TAU, size: r * 0.34, life: 0.1, team: warm ? 'player' : 'enemy', ground: false });
 
     // ударные кольца
@@ -4179,15 +4179,15 @@ Object.assign(Render2D.prototype, {
     const fires = Math.max(2, Math.round((3 + r / 17) * q));
     for (let i = 0; i < fires; i++) {
       const a = Math.random() * TAU, d = Math.random() * r * 0.44;
-      this._addFire(x + Math.cos(a) * d, y + Math.sin(a) * d, r * (0.36 + Math.random() * 0.42), {
-        life: 0.34 + Math.random() * 0.4, vx: Math.cos(a) * (22 + Math.random() * 66), vy: Math.sin(a) * (22 + Math.random() * 66) - 24, hot: Math.random() < 0.36
+      this._addFire(x + Math.cos(a) * d, y + Math.sin(a) * d, r * (0.3 + Math.random() * 0.36), {
+        life: 0.32 + Math.random() * 0.38, vx: Math.cos(a) * (20 + Math.random() * 58), vy: Math.sin(a) * (20 + Math.random() * 58) - 24, hot: Math.random() < 0.4, alpha: 0.82
       });
     }
     // дым
     const smokes = Math.max(2, Math.round((4 + r / 15) * q));
     for (let i = 0; i < smokes; i++) {
       const a = Math.random() * TAU, d = r * (0.1 + Math.random() * 0.42);
-      this._addSmoke(x + Math.cos(a) * d, y + Math.sin(a) * d - 4, r * (0.42 + Math.random() * 0.38), {
+      this._addSmoke(x + Math.cos(a) * d, y + Math.sin(a) * d - 4, r * (0.36 + Math.random() * 0.34), {
         sprite: i % 3 === 0 ? 'smokeDark' : i % 3 === 1 ? 'smokeCool' : 'smokeGrey', life: 0.9 + Math.random() * 1.15, grow: 1.7,
         alpha: 0.5 + Math.random() * 0.18, vx: Math.cos(a) * (14 + Math.random() * 40) + 8, vy: Math.sin(a) * (14 + Math.random() * 34) - 18, drag: 1.5
       });

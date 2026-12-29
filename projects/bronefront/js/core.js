@@ -1912,6 +1912,8 @@ export class Game {
     const directEnemy = direct && direct.kind === 'enemy' ? direct.target : null;
     const directObstacle = direct && direct.kind === 'obstacle' ? direct.target : null;
     const directPlayer = !!(direct && direct.kind === 'player');
+    // Несокрушимое укрытие (бункер) не получает урон, но визуально вспыхивает от попадания.
+    if (directObstacle && !directObstacle.destructible) directObstacle.hitFlash = 1;
 
     const destroyed = [];
     const kills = [];
