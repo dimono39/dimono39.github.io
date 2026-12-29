@@ -298,7 +298,7 @@
     ageToggle.setAttribute('aria-label', description);
     ageToggle.title = description;
     const label = ageToggle.querySelector('.age-toggle__label');
-    if (label) label.textContent = adult ? '18+ включён' : 'взрослый режим';
+    if (label) label.textContent = adult ? 'режим включён' : 'взрослый режим';
   }
 
   function openAgeDialog() {
@@ -591,7 +591,7 @@
               '<p class="eyebrow"><span class="eyebrow__mark" aria-hidden="true"></span>Выбирайте повод</p>' +
               '<h2 id="stories-title">Какая история <em>сегодня?</em></h2>' +
             '</div>' +
-            '<p class="stories__intro">' + (adult ? 'Взрослый режим включён: вопросы и тексты с перчинкой. Выберите настроение и начинайте.' : 'Все сюжеты уже внутри сайта — без ожидания ответа и подписки. Выберите настроение и начинайте.') + '</p>' +
+            '<p class="stories__intro">' + (adult ? 'Вопросы и тексты с перчинкой — выбирайте настроение и начинайте.' : 'Все сюжеты уже внутри сайта — без ожидания ответа и подписки. Выберите настроение и начинайте.') + '</p>' +
           '</div>' +
           adultNote +
           '<div class="stories__bar">' +

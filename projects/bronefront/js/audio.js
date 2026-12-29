@@ -1182,7 +1182,9 @@ export class AudioEngine {
 
   _onObstacleDestroyed(event, game) {
     // В событии core поле type === 'obstacle_destroyed', тип укрытия — в obstacleType.
-    const type = event.obstacleType || 'container';
+    // На всякий случай понимаем и старое имя поля (type с типом укрытия), если obstacleType не передан.
+    const rawType = event.obstacleType || event.type;
+    const type = rawType === 'container' || rawType === 'barricade' || rawType === 'barrel' || rawType === 'bunker' ? rawType : 'container';
     const t = this._now() + 0.002;
     const dest = this._sfxBus;
     const sp = this._spatial(event, game, 0.26, 1400);
@@ -1426,7 +1428,7 @@ export class AudioEngine {
     const dur = clamp(Number(event && event.duration) || 0.95, 0.35, 2.5);
     const sp = this._spatial(event, game, 0.45, 1800);
     const dest = this._sfxBus;
-    const peak = 0.15 * sp.gain;
+    const peak = 0.24 * sp.gain;
     const attack = Math.min(0.18, dur * 0.25);
     const release = Math.min(0.12, dur * 0.2);
     const end = t + dur + 0.04;
@@ -1485,12 +1487,12 @@ export class AudioEngine {
     }
 
     // Воздушный «всос» и низкий пульс, учащающийся к залпу.
-    this._noise({ t, attack: dur * 0.8, hold: 0, decay: dur * 0.35, peak: 0.085 * sp.gain, filter: 'bandpass', freq: 380, freqEnd: 2600, q: 0.9, dest, pan: sp.pan });
+    this._noise({ t, attack: dur * 0.8, hold: 0, decay: dur * 0.35, peak: 0.11 * sp.gain, filter: 'bandpass', freq: 380, freqEnd: 2600, q: 0.9, dest, pan: sp.pan });
     const pulses = clamp(Math.round(dur / 0.19), 2, 7);
     for (let i = 0; i < pulses; i++) {
       const tt = t + (i / pulses) * dur;
       const k = 0.35 + 0.65 * (i / Math.max(1, pulses - 1));
-      this._tone({ type: 'sine', f0: 82, f1: 46, t: tt, attack: 0.008, hold: 0.012, decay: 0.13, peak: 0.24 * k * sp.gain, dest, pan: sp.pan });
+      this._tone({ type: 'sine', f0: 82, f1: 46, t: tt, attack: 0.008, hold: 0.012, decay: 0.13, peak: 0.3 * k * sp.gain, dest, pan: sp.pan });
     }
   }
 
@@ -1552,10 +1554,10 @@ export class AudioEngine {
           break;
         case 'ui_toggle':
           if (!this._gate('ui_toggle', 30)) return;
-          this._tone({ type: 'sine', f0: 720, f1: 640, t, attack: 0.003, hold: 0, decay: 0.045, peak: 0.1, dest, pan: -0.1 });
-          this._noise({ t, attack: 0.001, hold: 0, decay: 0.015, peak: 0.045, filter: 'bandpass', freq: 2800, q: 1, dest });
-          this._tone({ type: 'sine', f0: 940, f1: 860, t: t + 0.055, attack: 0.003, hold: 0, decay: 0.05, peak: 0.1, dest, pan: 0.1 });
-          this._noise({ t: t + 0.055, attack: 0.001, hold: 0, decay: 0.015, peak: 0.045, filter: 'bandpass', freq: 3200, q: 1, dest });
+          this._tone({ type: 'sine', f0: 720, f1: 640, t, attack: 0.003, hold: 0, decay: 0.045, peak: 0.14, dest, pan: -0.1 });
+          this._noise({ t, attack: 0.001, hold: 0, decay: 0.015, peak: 0.06, filter: 'bandpass', freq: 2800, q: 1, dest });
+          this._tone({ type: 'sine', f0: 940, f1: 860, t: t + 0.055, attack: 0.003, hold: 0, decay: 0.05, peak: 0.14, dest, pan: 0.1 });
+          this._noise({ t: t + 0.055, attack: 0.001, hold: 0, decay: 0.015, peak: 0.06, filter: 'bandpass', freq: 3200, q: 1, dest });
           break;
         case 'ui_start': {
           if (!this._gate('ui_start', 250)) return;
