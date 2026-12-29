@@ -435,7 +435,9 @@ export class Render2D {
 
   /** Экранный вектор (x вправо, y вверх) → мировой вектор хода. Для 2D север — вверх, т.е. −y. */
   mapMove(v) {
-    return { x: num(v && v.x, 0), y: -num(v && v.y, 0) };
+    const x = num(v && v.x, 0);
+    const y = -num(v && v.y, 0);
+    return { x: x === 0 ? 0 : x, y: y === 0 ? 0 : y };
   }
 
   /** 2D-камера не вращается: no-op. */
@@ -548,12 +550,20 @@ export class Render2D {
 
   _snapCamera(game) {
     const p = (game && game.player) || this.player;
-    const px = p ? num(p.x, W / 2) : W / 2;
-    const py = p ? num(p.y, H / 2) : H / 2;
+    // без игрока камеру не «фиксируем»: первый screenToWorld/render с game всё ещё инициализирует её по игроку
+    if (!p) {
+      this.cam.x = W / 2;
+      this.cam.y = H / 2;
+      this._look.x = 0;
+      this._look.y = 0;
+      this._clampCamera();
+      this._camReady = false;
+      return;
+    }
     this._look.x = 0;
     this._look.y = 0;
-    this.cam.x = px;
-    this.cam.y = py;
+    this.cam.x = num(p.x, W / 2);
+    this.cam.y = num(p.y, H / 2);
     this._clampCamera();
     this._camReady = true;
   }
@@ -4146,8 +4156,8 @@ Object.assign(Render2D.prototype, {
     for (let i = 0; i < smokes; i++) {
       const a = Math.random() * TAU, d = r * (0.1 + Math.random() * 0.42);
       this._addSmoke(x + Math.cos(a) * d, y + Math.sin(a) * d - 4, r * (0.36 + Math.random() * 0.34), {
-        sprite: i % 3 === 0 ? 'smokeDark' : i % 3 === 1 ? 'smokeCool' : 'smokeGrey', life: 0.9 + Math.random() * 1.15, grow: 1.7,
-        alpha: 0.5 + Math.random() * 0.18, vx: Math.cos(a) * (14 + Math.random() * 40) + 8, vy: Math.sin(a) * (14 + Math.random() * 34) - 18, drag: 1.5
+        sprite: i % 4 === 0 ? 'smokeDark' : i % 4 === 1 ? 'smokeCool' : i % 4 === 2 ? 'smokeGrey' : 'smokeLight', life: 0.8 + Math.random() * 0.95, grow: 1.7,
+        alpha: 0.42 + Math.random() * 0.18, vx: Math.cos(a) * (14 + Math.random() * 40) + 8, vy: Math.sin(a) * (14 + Math.random() * 34) - 18, drag: 1.5
       });
     }
     // искры
@@ -4172,7 +4182,7 @@ Object.assign(Render2D.prototype, {
       this._addShake(clamp(r / 25, 0.7, 7.4) * (kind === 'barrel' ? 0.82 : 1));
       if (kind === 'barrel' || r >= 100) {
         this._addEmitter({ x, y, kind: 'fire', life: 1.1, rate: 9, size: r * 0.38, spread: r * 0.24 });
-        this._addEmitter({ x, y, kind: 'smoke', life: 3.8, rate: 7, size: r * 0.5, spread: r * 0.24, sprite: 'smokeCool', alpha: 0.5 });
+        this._addEmitter({ x, y, kind: 'smoke', life: 2.8, rate: 6, size: r * 0.48, spread: r * 0.24, sprite: 'smokeCool', alpha: 0.4 });
         this._addEmitter({ x, y, kind: 'ember', life: 1.5, rate: 3, size: 2, spread: r * 0.3 });
       }
     }
@@ -4251,7 +4261,7 @@ Object.assign(Render2D.prototype, {
     } else {
       this._addWreck({ wreckType: 'vehicle', specType: type, x, y, angle: 0, turretAngle: 0, seed: seed >>> 0 });
       const heavy = type === 'heavy';
-      this._addEmitter({ x, y, kind: 'smoke', life: heavy ? 4.6 : 2.6, rate: heavy ? 6 : 4, size: heavy ? 30 : 22, spread: heavy ? 22 : 14, sprite: 'smokeCool', alpha: 0.46 });
+      this._addEmitter({ x, y, kind: 'smoke', life: heavy ? 3.4 : 2.0, rate: heavy ? 5 : 3.5, size: heavy ? 28 : 20, spread: heavy ? 22 : 14, sprite: 'smokeCool', alpha: 0.36 });
       if (heavy) {
         this._addEmitter({ x, y, kind: 'fire', life: 1.7, rate: 7, size: 22, spread: 14 });
         this._addEmitter({ x, y, kind: 'ember', life: 2.2, rate: 3, size: 2, spread: 16 });
@@ -4325,7 +4335,7 @@ Object.assign(Render2D.prototype, {
       if (o.silentBarrel) this._explosion(x, y, 110, { kind: 'barrel', team: 'neutral' });
       this._addCrater(x, y, 34, seed ^ 0x337, 0.9);
       this._addWreck({ wreckType: 'barrel', x, y, seed });
-      this._addEmitter({ x, y, kind: 'smoke', life: 3.4, rate: 6, size: 22, spread: 12, sprite: 'smokeDark', alpha: 0.5 });
+      this._addEmitter({ x, y, kind: 'smoke', life: 2.8, rate: 5, size: 20, spread: 12, sprite: 'smokeCool', alpha: 0.42 });
       this._addEmitter({ x, y, kind: 'ember', life: 2.2, rate: 4, size: 2, spread: 14 });
       this._addDebris(x, y, 8, { speed: 160, bake: 0.3, colors: ['#8a3a22', '#5a2a1c', '#d0a262', '#3a2a20'] });
       return;
@@ -4342,7 +4352,7 @@ Object.assign(Render2D.prototype, {
         sprite: i % 2 ? 'smokeGrey' : 'smokeCool', life: 0.9 + Math.random() * 1.0, grow: 1.8, alpha: 0.44, vx: Math.cos(a) * 24, vy: Math.sin(a) * 18 - 14
       });
     }
-    this._addEmitter({ x, y, kind: 'smoke', life: isContainer ? 4.4 : 2.6, rate: 4.5, size: isContainer ? 24 : 15, spread: isContainer ? L * 0.28 : L * 0.3, sprite: 'smokeCool', alpha: 0.42 });
+    this._addEmitter({ x, y, kind: 'smoke', life: isContainer ? 3.2 : 2.0, rate: 4, size: isContainer ? 22 : 14, spread: isContainer ? L * 0.28 : L * 0.3, sprite: 'smokeCool', alpha: 0.34 });
     if (isContainer) this._addEmitter({ x, y, kind: 'fire', life: 1.4, rate: 6, size: 18, spread: L * 0.22 });
     this._addShake(isContainer ? 2.8 : 1.3);
   },
@@ -4582,9 +4592,10 @@ Object.assign(Render2D.prototype, {
     this._drawObstacles(ctx, game, at);
     this._drawPickups(ctx, game, at);
     this._drawParticles(ctx, at, true);          // пыль из-под гусениц — под машинами
+    this._drawSmokeClouds(ctx, game, at);
     this._drawTankShadows(ctx, game);
     this._drawTanks(ctx, game, at, dt);
-    this._drawSmokeClouds(ctx, game, at);
+    this._drawSmokeOverlay(ctx, game, at);
     this._drawTelegraphs(ctx, game, at);
     this._drawShells(ctx, game, at, dt);
     this._drawAim(ctx, game, at);
@@ -4972,7 +4983,7 @@ Object.assign(Render2D.prototype, {
 
   _drawSmokeClouds(ctx, game, at) {
     if (!this.smokes.length) return;
-    const sprites = ['smokeCool', 'smokeLight', 'smokeGrey'];
+    const sprites = ['smokeGrey', 'smokeLight', 'smokeGrey'];
     for (let si = 0; si < this.smokes.length; si++) {
       const sm = this.smokes[si];
       if (!sm) continue;
@@ -4984,9 +4995,9 @@ Object.assign(Render2D.prototype, {
       const k = clamp(life / maxLife, 0, 1);
       const fadeIn = clamp(age / 0.3, 0, 1);
       const fadeOut = k < 0.3 ? k / 0.3 : 1;
-      const alpha = fadeIn * (0.3 + 0.7 * fadeOut);
+      const alpha = fadeIn * (0.3 + 0.7 * fadeOut) * 0.86;
       const rng = mulberry32(hashStr(String(sm.id)) || 1);
-      const n = this.quality === 'low' ? 5 : this.quality === 'medium' ? 8 : 11;
+      const n = this.quality === 'low' ? 4 : this.quality === 'medium' ? 6 : 9;
       ctx.save();
       // тень-подложка
       const g0 = ctx.createRadialGradient(x, y, R * 0.1, x, y, R * 1.06);
@@ -5010,20 +5021,38 @@ Object.assign(Render2D.prototype, {
         const dx = Math.sin(at * 0.27 + b.ph) * 7 + (age % 12) * 1.1;
         const dy = Math.cos(at * 0.22 + b.ph * 1.4) * 5 - 3;
         const sc = b.br * (1 + 0.04 * Math.sin(at * 0.5 + b.ph));
-        ctx.globalAlpha = clamp(alpha * (0.62 + 0.2 * ((b.ph * 10) % 1)), 0, 1);
+        ctx.globalAlpha = clamp(alpha * (0.56 + 0.2 * ((b.ph * 10) % 1)), 0, 1);
         const spr = this._sprite[sprites[b.sp]];
         if (spr) ctx.drawImage(spr, x + b.bx + dx - sc, y + b.by + dy - sc * 0.92, sc * 2, sc * 1.84);
       }
-      // светлые верхние клочья
-      ctx.globalAlpha = clamp(alpha * 0.55, 0, 1);
+      ctx.restore();
+    }
+  },
+
+  /** Лёгкая дымка и пунктирная граница завесы — поверх машин, чтобы облако читалось как объём. */
+  _drawSmokeOverlay(ctx, game, at) {
+    if (!this.smokes.length) return;
+    for (let si = 0; si < this.smokes.length; si++) {
+      const sm = this.smokes[si];
+      if (!sm) continue;
+      const R = clamp(num(sm.radius, 170), 40, 280);
+      const x = num(sm.x, W / 2), y = num(sm.y, H / 2);
+      const life = Math.max(0, num(sm.life, 1));
+      const maxLife = Math.max(0.05, num(sm.maxLife, 4.8));
+      const age = num(sm.age, 0);
+      const k = clamp(life / maxLife, 0, 1);
+      const fadeIn = clamp(age / 0.3, 0, 1);
+      const fadeOut = k < 0.3 ? k / 0.3 : 1;
+      const alpha = fadeIn * (0.3 + 0.7 * fadeOut);
+      ctx.save();
+      ctx.globalAlpha = clamp(alpha * 0.36, 0, 1);
       for (let i = 0; i < 3; i++) {
         const a = at * 0.16 + i * 2.1;
-        const px = x + Math.cos(a) * R * 0.38, py = y + Math.sin(a * 1.3) * R * 0.26 - R * 0.18;
-        const sc = R * 0.36;
+        const px = x + Math.cos(a) * R * 0.38, py = y + Math.sin(a * 1.3) * R * 0.26 - R * 0.16;
+        const sc = R * (0.34 + 0.05 * i);
         const spr = this._sprite.smokeLight;
         if (spr) ctx.drawImage(spr, px - sc, py - sc, sc * 2, sc * 2);
       }
-      // тактическая граница облака
       ctx.globalAlpha = clamp(alpha * 0.62, 0, 1);
       ctx.strokeStyle = 'rgba(58,54,44,0.58)';
       ctx.lineWidth = 1.6;
@@ -5833,7 +5862,7 @@ Object.assign(Render2D.prototype, {
       const pos = this._screenPos(num(e.x, W / 2), num(e.y, H / 2));
       if (pos.x >= 10 && pos.x <= Wc - 10 && pos.y >= 10 && pos.y <= Hc - 10) continue;
       const dx = pos.x - Wc / 2, dy = pos.y - Hc / 2;
-      const halfW = Wc / 2 - 22, halfH = Hc / 2 - (dy < 0 ? 22 : 24);
+      const halfW = Wc / 2 - 24, halfH = Hc / 2 - (dy < 0 ? 76 : 30);
       const t = Math.min(halfW / Math.max(1e-3, Math.abs(dx)), halfH / Math.max(1e-3, Math.abs(dy)));
       const ex = Wc / 2 + dx * t, ey = Hc / 2 + dy * t;
       const ang = Math.atan2(dy, dx);

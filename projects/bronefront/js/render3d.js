@@ -1197,11 +1197,12 @@ const SUN_DIR_LIGHT = new THREE.Vector3(-0.288, 0.36, -0.888).normalize();
 function createSky() {
   const uniforms = {
     uSunDir: { value: SUN_DIR_SKY.clone() },
-    uZenith: { value: new THREE.Color(0x243b5c) },
-    uMid: { value: new THREE.Color(0x7b5d7c) },
-    uHorizonSun: { value: new THREE.Color(0xffa254) },
-    uHorizonCool: { value: new THREE.Color(0xcf8877) },
-    uTime: { value: 0 }
+    uZenith: { value: new THREE.Color(0x26436c) },
+    uMid: { value: new THREE.Color(0x8b5e7e) },
+    uHorizonSun: { value: new THREE.Color(0xffa456) },
+    uHorizonCool: { value: new THREE.Color(0xd08a7c) },
+    uTime: { value: 0 },
+    uClouds: { value: 1 }
   };
   const material = new THREE.ShaderMaterial({
     uniforms,
@@ -1224,6 +1225,7 @@ function createSky() {
       uniform vec3 uHorizonSun;
       uniform vec3 uHorizonCool;
       uniform float uTime;
+      uniform float uClouds;
       varying vec3 vDir;
 
       float hash21(vec2 p) {
@@ -1263,8 +1265,9 @@ function createSky() {
 
         vec3 horizon = mix(uHorizonCool, uHorizonSun, sunSide);
         vec3 lowMid = mix(horizon, uMid, 0.55);
-        float t1 = smoothstep(0.0, 0.1, h);
-        float t2 = smoothstep(0.045, 0.32, h);
+        // видимая полоса неба — всего ~10° над горизонтом, поэтому градиент сжат под неё
+        float t1 = smoothstep(0.0, 0.045, h);
+        float t2 = smoothstep(0.028, 0.16, h);
         vec3 col = mix(horizon, lowMid, t1);
         col = mix(col, uZenith, t2);
 
@@ -1273,24 +1276,26 @@ function createSky() {
         col += vec3(1.0, 0.45, 0.18) * band * pow(sunSide, 2.2) * 0.5;
 
         float sd = max(dot(dir, uSunDir), 0.0);
-        col += vec3(1.0, 0.52, 0.22) * pow(sd, 9.0) * 0.62;
-        col += vec3(1.0, 0.68, 0.36) * pow(sd, 70.0) * 1.15;
+        col += vec3(1.0, 0.52, 0.22) * pow(sd, 9.0) * 0.42;
+        col += vec3(1.0, 0.68, 0.36) * pow(sd, 70.0) * 1.0;
         // солнечный диск
         float disc = smoothstep(0.99972, 0.99988, sd);
         col = mix(col, vec3(2.6, 2.05, 1.35), disc);
 
-        // облака: вытянутые полосы, подсвеченные снизу
-        vec2 uv = dir.xz / (max(y, 0.0) + 0.17);
-        float n1 = fbm(vec2(uv.x * 0.9, uv.y * 2.6) + vec2(uTime * 0.004, 0.0));
-        float n2 = fbm(vec2(uv.x * 1.9 + 4.1, uv.y * 4.8 - 1.2) + vec2(uTime * 0.006, 0.0));
-        float n = n1 * 0.72 + n2 * 0.28;
-        float bandC = smoothstep(0.01, 0.07, h) * (1.0 - smoothstep(0.22, 0.56, h));
-        float cloud = smoothstep(0.53, 0.74, n) * bandC;
-        vec3 cloudDark = vec3(0.24, 0.2, 0.29);
-        vec3 cloudLit = mix(vec3(0.95, 0.48, 0.32), vec3(1.6, 0.82, 0.42), sunSide);
-        vec3 cloudCol = mix(cloudDark, cloudLit, 0.35 + 0.65 * sunSide);
-        cloudCol += vec3(1.0, 0.62, 0.34) * pow(sd, 6.0) * 0.9;
-        col = mix(col, cloudCol, cloud * 0.78);
+        // облака: вытянутые полосы, подсвеченные снизу (на software-рендерере отключаются флагом)
+        if (uClouds > 0.01) {
+          vec2 uv = dir.xz / (max(y, 0.0) + 0.17);
+          float n1 = fbm(vec2(uv.x * 0.9, uv.y * 2.6) + vec2(uTime * 0.004, 0.0));
+          float n2 = fbm(vec2(uv.x * 1.9 + 4.1, uv.y * 4.8 - 1.2) + vec2(uTime * 0.006, 0.0));
+          float n = n1 * 0.72 + n2 * 0.28;
+          float bandC = smoothstep(0.012, 0.05, h) * (1.0 - smoothstep(0.17, 0.42, h));
+          float cloud = smoothstep(0.52, 0.72, n) * bandC;
+          vec3 cloudDark = vec3(0.24, 0.2, 0.29);
+          vec3 cloudLit = mix(vec3(0.95, 0.48, 0.32), vec3(1.6, 0.82, 0.42), sunSide);
+          vec3 cloudCol = mix(cloudDark, cloudLit, 0.35 + 0.65 * sunSide);
+          cloudCol += vec3(1.0, 0.62, 0.34) * pow(sd, 6.0) * 0.9;
+          col = mix(col, cloudCol, cloud * 0.78);
+        }
 
         // дымка у самой земли — в цвет горизонта
         col = mix(col, horizon * 1.02, smoothstep(0.06, -0.02, y) * 0.9);
@@ -3919,7 +3924,7 @@ function makeAllTextures(aniso) {
 const MUZZLE_Y = { player: 44, scout: 34, line: 43, heavy: 58, mortar: 48, goliath: 76 };
 
 export class Render3D {
-  constructor(canvas, { quality = 'high' } = {}) {
+  constructor(canvas, { quality = 'high', forceHardware = false } = {}) {
     if (!canvas || typeof canvas.getContext !== 'function') throw new Error('Render3D: canvas is required');
     this.canvas = canvas;
     this.quality = ['low', 'medium', 'high'].includes(quality) ? quality : 'high';
@@ -3945,10 +3950,30 @@ export class Render3D {
     this._rnd = mulberry32(1312);
     this._lastFrameDt = 0;
 
+    // Определяем программный растеризатор (SwiftShader/llvmpipe): для него включаем
+    // облегчённый профиль (без MSAA, тени 1024 PCF, меньше DPR/частиц, небо без облаков),
+    // чтобы headless-QA и слабые машины оставались играбельными. forceHardware — для эталонных скриншотов.
+    let software = false;
+    try {
+      const probe = document.createElement('canvas');
+      const pgl = probe.getContext('webgl2') || probe.getContext('webgl');
+      if (pgl) {
+        const ext = pgl.getExtension('WEBGL_debug_renderer_info');
+        const str = String(ext ? pgl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : pgl.getParameter(pgl.RENDERER));
+        software = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(str);
+        const lose = pgl.getExtension('WEBGL_lose_context');
+        if (lose) lose.loseContext();
+      }
+    } catch (e) {
+      software = false;
+    }
+    this.software = software && !forceHardware;
+    this.forceHardware = !!forceHardware;
+
     // --- WebGL ---
     this.renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: !this.software,
       alpha: false,
       powerPreference: 'high-performance',
       stencil: false,
@@ -3958,7 +3983,7 @@ export class Render3D {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.36;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = this.software ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     this.renderer.setClearColor(0x241c1a, 1);
     this.renderer.autoClear = true;
     this.maxAniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy() || 4);
@@ -4020,6 +4045,7 @@ export class Render3D {
 
     // --- небо ---
     this.sky = createSky();
+    this.sky.uniforms.uClouds.value = this.software ? 0 : 1;
     this.scene.add(this.sky.mesh);
 
     // --- свет: низкое солнце + прохладная заливка + тёплый контровой fill ---
@@ -4261,16 +4287,18 @@ export class Render3D {
   }
 
   _applyViewport() {
-    const caps = { low: 1, medium: 1.25, high: 1.75 };
-    const pr = Math.min(this.dpr, caps[this.quality] || 1.75);
-    this._q = { low: 0.5, medium: 0.78, high: 1 }[this.quality];
+    const caps = this.software ? { low: 0.6, medium: 0.7, high: 0.8 } : { low: 1, medium: 1.25, high: 1.75 };
+    const pr = Math.min(this.dpr, caps[this.quality] || caps.high);
+    this._q = this.software
+      ? { low: 0.38, medium: 0.48, high: 0.58 }[this.quality]
+      : { low: 0.5, medium: 0.78, high: 1 }[this.quality];
     this.renderer.setPixelRatio(pr);
     this.renderer.setSize(this.width, this.height, true);
     this.camera.aspect = this.width / Math.max(1, this.height);
     this.camera.updateProjectionMatrix();
     // тени
     const shadowOn = this.quality !== 'low';
-    const size = this.quality === 'high' ? 2048 : 1024;
+    const size = this.software ? 1024 : this.quality === 'high' ? 2048 : 1024;
     const wasCast = this.sun.castShadow;
     this.sun.castShadow = shadowOn;
     this.renderer.shadowMap.enabled = shadowOn;
@@ -6356,6 +6384,8 @@ export class Render3D {
       programs: info.programs ? info.programs.length : 0,
       frames: this.frames,
       quality: this.quality,
+      software: this.software,
+      pixelRatio: this.renderer.getPixelRatio(),
       tanks: this.tanks.size,
       tracers: this.tracers.size,
       smokes: this.smokeEntries.size,

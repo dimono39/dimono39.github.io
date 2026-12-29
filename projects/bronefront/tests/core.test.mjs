@@ -3750,3 +3750,65 @@ test('производительность: волна 9 (12 врагов, 13+ �
   assertGameState(game, 'производительность');
   console.log(`[perf] волна 9: ${aliveBefore} врагов, ${n} шагов, ${ms.toFixed(1)} мс всего, ${per.toFixed(3)} мс/шаг`);
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 38. Все три машины: стартовые ТТХ и улучшения от базы выбранного танка
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('танки: «Стрела», «Бастион», «Оса» — стартовые ТТХ и улучшения считаются от базы выбранной машины', () => {
+  const expectations = {
+    strela: { maxHp: 100, speed: 220, damage: 25, reload: 0.68, shellSpeed: 980, splash: 82, radius: 27 },
+    bastion: { maxHp: 170, speed: 166, damage: 36, reload: 1.04, shellSpeed: 920, splash: 104, radius: 32 },
+    osa: { maxHp: 76, speed: 270, damage: 17, reload: 0.38, shellSpeed: 1040, splash: 54, radius: 23 }
+  };
+  for (const [tankId, exp] of Object.entries(expectations)) {
+    const ctx = makeGame({ tankId, seed: 88 });
+    const { game } = ctx;
+    game.start();
+    const p = game.player;
+    assert.equal(game.tankId, tankId);
+    assert.equal(game.tank, TANKS[tankId]);
+    assert.equal(p.tankId, tankId);
+    assert.equal(p.type, tankId);
+    for (const [k, v] of Object.entries(exp)) {
+      assert.ok(Math.abs(p[k] - v) < 1e-9, `${tankId}: ${k}=${p[k]}, ожидалось ${v}`);
+    }
+    assert.equal(p.hp, exp.maxHp);
+    assert.equal(p.maxHp, exp.maxHp);
+    assert.equal(p.angle, ARENA.playerSpawn.angle);
+    assert.equal(p.turretAngle, ARENA.playerSpawn.angle);
+    assert.equal(game.getSummary().tankId, tankId);
+
+    // Улучшения считаются от базы именно этой машины
+    applyUpgrade(game, 'damage');
+    assert.ok(Math.abs(p.damage - exp.damage * 1.2) < 1e-9, `${tankId}: damage после 1 стака = ${p.damage}`);
+    applyUpgrade(game, 'reload');
+    assert.ok(Math.abs(p.reload - exp.reload * 0.88) < 1e-9, `${tankId}: reload после 1 стака = ${p.reload}`);
+    applyUpgrade(game, 'hull');
+    assert.ok(Math.abs(p.maxHp - (exp.maxHp + 25)) < 1e-9, `${tankId}: maxHp=${p.maxHp}`);
+    assert.ok(Math.abs(p.hp - (exp.maxHp + 25)) < 1e-9, `${tankId}: hp=${p.hp}`);
+    applyUpgrade(game, 'speed');
+    assert.ok(Math.abs(p.speed - exp.speed * 1.1) < 1e-9, `${tankId}: speed=${p.speed}`);
+    applyUpgrade(game, 'splash');
+    assert.ok(Math.abs(p.splash - exp.splash * 1.22) < 1e-9, `${tankId}: splash=${p.splash}`);
+    assert.equal(game.wave, 6);
+
+    // Выстрел этой машины: скорость снаряда, урон и splash наследуются
+    p.x = 1000;
+    p.y = 1650;
+    p.vx = 0;
+    p.vy = 0;
+    p.turretAngle = 0;
+    p.reloadLeft = 0;
+    game.debug.clearCooldowns();
+    game.shells = [];
+    game.update(DT, { move: { x: 0, y: 0 }, aim: { x: 1500, y: 1650 }, fire: true, smoke: false });
+    const sh = game.shells.find((s) => s.team === 'player');
+    assert.ok(sh, `${tankId}: снаряд создан`);
+    assert.ok(Math.abs(sh.damage - exp.damage * 1.2) < 1e-9, `${tankId}: урон снаряда ${sh.damage}`);
+    assert.ok(Math.abs(Math.hypot(sh.vx, sh.vy) - exp.shellSpeed) < 1e-6, `${tankId}: скорость снаряда`);
+    assert.ok(Math.abs(sh.splash - exp.splash * 1.22) < 1e-9, `${tankId}: splash снаряда`);
+    assert.equal(sh.radius, RULES.shellRadius);
+    assertGameState(game, `танк ${tankId}`);
+  }
+});
