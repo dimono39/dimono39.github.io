@@ -1067,7 +1067,7 @@ Object.assign(Render2D.prototype, {
       const x = 150 + i * 300;
       if (x > W - 70) continue;
       g.fillText(letters[i], x, 68);
-      g.fillText(letters[i], x, H - 62);
+      if (!(x > 440 && x < 1020)) g.fillText(letters[i], x, H - 62);
     }
     for (let j = 0; j < 6; j++) {
       const y = 150 + j * 300;
@@ -1259,11 +1259,10 @@ Object.assign(Render2D.prototype, {
     topo('ПЕСЧАНЫЙ СКЛОН', 1550, 1682, -0.04, 18, 4, 0.36);
     topo('ЛОЩИНА', 2156, 1262, -1.2, 17, 5, 0.36);
     topo('ОПОРНЫЙ ПУНКТ «ЦЕНТР»', 1200, 1012, 0, 18, 4, 0.46);
-    topo('СТАРЫЙ ТРАКТ', 760, 1626, 0.02, 15, 4, 0.34);
 
     // круглая печать «ШТАБ»
     g.save();
-    g.translate(1726, 1600);
+    g.translate(1632, 1592);
     g.rotate(-0.19);
     const stamp = 'rgba(150,48,34,0.62)';
     g.strokeStyle = stamp;
@@ -1302,55 +1301,6 @@ Object.assign(Render2D.prototype, {
       const r = Math.sqrt(rng()) * 70;
       g.fillRect(Math.cos(a) * r, Math.sin(a) * r, 1.4 + rng() * 1.6, 0.9 + rng());
     }
-    g.restore();
-
-    // титульный блок (юго-запад, виден в стартовом кадре)
-    g.save();
-    g.translate(496, 1620);
-    g.strokeStyle = ink(0.7);
-    g.lineWidth = 2.2;
-    g.beginPath();
-    g.moveTo(0, 0); g.lineTo(486, 0);
-    g.stroke();
-    g.lineWidth = 1;
-    g.beginPath();
-    g.moveTo(0, 3.4); g.lineTo(486, 3.4);
-    g.stroke();
-    g.textAlign = 'left';
-    g.textBaseline = 'alphabetic';
-    g.font = `600 13px ${F_MONO}`;
-    g.fillStyle = ink(0.76);
-    spacedText(g, 'ШТАБ · ОПЕРАТИВНАЯ КАРТА', 0, 23, 2.6, 'left');
-    g.textAlign = 'right';
-    spacedText(g, 'ЛИСТ 02 / 08', 486, 23, 2.0, 'right');
-    g.font = `600 12px ${F_MONO}`;
-    g.fillStyle = ink(0.6);
-    spacedText(g, 'СЕКТОР ЮГ · ЭКЗ. 02', 486, 40, 1.6, 'right');
-    g.textAlign = 'left';
-    g.font = `600 43px ${F_DISPLAY}`;
-    g.fillStyle = 'rgba(34,36,29,0.87)';
-    spacedText(g, 'ПЕРЕКРЁСТОК-7', -1, 77, 1.3, 'left');
-    g.font = `500 12px ${F_MONO}`;
-    g.fillStyle = ink(0.66);
-    spacedText(g, 'ОПОРНЫЙ ПУНКТ · ВЫСОТА 214 · СЕТКА 100 М', 0, 97, 1.5, 'left');
-    // масштабная линейка
-    g.translate(0, 109);
-    g.fillStyle = 'rgba(38,40,31,0.82)';
-    g.fillRect(0, 0, 50, 4);
-    g.fillRect(100, 0, 100, 4);
-    g.strokeStyle = ink(0.8);
-    g.lineWidth = 1.2;
-    g.strokeRect(0, 0, 200, 4);
-    g.beginPath();
-    for (const x of [0, 50, 100, 150, 200]) { g.moveTo(x, 0); g.lineTo(x, 8); }
-    g.stroke();
-    g.font = `500 10.5px ${F_MONO}`;
-    g.fillStyle = ink(0.72);
-    g.textBaseline = 'alphabetic';
-    spacedText(g, '0', 0, 22, 0, 'center');
-    spacedText(g, '50', 50, 22, 0, 'center');
-    spacedText(g, '100', 100, 22, 0, 'center');
-    spacedText(g, '200 М', 200, 22, 0, 'center');
     g.restore();
 
     // блок «оперативная карта» (северо-восток)
@@ -1580,6 +1530,14 @@ Object.assign(Render2D.prototype, {
     v.addColorStop(1, 'rgba(0,0,0,0.56)');
     g.fillStyle = v;
     g.fillRect(0, 0, w, h);
+    // служебные надписи на планшете (видны в полосах за картой на портрете)
+    g.font = '600 8.5px ' + F_MONO;
+    g.fillStyle = 'rgba(236,229,211,0.3)';
+    g.textAlign = 'left';
+    g.textBaseline = 'middle';
+    spacedText(g, 'БРОНЕФРОНТ · ШТАБ · ПРОЕКЦИЯ 2D', 14, 15, 1.8, 'left');
+    g.textAlign = 'right';
+    spacedText(g, 'ПОЛЕВОЙ ПЛАНШЕТ · ЛИСТ 02', w - 14, h - 15, 1.8, 'right');
     this._desk = c;
   },
 
@@ -4513,6 +4471,58 @@ function spacedDraw(ctx, text, x, y, spacing, align, stroke, lineWidth, fill) {
 
 Object.assign(Render2D.prototype, {
 
+  /** Титульный блок карты: рисуется поверх карты, только когда целиком помещается в кадре. */
+  _drawTitleBlock(g) {
+    const ink = (a) => `rgba(40,38,30,${a})`;
+    g.save();
+    g.translate(496, 1608);
+    g.strokeStyle = ink(0.7);
+    g.lineWidth = 2.2;
+    g.beginPath();
+    g.moveTo(0, 0); g.lineTo(486, 0);
+    g.stroke();
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(0, 3.4); g.lineTo(486, 3.4);
+    g.stroke();
+    g.textAlign = 'left';
+    g.textBaseline = 'alphabetic';
+    g.font = `600 13px ${F_MONO}`;
+    g.fillStyle = ink(0.76);
+    spacedText(g, 'ШТАБ · ОПЕРАТИВНАЯ КАРТА', 0, 23, 2.6, 'left');
+    g.textAlign = 'right';
+    spacedText(g, 'ЛИСТ 02 / 08', 486, 23, 2.0, 'right');
+    g.font = `600 12px ${F_MONO}`;
+    g.fillStyle = ink(0.6);
+    spacedText(g, 'СЕКТОР ЮГ · ЭКЗ. 02', 486, 40, 1.6, 'right');
+    g.textAlign = 'left';
+    g.font = `600 43px ${F_DISPLAY}`;
+    g.fillStyle = 'rgba(34,36,29,0.87)';
+    spacedText(g, 'ПЕРЕКРЁСТОК-7', -1, 77, 1.3, 'left');
+    g.font = `500 12px ${F_MONO}`;
+    g.fillStyle = ink(0.66);
+    spacedText(g, 'ОПОРНЫЙ ПУНКТ · ВЫСОТА 214 · СЕТКА 100 М', 0, 97, 1.5, 'left');
+    // масштабная линейка
+    g.translate(0, 109);
+    g.fillStyle = 'rgba(38,40,31,0.82)';
+    g.fillRect(0, 0, 50, 4);
+    g.fillRect(100, 0, 100, 4);
+    g.strokeStyle = ink(0.8);
+    g.lineWidth = 1.2;
+    g.strokeRect(0, 0, 200, 4);
+    g.beginPath();
+    for (const x of [0, 50, 100, 150, 200]) { g.moveTo(x, 0); g.lineTo(x, 8); }
+    g.stroke();
+    g.font = `500 10.5px ${F_MONO}`;
+    g.fillStyle = ink(0.72);
+    g.textBaseline = 'alphabetic';
+    spacedText(g, '0', 0, 22, 0, 'center');
+    spacedText(g, '50', 50, 22, 0, 'center');
+    spacedText(g, '100', 100, 22, 0, 'center');
+    spacedText(g, '200 М', 200, 22, 0, 'center');
+    g.restore();
+  },
+
   render(game, dt, frame) {
     if (this.destroyed || !this.ctx) return;
     game = game && typeof game === 'object' ? game : {};
@@ -4564,6 +4574,9 @@ Object.assign(Render2D.prototype, {
       ctx.fillStyle = '#d7ccb3';
       ctx.fillRect(0, 0, W, H);
     }
+    // титульный блок — только если он целиком в кадре (на узком портрете не обрезается)
+    const halfWv = this._w / (2 * this.zoom), halfHv = this._h / (2 * this.zoom);
+    if (this.cam.x - halfWv <= 480 && this.cam.x + halfWv >= 1000 && this.cam.y + halfHv >= 1752 && this.cam.y - halfHv <= 1596) this._drawTitleBlock(ctx);
     this._drawGatesAndWarnings(ctx, game, at);
     this._drawPlayerGround(ctx, game, at);
     this._drawObstacles(ctx, game, at);
@@ -5231,8 +5244,8 @@ Object.assign(Render2D.prototype, {
     // дуга полёта
     ctx.setLineDash([6, 7]);
     ctx.lineDashOffset = -at * 18;
-    ctx.strokeStyle = 'rgba(168,58,38,0.42)';
-    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = 'rgba(160,52,34,0.6)';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     const steps = 26;
     for (let i = 0; i <= steps; i++) {

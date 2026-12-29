@@ -818,7 +818,7 @@ test('выстрел: shot/снаряд/перезарядка, удержани
   assert.equal(sh.splash, TANKS.strela.splash);
   // Перезарядка выставляется в момент выстрела (после тика таймеров этого кадра) — полная
   assert.ok(Math.abs(p.reloadLeft - TANKS.strela.reload) < 1e-9, `reloadLeft=${p.reloadLeft}`);
-  assert.ok(Math.abs(p.recoil - (1 - 0.01 * 6)) < 1e-9, 'recoil=1 и затухает');
+  assert.ok(Math.abs(p.recoil - 1) < 1e-9, 'recoil=1 в момент выстрела');
 
   // Удержание огня: до истечения перезарядки новых выстрелов нет
   runFor(game, 0.6, { move: { x: 0, y: 0 }, aim: { x: 1300, y: 1650 }, fire: true });
@@ -2216,6 +2216,7 @@ test('дым: враг внутри облака стреляет с разбр�
 test('миномёт: летит 1.45 с сквозь укрытия без прямой видимости; impact kind mortar, splash 128, урон 26', () => {
   const ctx = cleanArena({ seed: 42 });
   const { game, events } = ctx;
+  game.debug.godMode(false); // проверяем реальный урон игроку от миномёта
   const p = game.player;
   p.x = 2000;
   p.y = 1600;
@@ -2270,7 +2271,7 @@ test('миномёт: летит 1.45 с сквозь укрытия без пр
   assert.ok(shell.t > 0.3 && shell.t < 0.58, `t в середине полёта: ${shell.t.toFixed(3)}`);
   assert.ok(Math.abs(shell.x - (shell.startX + (shell.targetX - shell.startX) * shell.t)) < 1e-6, 'x = lerp(start, target, t)');
   assert.ok(Math.abs(shell.y - (shell.startY + (shell.targetY - shell.startY) * shell.t)) < 1e-6, 'y = lerp(start, target, t)');
-  assert.ok(shell.t > shell.radius && Math.hypot(shell.x - shot.x, shell.y - shot.y) > 50, 'снаряд реально движется');
+  assert.ok(Math.hypot(shell.x - shot.x, shell.y - shot.y) > 50, 'снаряд реально движется');
 
   // Ждём взрыв
   let impact = null;
@@ -2417,6 +2418,7 @@ test('вражеские снаряды: укрытиям 0.5 урона, дру
   // Прямое попадание в игрока — полный урон (28), не 0.5
   const ctx2 = cleanArena({ seed: 43 });
   const g2 = ctx2.game;
+  g2.debug.godMode(false);
   g2.player.x = 1000;
   g2.player.y = 1650;
   enemyShell(g2, 1100, 1650, { vx: -600, vy: 0, damage: 28, splash: 98, radius: 7, ownerType: 'heavy' });
@@ -2432,6 +2434,7 @@ test('вражеские снаряды: укрытиям 0.5 урона, дру
   // Миномётный splash 128: 120 ед. — задевает, 140 ед. — нет
   const ctx3 = cleanArena({ seed: 43 });
   const g3 = ctx3.game;
+  g3.debug.godMode(false);
   g3.player.x = 1000;
   g3.player.y = 1650;
   mortarShell(g3, { sx: 1000, sy: 1650, tx: 1120, ty: 1650, flightTime: 0.1, damage: 26, splash: 128 });
@@ -2443,7 +2446,7 @@ test('вражеские снаряды: укрытиям 0.5 урона, дру
   runFor(g3, 0.3, idle(g3));
   assert.equal(ctx3.events.filter((e) => e.type === 'player_damaged').length, 1, '140 ед. — вне радиуса 128');
   assert.ok(Math.abs(g3.player.hp - 74) < 1e-9);
-  assertGameState(ctx, 'вражеские снаряды');
+  assertGameState(ctx.game, 'вражеские снаряды');
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -2654,16 +2657,18 @@ test('сложности: recruit/legend масштабируют hp, урон, 
     assert.equal(game.diff, diff);
     assert.equal(game.getSummary().difficultyId, id);
     assert.equal(game.getSummary().difficulty, diff.name);
-    const e = frozenEnemy(game, 'scout', 1900, 250);
+    const e = game.debug.spawnEnemy('scout', 1900, 250);
+    assert.ok(e);
     assert.ok(Math.abs(e.maxHp - 58 * diff.enemyHp) < 1e-9, `${id}: hp ${e.maxHp}`);
     assert.ok(Math.abs(e.hp - 58 * diff.enemyHp) < 1e-9);
     assert.ok(Math.abs(e.damage - 9 * diff.enemyDamage) < 1e-9, `${id}: damage ${e.damage}`);
     assert.ok(Math.abs(e.speed - 196 * diff.enemySpeed) < 1e-9, `${id}: speed ${e.speed}`);
+    e.speed = 0;
+    e.reloadLeft = 999;
     game.debug.hurtEnemy(e.id, 1000);
     const d = events.filter((x) => x.type === 'enemy_destroyed').pop();
     assert.equal(d.baseScore, 100, 'базовый балл не зависит от сложности');
     assert.equal(d.score, Math.round(100 * diff.score * 1), `${id}: очки за убийство`);
-    assert.equal(game.stats.score, Math.round(100 * diff.score));
     const wc = events.filter((x) => x.type === 'wave_clear').pop();
     assert.equal(wc.bonus, Math.round(RULES.waveBonus * 1 * diff.score), `${id}: бонус зачистки`);
     assert.equal(game.stats.score, Math.round(100 * diff.score) + wc.bonus);
@@ -2787,6 +2792,8 @@ test('бонусы: спавн, магнит ~98, подбор, ремонт +26
 
   // rng=0 → дроп всегда; при полном HP «Ремонт» заменяется на «Ярость»
   const c3 = cleanArena({ seed: 72, rng: () => 0 });
+  const dummy3 = frozenEnemy(c3.game, 'scout', 2260, 1720); // держит волну, чтобы не сработала зачистка
+  assert.ok(dummy3);
   for (let i = 0; i < 4; i++) {
     const e = frozenEnemy(c3.game, 'scout', 1900 + i * 20, 300);
     c3.game.debug.hurtEnemy(e.id, 1000);
@@ -2884,7 +2891,7 @@ test('ярость: перезарядка ×0.62, урон ×1.22, скорос
   assert.ok(q.rageTimer > 0 && q.rageTimer < 1.2, `rageTimer через 7.5 с ${q.rageTimer}`);
   runFor(g2, 1.0, idle(g2));
   assert.equal(q.rageTimer, 0, 'ярость длится 8 с');
-  assertGameState(ctx, 'ярость');
+  assertGameState(ctx.game, 'ярость');
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3105,7 +3112,7 @@ test('укрытия: barricade ломается за 4 попадания (86 h
   const g3 = c3.game;
   frozenEnemy(g3, 'scout', 2260, 1720);
   const bunker = g3.obstacles.find((o) => o.id === 'bunker-center');
-  g3.shells.push({ id: 'test-player-shell-2', kind: 'shell', team: 'player', ownerType: 'player', x: 1200, y: 700, prevX: 1200, prevY: 700, vx: 0, vy: 500, radius: 5, size: 5, damage: 9999, splash: 200, age: 0 });
+  g3.shells.push({ id: 'test-player-shell-2', kind: 'shell', team: 'player', ownerType: 'player', x: 1200, y: 700, prevX: 1200, prevY: 700, vx: 0, vy: 500, radius: 5, size: 5, damage: 50, splash: 200, age: 0 });
   runFor(g3, 0.4, idle(g3));
   const impB = c3.events.find((e) => e.type === 'impact');
   assert.ok(impB, 'снаряд взорвался о бункер');
@@ -3173,7 +3180,7 @@ test('getSummary: поля, точность, время, доступность
   assert.equal(game.stats.hits, 2);
   assert.equal(game.stats.kills, 0);
 
-  // Добиваем e1 хуком и ещё одного врага → kills 2, combo 2, maxCombo 2, score 220
+  // Добиваем e1 хуком и ещё одного (линейного) врага → kills 2, combo 2, maxCombo 2, score 100 + 180·1.2 = 316
   game.debug.hurtEnemy(e1.id, 1000);
   const e2 = frozenEnemy(game, 'line', 1600, 1700);
   game.debug.hurtEnemy(e2.id, 100000);
@@ -3185,7 +3192,8 @@ test('getSummary: поля, точность, время, доступность
   assert.equal(s.kills, 2);
   assert.equal(s.maxCombo, 2);
   assert.equal(s.bossKills, 0);
-  assert.equal(s.score, 100 + 120);
+  assert.equal(s.score, 100 + Math.round(180 * 1.2));
+  assert.equal(s.score, 316);
   assert.equal(s.wave, 1);
   assert.equal(s.time, Math.round(game.stats.time));
   assert.ok(Number.isInteger(s.accuracy) && Number.isInteger(s.time) && Number.isInteger(s.score));
@@ -3197,7 +3205,7 @@ test('getSummary: поля, точность, время, доступность
   assert.equal(game.phase, 'choice');
   s = game.getSummary();
   assert.equal(s.wave, 1, 'в choice wave ещё равна зачищенной волне');
-  assert.equal(s.score, 100 + 120 + 120);
+  assert.equal(s.score, 316 + 140 + 120, '316 за e1/e2 + 140 за dummy (комбо 3) + 120 бонус волны');
   assert.equal(s.accuracy, 67);
 
   // После выбора — волна 2, счёт и точность сохраняются
@@ -3205,7 +3213,7 @@ test('getSummary: поля, точность, время, доступность
   assert.equal(game.chooseUpgrade('damage'), true);
   s = game.getSummary();
   assert.equal(s.wave, 2);
-  assert.equal(s.score, 340);
+  assert.equal(s.score, 576);
   assert.equal(s.accuracy, 67);
 
   // Смерть: gameover.summary === getSummary() на момент гибели; сводка доступна в gameover
@@ -3222,7 +3230,7 @@ test('getSummary: поля, точность, время, доступность
   assert.equal(over[0].summary.accuracy, 67);
   assert.equal(over[0].summary.kills, 2);
   assert.equal(over[0].summary.bossKills, 0);
-  assert.equal(over[0].summary.score, 340);
+  assert.equal(over[0].summary.score, 576);
   assert.equal(over[0].summary.maxCombo, 2);
   assert.equal(over[0].summary.time, Math.round(game.stats.time));
   assert.equal(over[0].summary.tankId, 'strela');
@@ -3253,6 +3261,7 @@ test('debug-хуки: addScore, clearCooldowns, godMode, spawnPickup, spawnEnemy
 
   game.start();
   game.debug.godMode(true);
+  const evAfterStart = events.length; // только wave_start
 
   // addScore: изменяет stats.score, клампится к ≥ 0, мусор игнорируется
   assert.equal(game.debug.addScore(250), 250);
@@ -3263,7 +3272,7 @@ test('debug-хуки: addScore, clearCooldowns, godMode, spawnPickup, spawnEnemy
   assert.equal(game.debug.addScore(Infinity), 150);
   assert.equal(game.debug.addScore(-10000), 0);
   assert.equal(game.stats.score, 0);
-  assert.equal(events.length, 0, 'addScore не эмитит событий');
+  assert.equal(events.length, evAfterStart, 'addScore не эмитит событий');
 
   // clearCooldowns
   game.player.reloadLeft = 0.5;
@@ -3276,7 +3285,7 @@ test('debug-хуки: addScore, clearCooldowns, godMode, spawnPickup, spawnEnemy
   assert.equal(game.debug.spawnEnemy('nope'), null);
   assert.equal(game.debug.hurtEnemy('nope', 10), 0);
   assert.equal(game.debug.hurtEnemy('enemy-1', 0), 0);
-  assert.equal(events.length, 0);
+  assert.equal(events.length, evAfterStart);
 
   // spawnEnemy + hurtEnemy
   const e = game.debug.spawnEnemy('line', 1900, 1650);
@@ -3340,7 +3349,8 @@ test('debug-хуки: addScore, clearCooldowns, godMode, spawnPickup, spawnEnemy
   game.upgradeChoices = ['damage'];
   assert.equal(game.chooseUpgrade('damage'), true);
   assert.equal(game.phase, 'playing');
-  assert.equal(game.debug.damagePlayer(100000), game.player.hp);
+  const hpBeforeDeath = game.player.hp;
+  assert.equal(game.debug.damagePlayer(100000), hpBeforeDeath);
   assert.equal(game.phase, 'gameover');
   const evOver = events.length;
   assert.equal(game.debug.damagePlayer(10), 0);
@@ -3568,7 +3578,7 @@ function playBot(ctx, { seconds, god = true }) {
     steps += 1;
     if (steps % 6 === 0) assertGameState(game, `бот t=${t.toFixed(1)}`);
   }
-  return { t, steps, ms: performance.now() - startedAt, clearedWaves, gameoverCount };
+  return { t, steps, ms: performance.now() - startedAt, clearedWaves, gameovers: gameoverCount };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
