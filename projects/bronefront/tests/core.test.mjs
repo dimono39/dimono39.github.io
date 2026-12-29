@@ -2298,7 +2298,7 @@ test('миномёт: летит 1.45 с сквозь укрытия без пр
   assert.equal(pd.length, 1);
   assert.ok(Math.abs(pd[0].amount - 26) < 1e-9, `урон миномёта 26 (${pd[0].amount})`);
   assert.equal(pd[0].source, 'mortar');
-  assert.ok(Math.abs(p.damage - 26) < 1e-9);
+  assert.ok(Math.abs(m.damage - 26) < 1e-9, 'урон миномёта в снаряде = 26 (волна 1, veteran)');
   assert.ok(Math.abs(p.hp - 74) < 1e-9, `hp=${p.hp}`);
   assertGameState(game, 'миномёт');
 });
@@ -3228,10 +3228,10 @@ test('getSummary: поля, точность, время, доступность
   assert.equal(over[0].summary.shots, 3);
   assert.equal(over[0].summary.hits, 2);
   assert.equal(over[0].summary.accuracy, 67);
-  assert.equal(over[0].summary.kills, 2);
+  assert.equal(over[0].summary.kills, 3, 'e1, e2 и dummy');
   assert.equal(over[0].summary.bossKills, 0);
   assert.equal(over[0].summary.score, 576);
-  assert.equal(over[0].summary.maxCombo, 2);
+  assert.equal(over[0].summary.maxCombo, 3);
   assert.equal(over[0].summary.time, Math.round(game.stats.time));
   assert.equal(over[0].summary.tankId, 'strela');
   assert.equal(over[0].summary.difficultyId, 'veteran');
