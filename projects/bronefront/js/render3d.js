@@ -1190,8 +1190,8 @@ function createMaterials(tex) {
   return M;
 }
 
-const SUN_DIR_SKY = new THREE.Vector3(-0.36, 0.118, -0.925).normalize();
-const SUN_DIR_LIGHT = new THREE.Vector3(-0.42, 0.286, -0.86).normalize();
+const SUN_DIR_SKY = new THREE.Vector3(-0.288, 0.092, -0.953).normalize();
+const SUN_DIR_LIGHT = new THREE.Vector3(-0.288, 0.36, -0.888).normalize();
 
 /** Небесный купол: градиент заката, солнце с ореолом, процедурные облака. */
 function createSky() {
@@ -1263,18 +1263,18 @@ function createSky() {
 
         vec3 horizon = mix(uHorizonCool, uHorizonSun, sunSide);
         vec3 lowMid = mix(horizon, uMid, 0.55);
-        float t1 = smoothstep(0.0, 0.3, h);
-        float t2 = smoothstep(0.12, 0.85, h);
+        float t1 = smoothstep(0.0, 0.1, h);
+        float t2 = smoothstep(0.045, 0.32, h);
         vec3 col = mix(horizon, lowMid, t1);
         col = mix(col, uZenith, t2);
 
         // тёплое зарево у горизонта на стороне солнца
         float band = exp(-h * 9.0);
-        col += vec3(1.0, 0.45, 0.18) * band * pow(sunSide, 2.2) * 0.35;
+        col += vec3(1.0, 0.45, 0.18) * band * pow(sunSide, 2.2) * 0.5;
 
         float sd = max(dot(dir, uSunDir), 0.0);
-        col += vec3(1.0, 0.52, 0.22) * pow(sd, 9.0) * 0.5;
-        col += vec3(1.0, 0.68, 0.36) * pow(sd, 70.0) * 0.85;
+        col += vec3(1.0, 0.52, 0.22) * pow(sd, 9.0) * 0.62;
+        col += vec3(1.0, 0.68, 0.36) * pow(sd, 70.0) * 1.15;
         // солнечный диск
         float disc = smoothstep(0.99972, 0.99988, sd);
         col = mix(col, vec3(2.6, 2.05, 1.35), disc);
@@ -1284,8 +1284,8 @@ function createSky() {
         float n1 = fbm(vec2(uv.x * 0.9, uv.y * 2.6) + vec2(uTime * 0.004, 0.0));
         float n2 = fbm(vec2(uv.x * 1.9 + 4.1, uv.y * 4.8 - 1.2) + vec2(uTime * 0.006, 0.0));
         float n = n1 * 0.72 + n2 * 0.28;
-        float bandC = smoothstep(0.012, 0.1, h) * (1.0 - smoothstep(0.38, 0.78, h));
-        float cloud = smoothstep(0.47, 0.7, n) * bandC;
+        float bandC = smoothstep(0.01, 0.07, h) * (1.0 - smoothstep(0.22, 0.56, h));
+        float cloud = smoothstep(0.53, 0.74, n) * bandC;
         vec3 cloudDark = vec3(0.24, 0.2, 0.29);
         vec3 cloudLit = mix(vec3(0.95, 0.48, 0.32), vec3(1.6, 0.82, 0.42), sunSide);
         vec3 cloudCol = mix(cloudDark, cloudLit, 0.35 + 0.65 * sunSide);
@@ -1994,7 +1994,7 @@ function buildScenery(mats, tex) {
 
   // холмы: два слоя атмосферной перспективы
   const ridgeMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide });
-  const sunGap = Math.atan2(-0.925, -0.36);
+  const sunGap = Math.atan2(SUN_DIR_SKY.z, SUN_DIR_SKY.x);
   const farRidge = new THREE.Mesh(createRidgeGeometry({ radius: 4300, baseH: 64, amp: 330, seed: 2.3, top: 0xa2726c, bottom: 0x805b61, inner: 500, gapAngle: sunGap, gapWidth: 0.4, gapDepth: 0.72 }), ridgeMat);
   farRidge.renderOrder = -20;
   farRidge.frustumCulled = false;
@@ -4023,10 +4023,10 @@ export class Render3D {
     this.scene.add(this.sky.mesh);
 
     // --- свет: низкое солнце + прохладная заливка + тёплый контровой fill ---
-    this.hemi = new THREE.HemisphereLight(0xa9c1e0, 0x8a623b, 1.72);
+    this.hemi = new THREE.HemisphereLight(0x9fbde8, 0x5b4658, 1.66);
     this.scene.add(this.hemi);
 
-    this.sun = new THREE.DirectionalLight(0xffb463, 4.4);
+    this.sun = new THREE.DirectionalLight(0xffb463, 4.7);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.camera.left = -760;
@@ -4304,9 +4304,9 @@ export class Render3D {
       return { dist: 660, height: 350, lead: 102, fov: 61, targetY: 18, focusLead: 0.1 };
     }
     if (a < 1.32) {
-      return { dist: 478, height: 226, lead: 144, fov: 50, targetY: 24, focusLead: 0.14 };
+      return { dist: 470, height: 198, lead: 148, fov: 50, targetY: 22, focusLead: 0.14 };
     }
-    return { dist: 374, height: 163, lead: 158, fov: 45.5, targetY: 23, focusLead: 0.16 };
+    return { dist: 374, height: 138, lead: 156, fov: 45.5, targetY: 21, focusLead: 0.16 };
   }
 
   _placeShadow(cx, cz) {
@@ -5696,6 +5696,21 @@ export class Render3D {
     const ring = new THREE.Mesh(this._mortarRingGeo, ringMat);
     ring.renderOrder = 6;
     this.scene.add(ring);
+    const ringInnerMat = new THREE.MeshBasicMaterial({
+      color: 0xff8a3a, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending,
+      depthWrite: false, side: THREE.DoubleSide, toneMapped: true, fog: false
+    });
+    const ringInner = new THREE.Mesh(this._mortarRingGeo, ringInnerMat);
+    ringInner.renderOrder = 6;
+    this.scene.add(ringInner);
+    const targetMat = new THREE.SpriteMaterial({
+      map: this.tex.glow, color: 0xff5a2a, transparent: true, opacity: 0.4,
+      blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: true
+    });
+    const target = new THREE.Sprite(targetMat);
+    target.scale.setScalar(40);
+    target.renderOrder = 6;
+    this.scene.add(target);
 
     const N = 22;
     const arcGeo = new THREE.BufferGeometry();
@@ -5709,7 +5724,7 @@ export class Render3D {
     arc.renderOrder = 5;
     arc.visible = false;
     this.scene.add(arc);
-    return { kind: 'mortar', group, glow, glowMat: gmat, shadow, shadowMat, ring, ringMat, arc, arcGeo, arcMat, arcN: N, phase: Math.random() * TAU };
+    return { kind: 'mortar', group, glow, glowMat: gmat, shadow, shadowMat, ring, ringMat, ringInner, ringInnerMat, target, targetMat, arc, arcGeo, arcMat, arcN: N, phase: Math.random() * TAU };
   }
 
   _updateMortar(s, id, dt, time) {
@@ -5737,12 +5752,18 @@ export class Render3D {
     tr.shadowMat.opacity = 0.22 + 0.24 * t;
 
     const splash = finite(s.splash, 128);
-    const ringR = lerp(Math.max(26, splash * 0.34), splash, easeOutQuad(t));
+    // внешнее кольцо радиуса разлёта + растущее внутреннее кольцо-таймер + прицельная точка
+    const outerR = splash * (1.02 + 0.03 * Math.sin(time * 7 + tr.phase));
     tr.ring.position.set(tx, 1.0, tz);
-    tr.ring.scale.set(ringR, 1, ringR);
-    const blink = 0.72 + 0.28 * Math.sin(time * (8 + 11 * t) + tr.phase);
-    tr.ringMat.opacity = (0.34 + 0.58 * t) * blink;
-    tr.ring.visible = true;
+    tr.ring.scale.set(outerR, 1, outerR);
+    tr.ringMat.opacity = 0.3 + 0.24 * t + 0.08 * Math.sin(time * 9 + tr.phase);
+    const innerR = lerp(Math.max(16, splash * 0.14), splash, t);
+    tr.ringInner.position.set(tx, 1.1, tz);
+    tr.ringInner.scale.set(innerR, 1, innerR);
+    tr.ringInnerMat.opacity = 0.58 + 0.32 * Math.sin(time * (9 + 9 * t) + tr.phase);
+    tr.target.position.set(tx, 2.4, tz);
+    tr.target.scale.setScalar(38 + 12 * Math.sin(time * 8 + tr.phase));
+    tr.targetMat.opacity = 0.35 + 0.4 * t;
 
     // пунктирная парабола от старта к цели (уже пройденная часть — ярче)
     const N = tr.arcN;
@@ -5769,6 +5790,10 @@ export class Render3D {
       tr.shadowMat?.dispose();
       tr.ring?.removeFromParent();
       tr.ringMat?.dispose();
+      tr.ringInner?.removeFromParent();
+      tr.ringInnerMat?.dispose();
+      tr.target?.removeFromParent();
+      tr.targetMat?.dispose();
       tr.arc?.removeFromParent();
       tr.arcGeo?.dispose();
       tr.arcMat?.dispose();
@@ -6370,6 +6395,10 @@ export class Render3D {
           tr.shadowMat?.dispose();
           tr.ring?.removeFromParent();
           tr.ringMat?.dispose();
+          tr.ringInner?.removeFromParent();
+          tr.ringInnerMat?.dispose();
+          tr.target?.removeFromParent();
+          tr.targetMat?.dispose();
           tr.arc?.removeFromParent();
           tr.arcGeo?.dispose();
           tr.arcMat?.dispose();

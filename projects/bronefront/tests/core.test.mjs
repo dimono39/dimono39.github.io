@@ -3282,7 +3282,8 @@ test('debug-хуки: addScore, clearCooldowns, godMode, spawnPickup, spawnEnemy
   const e = game.debug.spawnEnemy('line', 1900, 1650);
   assert.ok(e);
   assert.equal(e.type, 'line');
-  assert.equal(e.id, 'enemy-' + (e.id.split('-')[1]) ? e.id : e.id, 'id строковый');
+  assert.equal(typeof e.id, 'string');
+  assert.ok(/^enemy-\d+$/.test(e.id), `id врага: ${e.id}`);
   assert.equal(events.filter((x) => x.type === 'enemy_spawned').length, 1);
   assert.equal(events.filter((x) => x.type === 'enemy_spawned')[0].id, e.id);
   assert.equal(events.filter((x) => x.type === 'enemy_spawned')[0].enemyType, 'line');
@@ -3386,4 +3387,356 @@ test('пауза: без вызова update состояние не меняе�
   assert.ok(game.stats.time >= t0 + 0.95, 'время боя идёт дальше');
   assert.equal(game.phase, 'playing');
   assertGameState(game, 'после паузы');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 34. Устойчивость ИИ: без застревания, дрожания и стрельбы сквозь стены
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('ИИ: волна 4 (8 врагов) — все выходят, подходят, стреляют, не застревают, не дрожат и не входят в укрытия', () => {
+  const { game, events } = makeGame({ seed: 7 });
+  game.start();
+  game.debug.godMode(true);
+  jumpToWave(game, 4);
+  const dt = DT;
+  const total = 8;
+  const anchor = new Map();
+  const still = new Map();
+  const maxStill = new Map();
+  const lastDir = new Map();
+  const reversals = new Map();
+  let minClear = Infinity;
+  let firstShotAt = null;
+  let maxAlive = 0;
+  const idleCtl = () => idle(game);
+
+  for (let i = 0; i < 60 * 40; i++) {
+    game.update(dt, idleCtl());
+    assert.equal(game.phase, 'playing', 'игрок бессмертен, волна идёт');
+    for (const e of game.enemies) {
+      if (!anchor.has(e.id)) {
+        anchor.set(e.id, { x: e.x, y: e.y });
+        still.set(e.id, 0);
+        maxStill.set(e.id, 0);
+      }
+      const a = anchor.get(e.id);
+      if (Math.hypot(e.x - a.x, e.y - a.y) >= 12) {
+        anchor.set(e.id, { x: e.x, y: e.y });
+        still.set(e.id, 0);
+      } else {
+        still.set(e.id, still.get(e.id) + dt);
+        maxStill.set(e.id, Math.max(maxStill.get(e.id), still.get(e.id)));
+      }
+      // «Дрожание»: резкая смена направления движения на противоположное при заметной скорости
+      const sp = Math.hypot(e.vx, e.vy);
+      if (sp > 25) {
+        const dir = { x: e.vx / sp, y: e.vy / sp };
+        const ld = lastDir.get(e.id);
+        if (ld && ld.x * dir.x + ld.y * dir.y < -0.3) reversals.set(e.id, (reversals.get(e.id) || 0) + 1);
+        lastDir.set(e.id, dir);
+      } else {
+        lastDir.delete(e.id);
+      }
+      for (const o of game.obstacles) {
+        if (!o.alive) continue;
+        minClear = Math.min(minClear, distPointAABB(e.x, e.y, o) - e.radius);
+      }
+    }
+    maxAlive = Math.max(maxAlive, game.enemies.length);
+    if (firstShotAt === null && events.some((e) => e.type === 'shot' && e.team === 'enemy')) firstShotAt = game.stats.time;
+    if (i % 30 === 0) assertGameState(game, `ИИ t=${game.stats.time.toFixed(1)}`);
+  }
+
+  assert.equal(maxAlive, total, 'вышли все 8 врагов волны 4');
+  assert.ok(firstShotAt !== null && firstShotAt < 9, `враги открыли огонь (t=${firstShotAt === null ? '—' : firstShotAt.toFixed(2)})`);
+  assert.ok(minClear >= -0.05, `враги не входят в укрытия (min clearance ${minClear.toFixed(3)})`);
+  for (const [id, v] of maxStill) assert.ok(v < 1.6, `враг ${id} не застревает: maxStill=${v.toFixed(2)} с`);
+  for (const [id, v] of reversals) assert.ok(v <= 4, `враг ${id} не дрожит: реверсов ${v}`);
+  // К концу боя все живые враги рядом с игроком — никто не застрял у ворот
+  assert.ok(game.enemies.length >= 1);
+  for (const e of game.enemies) {
+    const d = Math.hypot(e.x - game.player.x, e.y - game.player.y);
+    assert.ok(d < 800, `враг ${e.id} (${e.type}) держится рядом с игроком: ${d.toFixed(0)} ед.`);
+  }
+  // Стреляли разные типы, включая миномёт (навесом, без LOS)
+  const shooters = new Set(events.filter((e) => e.type === 'shot' && e.team === 'enemy').map((e) => e.ownerType));
+  assert.ok(shooters.has('scout') && shooters.has('line') && shooters.has('mortar'), `стреляли: ${[...shooters].join(',')}`);
+  const impacts = new Set(events.filter((e) => e.type === 'impact' && e.team === 'enemy').map((e) => e.kind));
+  assert.ok(impacts.has('shell') && impacts.has('mortar'), `типы вражеских взрывов: ${[...impacts].join(',')}`);
+  assertGameState(game, 'ИИ финал');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Бот для стресс-прогонов
+// ─────────────────────────────────────────────────────────────────────────────
+
+const BOT_PRIORITY = ['damage', 'reload', 'hull', 'splash', 'speed', 'repair', 'smoke'];
+
+/** Простой детерминированный бот: прицел с упреждением, стрейф, отталкивание от укрытий/баков/стен, дым вблизи. */
+function botControls(game) {
+  const p = game.player;
+  let target = null;
+  let best = Infinity;
+  for (const e of game.enemies) {
+    if (!e.alive) continue;
+    let d = Math.hypot(e.x - p.x, e.y - p.y);
+    if (e.boss) d -= 150; // босс в приоритете
+    if (d < best) {
+      best = d;
+      target = e;
+    }
+  }
+  const aim = target
+    ? { x: target.x + target.vx * 0.1, y: target.y + target.vy * 0.1 }
+    : { x: p.x + Math.cos(p.turretAngle) * 300, y: p.y + Math.sin(p.turretAngle) * 300 };
+  let mx = 0;
+  let my = 0;
+  if (target) {
+    const dx = target.x - p.x;
+    const dy = target.y - p.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const sign = Math.floor(game.stats.time / 7) % 2 === 0 ? 1 : -1;
+    const radial = d < 330 ? -0.9 : d > 540 ? 0.9 : 0;
+    mx = (-dy / d) * sign * 0.8 + (dx / d) * radial;
+    my = (dx / d) * sign * 0.8 + (dy / d) * radial;
+  } else {
+    mx = (1200 - p.x) / 500;
+    my = (1100 - p.y) / 500;
+  }
+  const repel = (x, y, rad, w) => {
+    const dx = p.x - x;
+    const dy = p.y - y;
+    const d = Math.hypot(dx, dy) || 1;
+    if (d < rad) {
+      const k = ((rad - d) / rad) * w;
+      mx += (dx / d) * k;
+      my += (dy / d) * k;
+    }
+  };
+  for (const o of game.obstacles) {
+    if (!o.alive) continue;
+    if (o.type === 'barrel') repel(o.x, o.y, 240, 3.2);
+    else repel(o.x, o.y, Math.max(o.w, o.h) / 2 + 120, 1.8);
+  }
+  repel(1200, 900, 240, 1.0);
+  if (p.x < 190) mx += (190 - p.x) / 100;
+  if (p.x > 2210) mx -= (p.x - 2210) / 100;
+  if (p.y < 190) my += (190 - p.y) / 100;
+  if (p.y > 1610) my -= (p.y - 1610) / 100;
+  const ml = Math.hypot(mx, my);
+  if (ml > 1e-6) {
+    mx /= ml;
+    my /= ml;
+  } else {
+    mx = 0;
+    my = 0;
+  }
+  return { move: { x: mx, y: my }, aim, fire: true, smoke: best < 300 };
+}
+
+/** Прогнать бота на игре: выбирает улучшения, стреляет, движется; проверяет инварианты каждые 0.1 с. */
+function playBot(ctx, { seconds, god = true }) {
+  const { game, events } = ctx;
+  game.start();
+  if (god) game.debug.godMode(true);
+  const startedAt = performance.now();
+  let t = 0;
+  let steps = 0;
+  const clearedWaves = [];
+  let gameoverCount = 0;
+  while (t < seconds) {
+    if (game.phase === 'choice') {
+      clearedWaves.push(game.wave);
+      const choices = game.upgradeChoices;
+      let pick = choices[0];
+      for (const id of BOT_PRIORITY) {
+        if (choices.includes(id) && game.player.stacks[id] < UPGRADES[id].max) {
+          pick = id;
+          break;
+        }
+      }
+      assert.ok(pick, 'в choice должен быть хотя бы один вариант улучшения');
+      assert.equal(game.chooseUpgrade(pick), true, `бот не смог выбрать ${pick}`);
+      continue;
+    }
+    if (game.phase === 'gameover') {
+      gameoverCount = events.filter((e) => e.type === 'gameover').length;
+      break;
+    }
+    game.update(DT, botControls(game));
+    t += DT;
+    steps += 1;
+    if (steps % 6 === 0) assertGameState(game, `бот t=${t.toFixed(1)}`);
+  }
+  return { t, steps, ms: performance.now() - startedAt, clearedWaves, gameoverCount };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 35. Все типы событий и агрегатная согласованность
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('события: все 20 типов встречаются; счётчики согласованы со stats; hit/impact предшествуют смертям и разрушениям', () => {
+  const seen = new Set();
+  const collect = (evs) => {
+    for (const e of evs) seen.add(e.type);
+  };
+
+  // (A) Бот с godMode: волны 1–6, босс 5 (фазы, зарядка, залп), улучшения, дым, баки
+  {
+    const ctx = makeGame({ seed: 7 });
+    const res = playBot(ctx, { seconds: 150, god: true });
+    const { game, events } = ctx;
+    collect(events);
+    assert.ok(res.clearedWaves.length >= 5, `бот зачистил ${res.clearedWaves.length} волн`);
+    assert.ok(game.stats.bossKills >= 1, 'босс 5-й волны побеждён');
+    assert.equal(events.filter((e) => e.type === 'shot' && e.team === 'player').length, game.stats.shots, 'shot(player) === stats.shots');
+    assert.equal(events.filter((e) => e.type === 'enemy_destroyed').length, game.stats.kills, 'enemy_destroyed === stats.kills');
+    assert.equal(events.filter((e) => e.type === 'enemy_destroyed' && e.boss).length, game.stats.bossKills, 'убитые боссы === stats.bossKills');
+    assert.ok(game.stats.hits <= game.stats.shots);
+    assert.equal(events.filter((e) => e.type === 'wave_clear').length, events.filter((e) => e.type === 'upgrade_offer').length, 'каждой зачистке — предложение улучшения');
+    assert.ok(events.some((e) => e.type === 'enemy_spawned' && e.boss) && events.some((e) => e.type === 'boss_phase' && e.phase === 2) && events.some((e) => e.type === 'boss_charge') && events.some((e) => e.type === 'boss_volley'));
+    // Порядок: hit раньше смерти/разрушения; impact после shot (или после разрушения бака); offer после clear; chosen после offer; wave_start после chosen
+    events.forEach((e, i) => {
+      if (e.type === 'enemy_destroyed') {
+        assert.ok(events.slice(0, i).some((x) => x.type === 'hit' && x.target === 'enemy' && x.id === e.id), `hit перед enemy_destroyed ${e.id}`);
+      }
+      if (e.type === 'obstacle_destroyed') {
+        assert.ok(events.slice(0, i).some((x) => x.type === 'hit' && x.target === 'obstacle' && x.id === e.id), `hit перед obstacle_destroyed ${e.id}`);
+      }
+      if (e.type === 'impact') {
+        if (e.kind === 'barrel') {
+          assert.ok(events.slice(0, i).some((x) => x.type === 'obstacle_destroyed' && x.obstacleType === 'barrel'), 'impact(barrel) после obstacle_destroyed бака');
+        } else {
+          assert.ok(events.slice(0, i).some((x) => x.type === 'shot'), 'impact после shot');
+        }
+      }
+      if (e.type === 'upgrade_offer') {
+        assert.ok(events.slice(0, i).some((x) => x.type === 'wave_clear' && x.wave === e.wave), 'upgrade_offer после wave_clear');
+      }
+      if (e.type === 'upgrade_chosen') {
+        assert.ok(events.slice(0, i).some((x) => x.type === 'upgrade_offer'), 'upgrade_chosen после upgrade_offer');
+      }
+      if (e.type === 'wave_start' && e.wave > 1) {
+        assert.ok(events.slice(0, i).some((x) => x.type === 'upgrade_chosen'), 'wave_start(wave>1) после upgrade_chosen');
+      }
+    });
+  }
+
+  // (B) Бот без godMode: игрок получает урон и погибает
+  {
+    const ctx = makeGame({ seed: 7 });
+    playBot(ctx, { seconds: 120, god: false });
+    if (ctx.game.phase === 'playing') ctx.game.debug.damagePlayer(100000);
+    collect(ctx.events);
+    assert.equal(ctx.events.filter((e) => e.type === 'gameover').length, 1, 'ровно один gameover');
+    assert.equal(ctx.events.filter((e) => e.type === 'player_died').length, 1);
+    assert.ok(ctx.events.some((e) => e.type === 'player_damaged'));
+    const iDied = ctx.events.findIndex((e) => e.type === 'player_died');
+    const iOver = ctx.events.findIndex((e) => e.type === 'gameover');
+    const iLastDmg = ctx.events.map((e) => e.type).lastIndexOf('player_damaged');
+    assert.ok(iLastDmg >= 0 && iLastDmg < iDied && iDied < iOver, 'player_damaged → player_died → gameover');
+    assert.equal(ctx.game.phase, 'gameover');
+  }
+
+  // (C) Подбор бонуса
+  {
+    const ctx = cleanArena({ seed: 82 });
+    frozenEnemy(ctx.game, 'scout', 2260, 1720);
+    ctx.game.debug.spawnPickup('repair');
+    runFor(ctx.game, 0.5, idle(ctx.game));
+    collect(ctx.events);
+    assert.equal(ctx.events.filter((e) => e.type === 'pickup_collected').length, 1);
+  }
+
+  const missing = EVENT_TYPES.filter((t) => !seen.has(t));
+  assert.deepEqual(missing, [], `не встретились события: ${missing.join(', ')}`);
+  assert.deepEqual([...seen].sort(), EVENT_TYPES.slice().sort());
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 36. Стресс-прогон ботом: несколько волн + босс
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('стресс: бот с godMode проходит 8+ волн (включая босса 5) без исключений, NaN, зависаний, пересечений', () => {
+  const ctx = makeGame({ seed: 11 });
+  const { game, events } = ctx;
+  const res = playBot(ctx, { seconds: 235, god: true });
+  assert.equal(game.phase, 'playing', 'стресс-прогон продолжается (godMode)');
+  assert.equal(res.gameovers, 0);
+  assert.ok(game.wave >= 8, `бот дошёл до волны ${game.wave} (ожидалось ≥ 8)`);
+  assert.ok(game.stats.bossKills >= 1, 'босс волны 5 побеждён');
+  assert.ok(game.stats.kills >= 40, `убито врагов: ${game.stats.kills}`);
+  assert.ok(res.clearedWaves.length >= 7, `зачищено волн: ${res.clearedWaves.length}`);
+  assert.ok(events.filter((e) => e.type === 'wave_clear').length >= 7);
+  assert.ok(events.some((e) => e.type === 'boss_charge' && Math.abs(e.duration - 0.95) < 1e-9));
+  assert.ok(events.some((e) => e.type === 'boss_volley'));
+  assert.ok(events.some((e) => e.type === 'boss_phase' && e.phase === 2));
+  assert.ok(events.some((e) => e.type === 'obstacle_destroyed'));
+  assert.ok(events.some((e) => e.type === 'pickup_collected'));
+  assert.ok(events.some((e) => e.type === 'smoke_used'));
+  assert.ok(game.stats.maxCombo >= 3);
+  assert.ok(game.stats.hits > 0 && game.stats.hits <= game.stats.shots);
+  assert.ok(game.stats.shots === events.filter((e) => e.type === 'shot' && e.team === 'player').length, 'счётчик выстрелов совпадает с событиями');
+  assert.ok(res.ms < 20000, `235 с симуляции заняли ${res.ms.toFixed(0)} мс — слишком медленно`);
+  assertGameState(game, 'стресс (god)');
+  console.log(`[stress][god] симуляция ${res.t.toFixed(0)} с за ${res.ms.toFixed(0)} мс, ${res.steps} шагов, волна ${game.wave}, убито ${game.stats.kills}, счёт ${game.stats.score}, боссов ${game.stats.bossKills}`);
+});
+
+test('стресс: бот без godMode — игрок получает урон/погибает; нет NaN, исключений и лишних gameover', () => {
+  const ctx = makeGame({ seed: 7 });
+  const { game, events } = ctx;
+  const res = playBot(ctx, { seconds: 100, god: false });
+  assert.ok(['playing', 'gameover'].includes(game.phase));
+  assert.ok(game.wave >= 2, `бот дошёл до волны ${game.wave}`);
+  assert.ok(game.stats.kills >= 5, `убито врагов: ${game.stats.kills}`);
+  assert.ok(game.stats.time > 10);
+  const overs = events.filter((e) => e.type === 'gameover');
+  assert.ok(overs.length <= 1, 'gameover не больше одного');
+  assert.ok(events.some((e) => e.type === 'player_damaged'), 'игрок получал урон');
+  if (game.phase === 'gameover') {
+    assert.equal(overs.length, 1);
+    assert.equal(game.player.alive, false);
+    assert.equal(game.player.hp, 0);
+    assert.deepEqual(overs[0].summary, game.getSummary());
+    assert.ok(events.some((e) => e.type === 'player_died'));
+    // После gameover update — no-op
+    const evN = events.length;
+    const tm = game.stats.time;
+    game.update(1, botControls(game));
+    assert.equal(events.length, evN);
+    assert.equal(game.stats.time, tm);
+  } else {
+    assert.equal(overs.length, 0);
+  }
+  assert.ok(res.ms < 20000, `прогон занял ${res.ms.toFixed(0)} мс`);
+  assertGameState(game, 'стресс (без god)');
+  console.log(`[stress][no-god] симуляция ${res.t.toFixed(1)} с за ${res.ms.toFixed(0)} мс, финал: ${game.phase}, волна ${game.wave}, убито ${game.stats.kills}, счёт ${game.stats.score}`);
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 37. Производительность
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('производительность: волна 9 (12 врагов, 13+ тел) — среднее время update в разумных пределах', () => {
+  const ctx = makeGame({ seed: 33 });
+  const { game } = ctx;
+  game.start();
+  game.debug.godMode(true);
+  jumpToWave(game, 9);
+  runFor(game, 11.2, idle(game)); // все 12 врагов успевают выйти (последний на 10.72 с)
+  const aliveBefore = game.enemies.length;
+  assert.ok(aliveBefore >= 10, `на волне 9 в бою ${aliveBefore} врагов (ожидалось ≥ 10)`);
+  const t0 = performance.now();
+  let n = 0;
+  for (let i = 0; i < 300 && game.phase === 'playing'; i++) {
+    game.update(DT, botControls(game));
+    n += 1;
+  }
+  const ms = performance.now() - t0;
+  const per = ms / n;
+  assert.ok(n >= 250, `сделано шагов: ${n}`);
+  assert.ok(per < 4, `среднее время шага ${per.toFixed(3)} мс — слишком много для 60 fps`);
+  assert.ok(Number.isFinite(per));
+  assertGameState(game, 'производительность');
+  console.log(`[perf] волна 9: ${aliveBefore} врагов, ${n} шагов, ${ms.toFixed(1)} мс всего, ${per.toFixed(3)} мс/шаг`);
 });
