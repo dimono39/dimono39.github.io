@@ -5686,7 +5686,7 @@ Object.assign(Render2D.prototype, {
     // название типа
     if (showTag) {
       const name = (e.def && e.def.name) || (ENEMIES[e.type] && ENEMIES[e.type].name) || '';
-      if (name) {
+      if (name && x > 44 && x < this._w - 44) {
         ctx.font = `600 9px ${F_DISPLAY}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'alphabetic';
@@ -5809,7 +5809,8 @@ Object.assign(Render2D.prototype, {
       const t = this.texts[i];
       const k = clamp(t.age / t.life, 0, 1);
       const pos = this._screenPos(t.x, t.y);
-      const yy = pos.y - (t.rise ?? 24) * easeOut(k);
+      const px = clamp(pos.x, 46, this._w - 46);
+      const yy = clamp(pos.y - (t.rise ?? 24) * easeOut(k), 22, this._h - 22);
       const alpha = t.age < 0.08 ? t.age / 0.08 : k > 0.68 ? Math.max(0, 1 - (k - 0.68) / 0.32) : 1;
       ctx.save();
       ctx.globalAlpha = clamp(alpha * (t.alpha ?? 1), 0, 1);
@@ -5818,7 +5819,7 @@ Object.assign(Render2D.prototype, {
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
       ctx.lineWidth = t.dark ? 3.2 : 3.8;
-      spacedDraw(ctx, t.text, pos.x, yy, t.spacing ?? 1.2, 'center', t.dark ? 'rgba(238,231,212,0.9)' : 'rgba(22,20,15,0.74)', t.dark ? 3.2 : 3.8, t.color || '#fff2d8');
+      spacedDraw(ctx, t.text, px, yy, t.spacing ?? 1.2, 'center', t.dark ? 'rgba(238,231,212,0.9)' : 'rgba(22,20,15,0.74)', t.dark ? 3.2 : 3.8, t.color || '#fff2d8');
       ctx.restore();
     }
   },

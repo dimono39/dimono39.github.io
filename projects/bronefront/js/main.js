@@ -211,7 +211,8 @@ function cacheElements() {
     'pauseHpText', 'pauseHpFill', 'upgradeDialog', 'upgradeWave', 'upgradeWaveName',
     'upgradeScore', 'upgradeCards', 'upgradePauseBtn', 'gameoverDialog', 'goSub', 'goModeChip',
     'goScore', 'goRecord', 'goBest', 'goWave', 'goKills', 'goAccuracy', 'goTime', 'goCombo',
-    'goBossKills', 'btnAgain', 'btnOtherMode', 'btnGoMenu', 'toast', 'mode3dUnavailable'
+    'goBossKills', 'btnAgain', 'btnOtherMode', 'btnGoMenu', 'toast', 'mode3dUnavailable',
+    'btnBriefingHelp'
   ];
   for (const id of ids) els[id] = $(id);
   els.best = document.querySelector('.best');
@@ -619,6 +620,7 @@ function setupDialogs() {
   els.btnGoMenu.addEventListener('click', () => exitToMenu());
 
   els.btnHelp.addEventListener('click', () => openMenuDialog(els.helpDialog));
+  if (els.btnBriefingHelp) els.btnBriefingHelp.addEventListener('click', () => openMenuDialog(els.helpDialog));
   els.btnSettings.addEventListener('click', () => openMenuDialog(els.settingsDialog));
 
   els.btnPause.addEventListener('click', () => openPause());
@@ -1405,11 +1407,11 @@ function loop(now) {
           const dir = sanitizeMove(run.view.mapMove({ x: stick.x, y: stick.y }));
           const len = Math.hypot(dir.x, dir.y) || 1;
           aim = { x: p.x + (dir.x / len) * 430, y: p.y + (dir.y / len) * 430 };
-        } else if (document.body.classList.contains('is-touch') && state.lastAim) {
-          aim = state.lastAim;
-        } else {
+        } else if (pointer.known) {
           const hit = run.view.screenToWorld(pointer.x, pointer.y, g);
           if (hit && Number.isFinite(hit.x) && Number.isFinite(hit.y)) aim = hit;
+        } else if (state.lastAim) {
+          aim = state.lastAim;
         }
         if (!aim || !Number.isFinite(aim.x) || !Number.isFinite(aim.y)) {
           aim = { x: p.x + Math.cos(p.angle || 0) * 400, y: p.y + Math.sin(p.angle || 0) * 400 };
