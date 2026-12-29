@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Конструктор характеристик: готовые шаблоны для военкомата, работы и учёбы. Шапка справа «По месту требования», живой предпросмотр A4, скачивание DOCX и печать в PDF.">
+  <meta name="theme-color" content="#f1ece1">
+  <title>Характеристика — конструктор документов</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#formPane">Перейти к форме</a>
+
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner">
+      <a class="brand" href="./" aria-label="Характеристика — конструктор документов">
+        <span class="brand-mark" aria-hidden="true">Х</span>
+        <span class="brand-text">
+          <span class="brand-name">Характеристика</span>
+          <span class="brand-sub">конструктор документов</span>
+        </span>
+      </a>
+      <div class="header-actions">
+        <span class="save-state" id="saveState" title="Черновик автоматически сохраняется в вашем браузере">
+          <span class="save-dot" aria-hidden="true"></span>
+          <span id="saveLabel">Черновик сохранён</span>
+        </span>
+        <button type="button" class="btn btn-ghost" id="demoBtn">Пример</button>
+        <button type="button" class="btn btn-ghost btn-ghost-danger" id="clearBtn">Очистить</button>
+        <a class="back-link" href="../../">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          <span class="back-link-text">Все проекты</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="hero" aria-labelledby="pageTitle">
+      <div class="hero-copy">
+        <p class="eyebrow">Шаблоны документов · без регистрации</p>
+        <h1 id="pageTitle">Характеристика <em>без рутины.</em></h1>
+        <p class="hero-lead">Четыре готовых шаблона, живые формулировки и аккуратный лист A4. Заполните форму — документ соберётся сам. Останется скачать его в Word или распечатать в PDF.</p>
+      </div>
+      <ul class="hero-facts" aria-label="Коротко о возможностях">
+        <li><span class="fact-kicker">01</span><span><b>Шапка справа</b>«По месту требования» или конкретный адресат</span></li>
+        <li><span class="fact-kicker">02</span><span><b>Живой предпросмотр</b>лист A4 меняется на глазах</span></li>
+        <li><span class="fact-kicker">03</span><span><b>DOCX и печать</b>Word, PDF или копия текста</span></li>
+      </ul>
+    </section>
+
+    <div class="workspace">
+      <div class="mobile-tabs" role="tablist" aria-label="Разделы конструктора">
+        <button type="button" class="mobile-tab is-active" id="tabForm" role="tab" aria-selected="true" aria-controls="formPane">Заполнить</button>
+        <button type="button" class="mobile-tab" id="tabPreview" role="tab" aria-selected="false" aria-controls="previewPane">Документ</button>
+      </div>
+
+      <section class="form-pane" id="formPane" aria-label="Форма документа">
+        <!-- 01. Шаблон -->
+        <section class="panel" data-panel="template">
+          <div class="section-head">
+            <span class="step" aria-hidden="true">01</span>
+            <div class="section-title">
+              <h2>Шаблон документа</h2>
+              <p class="section-note">Выберите ситуацию — набор полей и формулировок подстроится.</p>
+            </div>
+          </div>
+
+          <div class="template-grid" role="radiogroup" aria-label="Шаблон документа">
+            <label class="template-card" data-template-card="military">
+              <input class="sr-only" type="radio" name="template" value="military">
+              <span class="template-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 3 5 6v5.4c0 4.3 2.9 7.6 7 9.6 4.1-2 7-5.3 7-9.6V6l-7-3Z"/><path d="m12 7.4 1.2 2.5 2.75.33-2.04 1.86.57 2.72L12 13.45l-2.48 1.36.57-2.72-2.04-1.86 2.75-.33L12 7.4Z"/></svg>
+              </span>
+              <span class="template-copy">
+                <span class="template-name">Военкомат</span>
+                <span class="template-hint">для военного комиссариата</span>
+              </span>
+            </label>
+            <label class="template-card" data-template-card="work">
+              <input class="sr-only" type="radio" name="template" value="work">
+              <span class="template-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="3" y="7.5" width="18" height="12" rx="2"/><path d="M8.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5M3 12.5h18M10 12.5v2h4v-2"/></svg>
+              </span>
+              <span class="template-copy">
+                <span class="template-name">Работа</span>
+                <span class="template-hint">с места работы</span>
+              </span>
+            </label>
+            <label class="template-card" data-template-card="study">
+              <input class="sr-only" type="radio" name="template" value="study">
+              <span class="template-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="m2.5 9.5 9.5-5 9.5 5-9.5 5-9.5-5Z"/><path d="M6.5 12v4.2c0 1.7 2.5 3 5.5 3s5.5-1.3 5.5-3V12M21.5 9.5v5"/></svg>
+              </span>
+              <span class="template-copy">
+                <span class="template-name">Учёба</span>
+                <span class="template-hint">из школы или вуза</span>
+              </span>
+            </label>
+            <label class="template-card" data-template-card="universal">
+              <input class="sr-only" type="radio" name="template" value="universal">
+              <span class="template-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M7 3.5h6.8L18 7.7V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M13.8 3.5V8H18M8.7 12h6.6M8.7 15.5h6.6"/></svg>
+              </span>
+              <span class="template-copy">
+                <span class="template-name">Универсальный</span>
+                <span class="template-hint">по месту требования</span>
+              </span>
+            </label>
+          </div>
+
+          <div class="role-wrap" id="roleWrap" hidden>
+            <span class="field-label" id="roleLabel">Ситуация</span>
+            <div class="segmented" role="radiogroup" aria-labelledby="roleLabel">
+              <label class="seg-option" data-role-option="student">
+                <input class="sr-only" type="radio" name="role" value="student">
+                <span>Учёба</span>
+              </label>
+              <label class="seg-option" data-role-option="employee">
+                <input class="sr-only" type="radio" name="role" value="employee">
+                <span>Работа</span>
+              </label>
+            </div>
+            <p class="hint hint-inline">От ситуации зависят формулировки и подписи к полям.</p>
+          </div>
+        </section>
+
+        <!-- 02. Шапка -->
+        <section class="panel" data-panel="addressee">
+          <div class="section-head">
+            <span class="step" aria-hidden="true">02</span>
+            <div class="section-title">
+              <h2>Шапка справа</h2>
+              <p class="section-note">Адресат печатается в правом верхнем углу листа.</p>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="addressee">Кому адресована характеристика</label>
+            <div class="preset-row" id="addresseePresets" aria-label="Быстрый выбор адресата"></div>
+            <textarea id="addressee" rows="3" placeholder="По месту требования" spellcheck="false"></textarea>
+            <p class="hint">Если точный адресат не указан, оставьте «По месту требования». Можно написать военкомат, отдел кадров или другое учреждение.</p>
+          </div>
+        </section>
+
+        <!-- 03. Кому выдан -->
+        <section class="panel" data-panel="person">
+          <div class="section-head">
+            <span class="step" aria-hidden="true">03</span>
+            <div class="section-title">
+              <h2>Кому выдан документ</h2>
+              <p class="section-note">Эти данные попадут в заголовок «на …» и вводную часть.</p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="fullName">ФИО <span class="req" aria-label="обязательное поле">*</span></label>
+            <input id="fullName" type="text" placeholder="Иванов Иван Иванович" autocomplete="off" spellcheck="false" maxlength="160">
+            <p class="hint">В именительном падеже, в порядке: фамилия, имя, отчество.</p>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label class="field-label" for="nameGenitive">ФИО в родительном падеже <span class="optional" id="nameGenState">подставляется само</span></label>
+              <button type="button" class="text-btn" id="nameAutoBtn" hidden>Вернуть авто</button>
+            </div>
+            <input id="nameGenitive" type="text" placeholder="Иванова Ивана Ивановича" autocomplete="off" spellcheck="false" maxlength="160">
+            <p class="hint">Нужно для строки «на …». Проверьте окончание и при необходимости поправьте вручную.</p>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <span class="field-label" id="genderLabel">Пол</span>
+              <div class="segmented segmented-compact" role="radiogroup" aria-labelledby="genderLabel">
+                <label class="seg-option" data-gender-option="m">
+                  <input class="sr-only" type="radio" name="gender" value="m">
+                  <span>Мужской</span>
+                </label>
+                <label class="seg-option" data-gender-option="f">
+                  <input class="sr-only" type="radio" name="gender" value="f">
+                  <span>Женский</span>
+                </label>
+              </div>
+              <p class="hint">Подставляется по отчеству — можно поменять вручную.</p>
+            </div>
+            <div class="field">
+              <label class="field-label" for="birthDate">Дата рождения <span class="optional">необязательно</span></label>
+              <input id="birthDate" type="date">
+            </div>
+          </div>
+        </section>
+
+        <!-- 04. Место учёбы / работы -->
+        <section class="panel" data-panel="place">
+          <div class="section-head">
+            <span class="step" aria-hidden="true">04</span>
+            <div class="section-title">
+              <h2 id="placeHeading">Место учёбы</h2>
+              <p class="section-note" id="placeNote">Укажите учебное заведение, класс или курс и период обучения.</p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="org"><span id="orgLabel">Учебное заведение</span> <span class="req" aria-label="обязательное поле">*</span></label>
+            <input id="org" type="text" placeholder="МБОУ «Рудновская основная общеобразовательная школа»" autocomplete="off" spellcheck="false" maxlength="220">
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="position"><span id="positionLabel">Класс, курс или группа</span> <span class="req" aria-label="обязательное поле">*</span></label>
+            <input id="position" type="text" placeholder="9 класс" autocomplete="off" spellcheck="false" maxlength="160">
+            <p class="hint" id="positionHint">Например: «9 класс», «2 курс» или «группа Т-21».</p>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Период <span class="optional">необязательно</span></span>
+            <div class="period-row">
+              <div class="mini-field">
+                <label for="periodFrom">С</label>
+                <input id="periodFrom" type="month">
+              </div>
+              <div class="mini-field">
+                <label for="periodTo">По</label>
+                <input id="periodTo" type="month">
+              </div>
+            </div>
+            <label class="check check-period" for="present">
+              <input type="checkbox" id="present" checked>
+              <span class="check-box" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="m2.3 6.3 2.3 2.3 5-5.1"/></svg></span>
+              <span>По настоящее время</span>
+            </label>
+            <p class="hint hint-error" id="periodError" hidden>Дата окончания раньше даты начала — проверьте период.</p>
+            <p class="hint" id="pastHint" hidden>Текст соберётся в прошедшем времени. Проверьте формулировки в полях «Достижения», «Спорт» и «Дополнительные сведения».</p>
+            <p class="hint">Месяц и год. Если оставить период пустым, он не попадёт в текст.</p>
+          </div>
+        </section>
+
+        <!-- 05. Содержание -->
+        <section class="panel" data-panel="content">
+          <div class="section-head">
+            <span class="step" aria-hidden="true">05</span>
+            <div class="section-title">
+              <h2>Содержание</h2>
+              <p class="section-note">Выберите готовые формулировки. Свои детали добавьте внизу — каждая строка станет отдельным абзацем.</p>
+            </div>
+          </div>
+
+          <div class="form-grid form-grid-2">
+            <div class="field">
+              <label class="field-label" for="performance" id="performanceLabel">Успеваемость</label>
+              <select id="performance"></select>
+            </div>
+            <div class="field">
+              <label class="field-label" for="discipline">Дисциплина</label>
+              <select id="discipline">
+                <option value="good">Нарушений не имеет</option>
+                <option value="minor">Отдельные замечания</option>
+                <option value="omit">Не указывать</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label" for="team">Отношения в коллективе</label>
+              <select id="team">
+                <option value="respected">Пользуется уважением</option>
+                <option value="even">Ровные, доброжелательные</option>
+                <option value="solitary">Держится обособленно</option>
+                <option value="omit">Не указывать</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label" for="activity">Общественная активность</label>
+              <select id="activity">
+                <option value="active">Активная</option>
+                <option value="sometimes">По мере возможности</option>
+                <option value="episodic">Эпизодическая</option>
+                <option value="omit">Не указывать</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="achievements" id="achievementsLabel">Достижения и увлечения <span class="optional">необязательно</span></label>
+            <textarea id="achievements" rows="2" placeholder="призёр муниципального этапа олимпиады по математике; увлекается робототехникой и шахматами" spellcheck="false" maxlength="600"></textarea>
+            <p class="hint" id="achievementsHint">Можно перечислить через запятую или точку с запятой.</p>
+          </div>
+
+          <div class="field">
+            <span class="field-label" id="traitsLabel">Личные качества</span>
+            <div class="chips" id="traitsWrap" role="group" aria-labelledby="traitsLabel"></div>
+            <p class="hint">Можно выбрать несколько. В тексте они превратятся в «Обладает такими качествами, как …».</p>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="extra">Дополнительные сведения <span class="optional">необязательно</span></label>
+            <textarea id="extra" rows="3" placeholder="Воспитывается в полной семье, отношения с родителями доброжелательные.&#10;Каждая строка — отдельный абзац." spellcheck="false" maxlength="1500"></textarea>
+            <p class="hint">Например, о семье, наградах, увлечениях или особых обстоятельствах. Каждая строка — отдельный абзац.</p>
+          </div>
+
+          <div class="typical">
+            <span class="field-label">Типовые фразы</span>
+            <div class="check-list">
+              <label class="check" for="noBadHabits">
+                <input type="checkbox" id="noBadHabits">
+                <span class="check-box" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="m2.3 6.3 2.3 2.3 5-5.1"/></svg></span>
+                <span>Вредных привычек не имеет</span>
+              </label>
+              <label class="check" for="noRecord" id="noRecordWrap">
+                <input type="checkbox" id="noRecord">
+                <span class="check-box" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="m2.3 6.3 2.3 2.3 5-5.1"/></svg></span>
+                <span>К уголовной и административной ответственности не привлекался(ась)</span>
+              </label>
+              <label class="check" for="noPdn" id="noPdnWrap">
+                <input type="checkbox" id="noPdn">
+                <span class="check-box" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="m2.3 6.3 2.3 2.3 5-5.1"/></svg></span>
+                <span>На учёте в комиссии по делам несовершеннолетних не состоит</span>
+              </label>
+            </div>
+            <p class="hint">Отмечайте только то, что соответствует фактам и подтверждается документами.</p>
+          </div>
+        </section>
+
+        <!-- Военкомат -->
+        <section class="panel panel-military" id="militaryPanel" data-panel="military">
+          <div class="section-head">
+            <span class="step step-accent" aria-hidden="true">★</span>
+            <div class="section-title">
+              <h2>Для военкомата</h2>
+              <p class="section-note">Дополнительные сведения, которые обычно включают в характеристику для военного комиссариата.</p>
+            </div>
+          </div>
+
+          <div class="form-grid form-grid-2">
+            <div class="field">
+              <label class="field-label" for="health">Пропуски по состоянию здоровья</label>
+              <select id="health">
+                <option value="none">Не имеет пропусков по болезни</option>
+                <option value="minor">Есть отдельные пропуски по болезни</option>
+                <option value="omit">Не указывать</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label" for="sports">Физподготовка и спорт</label>
+              <select id="sports">
+                <option value="good">Хорошая — регулярно занимается спортом</option>
+                <option value="satisfactory">Удовлетворительная — физкультура и соревнования</option>
+                <option value="basic">Базовая — в рамках программы</option>
+                <option value="omit">Не указывать</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="sportsInfo">Секции и спортивные достижения <span class="optional">необязательно</span></label>
+            <input id="sportsInfo" type="text" placeholder="посещает секцию самбо, имеет II юношеский разряд" autocomplete="off" spellcheck="false" maxlength="220">
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="militaryAttitude">Отношение к военной службе</label>
+            <select id="militaryAttitude">
+              <option value="positive">Положительное — осознаёт долг, готов к службе</option>
+              <option value="interested">Проявляет интерес к военному делу</option>
+              <option value="neutral">Нейтральное — решение не сформировано</option>
+              <option value="omit">Не указывать</option>
+            </select>
+          </div>
+
+          <p class="note note-warn">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.2"/></svg>
+            <span>Сведения о здоровье и физической подготовке не являются заключением врачебной комиссии. Не указывайте диагнозы и категорию годности — только факты, которые можете подтвердить.</span>
+          </p>
+        </section>
+
+        <!-- Подпись -->
+        <section class="panel" data-panel="signature">
+          <div class="section-head">
+            <span class="step" aria-hidden="true">06</span>
+            <div class="section-title">
+              <h2>Подпись и дата</h2>
+              <p class="section-note">Строка подписи, место для печати и дата внизу листа. Подписанта можно не указывать — останется место для ручной подписи.</p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="signerPosition">Должность подписанта <span class="optional">необязательно</span></label>
+            <input id="signerPosition" type="text" placeholder="Директор МБОУ «Рудновская ООШ»" autocomplete="off" spellcheck="false" maxlength="220">
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="signerName">ФИО подписанта <span class="optional">необязательно</span></label>
+            <input id="signerName" type="text" placeholder="Иванов Иван Иванович" autocomplete="off" spellcheck="false" maxlength="160">
+            <p class="hint">Фамилия, имя, отчество — сократим до «И.И. Иванов». Можно сразу указать инициалы.</p>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="docDate">Дата документа</label>
+            <div class="date-row">
+              <input id="docDate" type="date">
+              <button type="button" class="btn btn-small btn-outline" id="todayBtn">Сегодня</button>
+            </div>
+          </div>
+
+          <div class="check-list check-list-spread">
+            <label class="check" for="stamp">
+              <input type="checkbox" id="stamp" checked>
+              <span class="check-box" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="m2.3 6.3 2.3 2.3 5-5.1"/></svg></span>
+              <span>Место для печати (М.П.)</span>
+            </label>
+            <label class="check" for="includeClosing">
+              <input type="checkbox" id="includeClosing" checked>
+              <span class="check-box" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="m2.3 6.3 2.3 2.3 5-5.1"/></svg></span>
+              <span>Добавить заключение «Характеристика выдана…»</span>
+            </label>
+          </div>
+        </section>
+
+        <aside class="form-note" aria-label="Примечание">
+          <div class="form-note-row">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></svg>
+            <p><b>Данные остаются у вас.</b> Черновик хранится только в этом браузере и никуда не отправляется.</p>
+          </div>
+          <div class="form-note-row">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5.4c0 4.3 2.9 7.6 7 9.6 4.1-2 7-5.3 7-9.6V6l-7-3Z"/><path d="m8.7 11.8 2.2 2.2 4.4-4.6"/></svg>
+            <p><b>Единой официальной формы нет.</b> Это рекомендованный образец: проверьте формулировки, факты и требования вашего адресата перед подачей.</p>
+          </div>
+        </aside>
+      </section>
+
+      <section class="preview-pane" id="previewPane" aria-label="Предпросмотр документа">
+        <div class="preview-toolbar">
+          <div class="preview-heading">
+            <span class="eyebrow">Предпросмотр</span>
+            <span class="paper-meta">A4 · <span id="pageEstimate">1 страница</span></span>
+            <span class="demo-badge" id="demoBadge" hidden>Пример</span>
+            <button type="button" class="zoom-toggle" id="zoomBtn" aria-pressed="false" title="Показать лист в полном размере">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15.2 15.2 4.3 4.3M8 10.5h5M10.5 8v5"/></svg>
+              <span id="zoomLabel">Крупнее</span>
+            </button>
+          </div>
+          <div class="preview-actions">
+            <button type="button" class="btn btn-primary" id="docxBtn">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 10.5 12 15l4.5-4.5M4 20h16"/></svg>
+              <span>Скачать DOCX</span>
+            </button>
+            <button type="button" class="btn btn-outline" id="printBtn">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V4h10v4M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v6H7v-6Z"/></svg>
+              <span>Печать / PDF</span>
+            </button>
+            <button type="button" class="btn btn-icon" id="copyBtn" aria-label="Скопировать текст документа" title="Скопировать текст">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="validation-bar" id="validationBar" hidden>
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.2"/></svg>
+          <span>Для экспорта заполните:</span>
+          <span class="validation-fields" id="missingFields"></span>
+        </div>
+        <div class="demo-bar" id="demoBar" hidden>
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.2"/></svg>
+          <span><b>Это пример заполнения.</b> Измените любое поле или нажмите «Очистить», чтобы скачать свой документ.</span>
+        </div>
+
+        <div class="preview-scroll" id="previewScroll" tabindex="0" aria-label="Лист документа">
+          <div class="paper-wrap" id="paperWrap">
+            <article class="paper" id="paper">
+              <div class="doc" id="docPreview" lang="ru"></div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button type="button" class="toast-action" id="toastAction" aria-label="Вернуть" hidden></button>
+  </div>
+
+  <dialog class="dialog" id="clearDialog" aria-labelledby="clearTitle">
+    <div class="dialog-card">
+      <span class="dialog-mark" aria-hidden="true">!</span>
+      <h2 id="clearTitle">Очистить форму?</h2>
+      <p>Введённые данные и выбранные формулировки будут удалены. Останутся выбранный шаблон, адресат «По месту требования», сегодняшняя дата и настройки подписи.</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-outline" id="cancelClear">Отмена</button>
+        <button type="button" class="btn btn-danger" id="confirmClear">Очистить</button>
+      </div>
+    </div>
+  </dialog>
+
+  <noscript>
+    <div class="noscript">Для работы конструктора нужен включённый JavaScript.</div>
+  </noscript>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

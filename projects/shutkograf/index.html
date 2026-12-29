@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Шуткограф — генератор шуточных писем и историй</title>
+  <meta name="description" content="«Шуткограф» — бесплатный генератор шуточных историй. Девять сюжетов, 6–8 простых вопросов — и готово письмо Деду Морозу, объяснительная, характеристика кота, Красная Шапочка, стишок или рассказ о походе в цирк. Есть взрослый режим 18+.">
+  <meta name="theme-color" content="#f4efe4">
+  <meta name="color-scheme" content="light">
+  <meta name="author" content="Шуткограф">
+
+  <link rel="canonical" href="https://dimono39.github.io/projects/shutkograf/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:site_name" content="Шуткограф">
+  <meta property="og:title" content="Шуткограф — пара ответов, и история готова">
+  <meta property="og:description" content="Девять поводов для смеха: письмо Деду Морозу, объяснительная, характеристика кота, Красная Шапочка, стишок и ещё три истории из ваших ответов. Есть режим 18+.">
+  <meta property="og:url" content="https://dimono39.github.io/projects/shutkograf/">
+  <meta property="og:image" content="https://dimono39.github.io/projects/shutkograf/assets/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Шуткограф — генератор шуточных историй: пара ответов, и история готова">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Шуткограф — пара ответов, и история готова">
+  <meta name="twitter:description" content="Девять историй из ваших ответов: от письма Деду Морозу до Красной Шапочки и стишка. Есть взрослый режим 18+. Без регистрации и нейросетей.">
+  <meta name="twitter:image" content="https://dimono39.github.io/projects/shutkograf/assets/og-cover.png">
+
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="stories.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body data-view="home">
+  <a class="skip-link" href="#main">Перейти к содержанию</a>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="#/" aria-label="Шуткограф — на главную">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 3v18M4.3 7.5l15.4 9M19.7 7.5 4.3 16.5"/>
+          </svg>
+        </span>
+        <span class="brand__name">шуткограф</span>
+      </a>
+      <nav class="site-nav" aria-label="Основная навигация">
+        <a href="#how">Как это работает</a>
+        <a href="#stories">Истории</a>
+      </nav>
+      <button class="age-toggle" id="age-toggle" type="button" aria-pressed="false" aria-label="Включить взрослый режим 18+" title="Включить взрослый режим 18+">
+        <span class="age-toggle__badge" aria-hidden="true">18+</span>
+        <span class="age-toggle__label">взрослый режим</span>
+      </button>
+      <a class="btn btn--primary btn--sm header-cta" href="#stories">
+        <span class="header-cta__long">Выбрать историю</span>
+        <span class="header-cta__short">Истории</span>
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <main id="main" class="app-main" tabindex="-1">
+    <div id="app">
+      <div class="boot" role="status">
+        <span class="boot__star" aria-hidden="true">✦</span>
+        <p>Завариваем чай и раскладываем сюжеты…</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <a class="brand brand--footer" href="#/" aria-label="Шуткограф — наверх">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 3v18M4.3 7.5l15.4 9M19.7 7.5 4.3 16.5"/>
+          </svg>
+        </span>
+        <span class="brand__name">шуткограф</span>
+      </a>
+      <p>Истории из ваших слов, щепотка юмора и ни капли нейросетей. Добрый режим или 18+ — переключается в шапке. Ответы остаются в вашем браузере — мы их не собираем и не храним.</p>
+      <span class="site-footer__mark">Сделано для хорошего настроения</span>
+    </div>
+  </footer>
+
+  <dialog class="age-dialog" id="adult-dialog" aria-labelledby="age-dialog-title" aria-describedby="age-dialog-desc">
+    <div class="age-dialog__card">
+      <div class="age-dialog__top">
+        <span class="age-dialog__stamp" aria-hidden="true">18+</span>
+        <span class="age-dialog__note">взрослый режим</span>
+      </div>
+      <h2 id="age-dialog-title">Готовы добавить перчинки?</h2>
+      <p id="age-dialog-desc">В вопросах и текстах появятся алкоголь, постельные намёки, крепкие словечки и семейные тайны. Юмор станет злее, а примеры ответов — смелее.</p>
+      <ul class="age-dialog__list">
+        <li>Алкоголь и похмелье</li>
+        <li>Постельные намёки</li>
+        <li>Крепкие словечки и семейные тайны</li>
+      </ul>
+      <p class="age-dialog__fine">Мата и откровенных сцен нет. Включая режим, вы подтверждаете, что вам есть 18 лет.</p>
+      <div class="age-dialog__actions">
+        <button class="btn btn--quiet" id="age-cancel" type="button" autofocus>Нет, оставить добрый юмор</button>
+        <button class="btn btn--primary" id="age-confirm" type="button">Да, мне 18+</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <div class="visually-hidden" id="sr-status" aria-live="polite"></div>
+
+  <noscript>
+    <div class="noscript">
+      <h2>Без JavaScript история не соберётся</h2>
+      <p>Включите JavaScript в настройках браузера и обновите страницу — всё остальное уже здесь.</p>
+    </div>
+  </noscript>
+</body>
+</html>
