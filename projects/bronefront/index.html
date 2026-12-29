@@ -1,0 +1,649 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Р‘Р РћРќР•Р¤Р РћРќРў вЂ” С‚Р°РЅРєРѕРІР°СЏ Р°СЂРµРЅР° 2D Рё 3D</title>
+  <meta name="description" content="Р‘Р РћРќР•Р¤Р РћРќРў вЂ” Р±РµСЃРєРѕРЅРµС‡РЅР°СЏ С‚Р°РЅРєРѕРІР°СЏ Р°СЂРµРЅР° РІ Р±СЂР°СѓР·РµСЂРµ. РћРґРЅР° РёРіСЂР°, РґРІР° РёР·РјРµСЂРµРЅРёСЏ: С‚Р°РєС‚РёС‡РµСЃРєР°СЏ РєР°СЂС‚Р° 2D Рё РїРѕР»РµРІРѕР№ Р±РѕР№ 3D. РўСЂРё РјР°С€РёРЅС‹, Р±РѕСЃСЃС‹ РєР°Р¶РґС‹Рµ РїСЏС‚СЊ РІРѕР»РЅ, СѓР»СѓС‡С€РµРЅРёСЏ, СЂРµРєРѕСЂРґС‹ Рё РѕС„Р»Р°Р№РЅ-СЂРµР¶РёРј.">
+  <meta name="theme-color" content="#0d0f0c">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:title" content="Р‘Р РћРќР•Р¤Р РћРќРў вЂ” СЃС‚Р°Р»СЊ РЅРµ РїСЂРѕС‰Р°РµС‚ РѕС€РёР±РѕРє">
+  <meta property="og:description" content="РћРґРЅР° Р°СЂРµРЅР°. Р”РІР° РёР·РјРµСЂРµРЅРёСЏ. РўР°РЅРєРѕРІР°СЏ СЂРѕСѓРіР»Р°Р№С‚-Р°СЂРµРЅР° 2D Рё 3D РїСЂСЏРјРѕ РІ Р±СЂР°СѓР·РµСЂРµ.">
+  <meta property="og:image" content="https://dimono39.github.io/projects/bronefront/assets/previews/og-cover.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="preload" href="assets/fonts/oswald-500-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/oswald-500-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">РџРµСЂРµР№С‚Рё Рє СЃРѕРґРµСЂР¶Р°РЅРёСЋ</a>
+
+  <!-- Р—Р°РіСЂСѓР·РѕС‡РЅР°СЏ Р·Р°СЃС‚Р°РІРєР°: РІРёРґРЅР° РґРѕ РіРѕС‚РѕРІРЅРѕСЃС‚Рё С€СЂРёС„С‚РѕРІ Рё DOM -->
+  <div class="boot" id="boot" role="status" aria-live="polite">
+    <div class="boot__inner">
+      <svg class="boot__mark" viewBox="0 0 44 44" aria-hidden="true">
+        <rect x="11" y="12" width="6" height="23" rx="2" fill="currentColor"/>
+        <rect x="27" y="12" width="6" height="23" rx="2" fill="currentColor"/>
+        <path d="M12 18h20l6 6-6 7H12z" fill="currentColor"/>
+        <circle cx="22" cy="23.5" r="5" fill="#0d0f0c"/>
+        <path d="M25 21.5 36 15" stroke="#ff5b2e" stroke-width="3.2" stroke-linecap="square"/>
+      </svg>
+      <div class="boot__name">Р‘Р РћРќР•Р¤Р РћРќРў</div>
+      <div class="boot__line"><i></i></div>
+      <div class="boot__note">Р—РђР“Р РЈР—РљРђ РџРћР›Р•Р’РћР™ РЎРўРђРќР¦РР</div>
+    </div>
+  </div>
+
+  <div class="app" id="app" data-screen="menu">
+    <!-- Р¤РѕРЅРѕРІР°СЏ РіСЂР°С„РёРєР° РјРµРЅСЋ -->
+    <div class="menu-backdrop" aria-hidden="true">
+      <div class="menu-backdrop__glow"></div>
+      <div class="menu-backdrop__grid"></div>
+      <div class="menu-backdrop__ring"></div>
+      <div class="menu-backdrop__index">07</div>
+      <div class="menu-backdrop__rule menu-backdrop__rule--a"></div>
+      <div class="menu-backdrop__rule menu-backdrop__rule--b"></div>
+      <div class="menu-backdrop__ticks"></div>
+    </div>
+
+    <div class="grain" aria-hidden="true"></div>
+
+    <!-- Р­РљР РђРќ РњР•РќР® -->
+    <div class="screen screen--menu" id="screenMenu">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="Р‘Р РћРќР•Р¤Р РћРќРў вЂ” РіР»Р°РІРЅР°СЏ">
+          <span class="brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 44 44">
+              <circle cx="22" cy="22" r="20" fill="none" stroke="currentColor" stroke-width="1" opacity=".32"/>
+              <path d="M22 1v6M22 37v6M1 22h6M37 22h6" stroke="currentColor" stroke-width="1" opacity=".55"/>
+              <rect x="12" y="13" width="5.5" height="21" rx="2" fill="currentColor"/>
+              <rect x="26.5" y="13" width="5.5" height="21" rx="2" fill="currentColor"/>
+              <path d="M13 18h18l5 6-5 7H13z" fill="currentColor"/>
+              <circle cx="22" cy="23.5" r="5" fill="#0d0f0c"/>
+              <circle cx="22" cy="23.5" r="2.2" fill="#ff5b2e"/>
+              <path d="M24.5 21.5 36 15" stroke="#ff5b2e" stroke-width="3" stroke-linecap="square"/>
+            </svg>
+          </span>
+          <span class="brand__text">
+            <span class="brand__name">Р‘Р РћРќР•Р¤Р РћРќРў</span>
+            <span class="brand__sub">РђР РњР•Р™РЎРљРђРЇ РђР Р•РќРђ В· 2D Г— 3D</span>
+          </span>
+        </a>
+
+        <div class="topbar__meta" aria-hidden="true">
+          <span>РџРћР›Р•Р’РђРЇ РЎР•Р РРЇ</span>
+          <i></i>
+          <span>Р’Р«РџРЈРЎРљ 01</span>
+        </div>
+
+        <div class="topbar__actions">
+          <button class="text-btn" id="btnHelp" type="button" aria-label="РљР°Рє РёРіСЂР°С‚СЊ">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4 2c-.9.6-1.6 1.1-1.6 2.2"/><circle cx="12" cy="17" r=".8" fill="currentColor" stroke="none"/></svg>
+            <span>РЈРЎРўРђР’</span>
+          </button>
+          <button class="icon-btn" id="btnSound" type="button" aria-label="Р—РІСѓРє" aria-pressed="true" title="Р—РІСѓРє">
+            <svg class="ico-sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12"/></svg>
+            <svg class="ico-sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="m16 9 5 6m0-6-5 6"/></svg>
+          </button>
+          <button class="icon-btn" id="btnSettings" type="button" aria-label="РќР°СЃС‚СЂРѕР№РєРё" title="РќР°СЃС‚СЂРѕР№РєРё">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="menu-main" id="main">
+        <section class="hero" aria-labelledby="gameTitle">
+          <div class="hero__title">
+            <div class="eyebrow">
+              <span class="eyebrow__tag">РЎР•РљРўРћР  07</span>
+              <span>РўРђРљРўРР§Р•РЎРљРђРЇ РђР Р•РќРђ</span>
+              <span class="eyebrow__dot"></span>
+              <span>Р‘Р•РЎРљРћРќР•Р§РќР«Р• Р’РћР›РќР«</span>
+            </div>
+            <h1 id="gameTitle" class="wordmark">Р‘Р РћРќР•<span>Р¤Р РћРќРў</span></h1>
+          </div>
+          <div class="hero__side">
+            <p class="hero__quote">РЎРўРђР›Р¬ <em>РќР•</em> РџР РћР©РђР•Рў РћРЁРР‘РћРљ.</p>
+            <p class="hero__lead">РћРґРЅР° Р°СЂРµРЅР°. Р”РІР° РёР·РјРµСЂРµРЅРёСЏ. Р’С‹Р±РёСЂР°Р№, РєР°РєРёРј РІР·РіР»СЏРґРѕРј СЃРјРѕС‚СЂРµС‚СЊ РЅР° Р±РѕР№ вЂ” Рё РґРµСЂР¶РёСЃСЊ РґРѕ РїРѕСЃР»РµРґРЅРµР№ РІРѕР»РЅС‹.</p>
+            <div class="hero__facts" aria-label="РљР»СЋС‡РµРІС‹Рµ РѕСЃРѕР±РµРЅРЅРѕСЃС‚Рё">
+              <span><b>05</b> С‚РёРїРѕРІ РІСЂР°РіРѕРІ</span>
+              <span><b>07</b> СѓР»СѓС‡С€РµРЅРёР№</span>
+              <span><b>в€ћ</b> РІРѕР»РЅ</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="mode-section" aria-labelledby="modeHeading">
+          <div class="section-line">
+            <h2 class="section-label" id="modeHeading"><span>01</span> Р’Р«Р‘Р•Р РРўР• РџР РћР•РљР¦РР®</h2>
+            <p class="section-note">РџСЂР°РІРёР»Р° РѕРґРЅРё. РњРµРЅСЏРµС‚СЃСЏ С‚РѕР»СЊРєРѕ РІР·РіР»СЏРґ.</p>
+          </div>
+          <div class="mode-cards" id="modeCards" role="radiogroup" aria-label="РџСЂРѕРµРєС†РёСЏ Р±РѕСЏ">
+            <button class="mode-card" type="button" role="radio" aria-checked="false" data-mode="2d" aria-labelledby="mode2dName mode2dSub">
+              <span class="mode-card__art">
+                <img src="assets/previews/preview-2d.webp" alt="" draggable="false" loading="eager">
+              </span>
+              <span class="mode-card__shade" aria-hidden="true"></span>
+              <span class="mode-card__top">
+                <span class="mode-card__id"><b>01</b><i>/</i>2D</span>
+                <span class="mode-card__radio" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m4.5 10.2 3.4 3.4 7.6-7.4"/></svg></span>
+              </span>
+              <span class="mode-card__body">
+                <span class="mode-card__kicker">РўРђРљРўРР§Р•РЎРљРђРЇ РљРђР РўРђ</span>
+                <span class="mode-card__title" id="mode2dName">РЁРўРђР‘</span>
+                <span class="mode-card__sub" id="mode2dSub">Р’РР” РЎР’Р•Р РҐРЈ <i>В·</i> Р’РЎРЇ РђР Р•РќРђ РљРђРљ РќРђ Р›РђР”РћРќР</span>
+                <span class="mode-card__desc">Р§РёС‚Р°Р№ С‚СЂР°РµРєС‚РѕСЂРёРё, СѓРєСЂС‹С‚РёСЏ Рё Р·Р°Р»РїС‹. Р§РёСЃС‚Р°СЏ С‚Р°РєС‚РёРєР° Рё С‚РѕС‡РЅС‹Р№ СЂР°СЃС‡С‘С‚.</span>
+                <span class="mode-card__tags"><span>РўРђРљРўРРљРђ</span><span>РћР‘Р—РћР  РђР Р•РќР«</span><span>РўРћР§РќР«Р™ РџР РР¦Р•Р›</span></span>
+              </span>
+              <span class="mode-card__selected">Р’Р«Р‘Р РђРќРћ</span>
+            </button>
+
+            <button class="mode-card" type="button" role="radio" aria-checked="false" data-mode="3d" aria-labelledby="mode3dName mode3dSub">
+              <span class="mode-card__art">
+                <img src="assets/previews/preview-3d.webp" alt="" draggable="false" loading="eager">
+              </span>
+              <span class="mode-card__shade" aria-hidden="true"></span>
+              <span class="mode-card__top">
+                <span class="mode-card__id"><b>02</b><i>/</i>3D</span>
+                <span class="mode-card__radio" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m4.5 10.2 3.4 3.4 7.6-7.4"/></svg></span>
+              </span>
+              <span class="mode-card__body">
+                <span class="mode-card__kicker">РџРћР›Р•Р’РћР™ Р‘РћР™ В· Р—РћР›РћРўРћР™ Р§РђРЎ</span>
+                <span class="mode-card__title" id="mode3dName">РџРћР›РР“РћРќ</span>
+                <span class="mode-card__sub" id="mode3dSub">РћРў РўР Р•РўР¬Р•Р“Рћ Р›РР¦Рђ <i>В·</i> РљРђРњР•Р Рђ Р—Рђ РљРћР РњРћР™</span>
+                <span class="mode-card__desc">РџС‹Р»СЊ РёР·-РїРѕРґ РіСѓСЃРµРЅРёС†, РЅРёР·РєРѕРµ СЃРѕР»РЅС†Рµ Рё РІРµСЃ РјР°С€РёРЅС‹. РўРѕС‚ Р¶Рµ Р±РѕР№ вЂ” РІРѕРєСЂСѓРі С‚РµР±СЏ.</span>
+                <span class="mode-card__tags"><span>РљРРќРћ</span><span>РљРђРњР•Р Рђ Р—Рђ РљРћР РњРћР™</span><span>РџРћР“Р РЈР–Р•РќРР•</span></span>
+              </span>
+              <span class="mode-card__selected">Р’Р«Р‘Р РђРќРћ</span>
+              <span class="mode-card__unavailable" id="mode3dUnavailable" hidden>WebGL РќР•Р”РћРЎРўРЈРџР•Рќ</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="loadout" aria-label="РџРѕРґРіРѕС‚РѕРІРєР° Рє Р±РѕСЋ">
+          <div class="loadout__tanks">
+            <div class="field-head">
+              <h2 class="field-label"><span>02</span> Р­РљРРџРђР–</h2>
+              <span class="field-hint" id="tankStatus">Р’Р«Р‘Р РђРќРћ 01 / 03</span>
+            </div>
+            <div class="tanks" id="tankOptions" role="radiogroup" aria-label="Р’С‹Р±РѕСЂ РјР°С€РёРЅС‹">
+              <button class="tank-option" type="button" role="radio" aria-checked="false" data-tank="strela">
+                <span class="tank-option__num">01</span>
+                <span class="tank-option__main">
+                  <span class="tank-option__name">РЎРўР Р•Р›Рђ</span>
+                  <span class="tank-option__role">РЎР Р•Р”РќРР™ В· РЈРќРР’Р•Р РЎРђР›</span>
+                </span>
+                <svg class="tank-option__art" viewBox="0 0 118 44" aria-hidden="true">
+                  <path d="M7 35h104" opacity=".28"/>
+                  <rect x="12" y="27" width="92" height="11" rx="5.5"/>
+                  <path d="M22 27 26 17h45l12 10"/>
+                  <path d="M38 17 42 9h22l7 8"/>
+                  <path d="M69 12h42v3.2H69z"/>
+                  <path d="M75 12v-3h6v3"/>
+                  <circle cx="22" cy="32.5" r="3.2"/><circle cx="38" cy="32.5" r="3.2"/><circle cx="54" cy="32.5" r="3.2"/><circle cx="70" cy="32.5" r="3.2"/><circle cx="86" cy="32.5" r="3.2"/>
+                  <path d="M43 20h14M31 22h6" opacity=".55"/>
+                </svg>
+              </button>
+              <button class="tank-option" type="button" role="radio" aria-checked="false" data-tank="bastion">
+                <span class="tank-option__num">02</span>
+                <span class="tank-option__main">
+                  <span class="tank-option__name">Р‘РђРЎРўРРћРќ</span>
+                  <span class="tank-option__role">РўРЇР–РЃР›Р«Р™ В· Р‘Р РћРќРЇ</span>
+                </span>
+                <svg class="tank-option__art" viewBox="0 0 118 44" aria-hidden="true">
+                  <path d="M6 36h106" opacity=".28"/>
+                  <rect x="8" y="26" width="102" height="13" rx="5.5"/>
+                  <path d="M17 26 22 15h55l15 11"/>
+                  <path d="M36 15 41 8h27l8 7"/>
+                  <path d="M76 11h34v5H76zM82 11V8h7v3"/>
+                  <path d="M43 20h15l8-4h10v9H43z" opacity=".55"/>
+                  <circle cx="20" cy="32.5" r="3.6"/><circle cx="37" cy="32.5" r="3.6"/><circle cx="54" cy="32.5" r="3.6"/><circle cx="71" cy="32.5" r="3.6"/><circle cx="88" cy="32.5" r="3.6"/><circle cx="100" cy="32.5" r="3.6"/>
+                </svg>
+              </button>
+              <button class="tank-option" type="button" role="radio" aria-checked="false" data-tank="osa">
+                <span class="tank-option__num">03</span>
+                <span class="tank-option__main">
+                  <span class="tank-option__name">РћРЎРђ</span>
+                  <span class="tank-option__role">Р›РЃР“РљРР™ В· РЎРљРћР РћРЎРўР¬</span>
+                </span>
+                <svg class="tank-option__art" viewBox="0 0 118 44" aria-hidden="true">
+                  <path d="M8 35h102" opacity=".28"/>
+                  <rect x="16" y="28" width="87" height="9" rx="4.5"/>
+                  <path d="M25 28 29 20h40l13 8"/>
+                  <path d="M40 20 45 13h18l7 7"/>
+                  <path d="M71 16h43v2.4H71z"/>
+                  <path d="M72 16v-3h5v3"/>
+                  <circle cx="26" cy="32.5" r="2.8"/><circle cx="42" cy="32.5" r="2.8"/><circle cx="58" cy="32.5" r="2.8"/><circle cx="74" cy="32.5" r="2.8"/><circle cx="90" cy="32.5" r="2.8"/>
+                  <path d="M52 9v-5" opacity=".55"/>
+                </svg>
+              </button>
+            </div>
+            <p class="tank-desc" id="tankDesc"><b>РЎРўР Р•Р›Рђ.</b> Р—РѕР»РѕС‚Р°СЏ СЃРµСЂРµРґРёРЅР°: СЂРѕРІРЅС‹Р№ С…Р°СЂР°РєС‚РµСЂ Р±РµР· СЃР»Р°Р±С‹С… РјРµСЃС‚.</p>
+          </div>
+
+          <div class="loadout__diff">
+            <div class="field-head">
+              <h2 class="field-label"><span>03</span> РЎР›РћР–РќРћРЎРўР¬</h2>
+              <span class="field-hint" id="diffMark">II</span>
+            </div>
+            <div class="diffs" id="diffOptions" role="radiogroup" aria-label="РЎР»РѕР¶РЅРѕСЃС‚СЊ">
+              <button class="diff-option" type="button" role="radio" aria-checked="false" data-difficulty="recruit"><i>I</i><span>РќРћР’РћР‘Р РђРќР•Р¦</span></button>
+              <button class="diff-option" type="button" role="radio" aria-checked="false" data-difficulty="veteran"><i>II</i><span>Р’Р•РўР•Р РђРќ</span></button>
+              <button class="diff-option" type="button" role="radio" aria-checked="false" data-difficulty="legend"><i>III</i><span>Р›Р•Р“Р•РќР”Рђ</span></button>
+            </div>
+            <p class="diff-desc" id="diffDesc">Р­С‚Р°Р»РѕРЅРЅС‹Р№ Р±Р°Р»Р°РЅСЃ. РўР°РєРёРј Рё Р·Р°РґСѓРјС‹РІР°Р»Р°СЃСЊ Р°СЂРµРЅР°.</p>
+          </div>
+
+          <div class="loadout__launch">
+            <div class="best">
+              <span class="best__label" id="bestLabel">Р›РЈР§РЁРР™ Р Р•Р—РЈР›Р¬РўРђРў В· 3D / Р’Р•РўР•Р РђРќ</span>
+              <div class="best__row">
+                <strong id="bestScore">0</strong>
+                <span class="best__wave">Р’РћР›РќРђ <b id="bestWave">вЂ”</b></span>
+              </div>
+              <span class="best__empty" id="bestEmpty">Р РµРєРѕСЂРґР° РїРѕРєР° РЅРµС‚. РџСЂРѕР»РѕР¶Рё РїРµСЂРІСѓСЋ Р±РѕСЂРѕР·РґСѓ.</span>
+            </div>
+            <button class="btn-start" id="btnStart" type="button">
+              <span class="btn-start__label">Р’ Р‘РћР™</span>
+              <span class="btn-start__meta"><span id="startMeta">3D В· РЎРўР Р•Р›Рђ В· Р’Р•РўР•Р РђРќ</span><i>ENTER</i></span>
+              <span class="btn-start__arrow" aria-hidden="true">
+                <svg viewBox="0 0 34 24"><path d="M1 12h30M21 2l11 10-11 10"/></svg>
+              </span>
+            </button>
+          </div>
+        </section>
+
+        <footer class="menu-foot">
+          <div class="menu-foot__controls">
+            <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> РҐРћР”</span>
+            <span><kbd>РњР«РЁР¬</kbd> РџР РР¦Р•Р›</span>
+            <span><kbd>Р›РљРњ</kbd> РћР“РћРќР¬</span>
+            <span><kbd>РџР РћР‘Р•Р›</kbd> Р”Р«Рњ</span>
+            <span><kbd>ESC</kbd> РџРђРЈР—Рђ</span>
+          </div>
+          <div class="menu-foot__meta">
+            <span>Р РђР‘РћРўРђР•Рў РћР¤Р›РђР™Рќ</span><i></i><span>Р‘Р•Р— Р—РђР“Р РЈР—РћРљ</span><i></i><span>v1.0</span>
+          </div>
+        </footer>
+      </main>
+    </div>
+
+    <!-- РР“Р РћР’РћР™ Р­РљР РђРќ -->
+    <div class="screen screen--game" id="screenGame" tabindex="-1" hidden>
+      <div class="view-root" id="gameView" aria-hidden="true"></div>
+
+      <div class="fx-layer" id="fxLayer" aria-hidden="true">
+        <div class="fx-vignette" id="damageVignette"></div>
+        <div class="fx-rage" id="rageVignette"></div>
+        <div class="fx-lowhp" id="lowHpOverlay"></div>
+        <div class="fx-game-grain"></div>
+      </div>
+
+      <div class="hud" id="hud">
+        <div class="hud-top">
+          <div class="hud-left">
+            <button class="hud-icon-btn" id="btnPause" type="button" aria-label="РџР°СѓР·Р°" title="РџР°СѓР·Р° (Esc)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+            </button>
+            <div class="hud-brand" aria-hidden="true">
+              <svg viewBox="0 0 44 44">
+                <rect x="12" y="13" width="5.5" height="21" rx="2" fill="currentColor"/>
+                <rect x="26.5" y="13" width="5.5" height="21" rx="2" fill="currentColor"/>
+                <path d="M13 18h18l5 6-5 7H13z" fill="currentColor"/>
+                <circle cx="22" cy="23.5" r="4.5" fill="#0d0f0c"/>
+                <path d="M24.5 21.5 36 15" stroke="#ff5b2e" stroke-width="3" stroke-linecap="square"/>
+              </svg>
+              <span>Р‘Р РћРќР•Р¤Р РћРќРў</span>
+            </div>
+            <span class="hud-mode" id="hudMode"><b>3D</b><span>РџРћР›РР“РћРќ</span></span>
+          </div>
+
+          <div class="hud-center">
+            <div class="hud-wave">
+              <span class="hud-kicker">Р’РћР›РќРђ</span>
+              <strong id="hudWave">01</strong>
+              <span class="hud-wave__meta" id="hudWaveMeta">Р РђР—Р’Р•Р”РљРђ</span>
+            </div>
+            <div class="hud-count" id="hudCount">РџР РћРўРР’РќРРљРћР’: 0</div>
+          </div>
+
+          <div class="hud-right">
+            <div class="hud-score">
+              <span class="hud-kicker">Р‘РћР•Р’РћР™ РЎР§РЃРў</span>
+              <strong id="hudScore">0</strong>
+            </div>
+            <div class="hud-combo" id="hudCombo">
+              <span class="hud-kicker">РЎР•Р РРЇ</span>
+              <div class="hud-combo__row"><strong id="hudComboVal">Г—1.0</strong><span id="hudComboCount">0</span></div>
+              <div class="hud-combo__bar"><i id="hudComboBar"></i></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="boss-bar" id="bossBar" hidden>
+          <div class="boss-bar__top">
+            <div class="boss-bar__name">
+              <span class="boss-bar__tag">Р¦Р•Р›Р¬ Р’Р«РЎРЁР•Р“Рћ РџР РРћР РРўР•РўРђ</span>
+              <strong>Р“РћР›РРђР¤</strong>
+              <span>РўРЇР–РЃР›Р«Р™ РџР РћРўРћРўРРџ</span>
+            </div>
+            <div class="boss-bar__state" id="bossState">Р¤РђР—Рђ I</div>
+          </div>
+          <div class="boss-bar__track">
+            <i id="bossFill"></i>
+            <span class="boss-bar__tick" style="left:33.333%"></span>
+            <span class="boss-bar__tick" style="left:66.666%"></span>
+          </div>
+          <div class="boss-bar__foot">
+            <span id="bossAlert" class="boss-bar__alert"></span>
+            <span id="bossHpText">1100 / 1100</span>
+          </div>
+        </div>
+
+        <div class="hud-radar" aria-hidden="true">
+          <div class="hud-radar__head"><span>РўРђРљРўРР§Р•РЎРљРР™ Р РђР”РђР </span><span>РЎР•РљРўРћР  07</span></div>
+          <canvas id="minimap" width="300" height="226"></canvas>
+        </div>
+
+        <div class="hud-bottom">
+          <div class="hud-hp" id="hudHpPanel">
+            <div class="hud-hp__head">
+              <div class="hud-hp__name"><span class="hud-kicker">Р­РљРРџРђР–</span><strong id="hudTankName">РЎРўР Р•Р›Рђ</strong><span id="hudTankRole">РЎР Р•Р”РќРР™ РўРђРќРљ</span></div>
+              <div class="hud-hp__nums"><span>РџР РћР§РќРћРЎРўР¬</span><b><span id="hudHpText">100</span><i>/</i><span id="hudHpMax">100</span></b></div>
+            </div>
+            <div class="hud-hp__bar"><i id="hudHpFill"></i><span class="hud-hp__glow" id="hudHpGhost"></span></div>
+            <div class="hud-upgrades" id="hudUpgrades" aria-label="РЈР»СѓС‡С€РµРЅРёСЏ"></div>
+          </div>
+
+          <div class="hud-hint" id="hudHint">
+            <span class="hud-hint__desktop"><kbd>WASD</kbd> С…РѕРґ <i>В·</i> <kbd>РњР«РЁР¬</kbd> РїСЂРёС†РµР» <i>В·</i> <kbd>Р›РљРњ</kbd> РѕРіРѕРЅСЊ <i>В·</i> <kbd>РџР РћР‘Р•Р›</kbd> РґС‹Рј</span>
+            <span class="hud-hint__touch">Р›РµРІС‹Р№ СЃС‚РёРє вЂ” С…РѕРґ <i>В·</i> РїСЂР°РІС‹Р№ вЂ” РїСЂРёС†РµР» Рё РѕРіРѕРЅСЊ <i>В·</i> В«Р”Р«РњВ» вЂ” СѓРєСЂС‹С‚СЊСЃСЏ</span>
+          </div>
+
+          <button class="ability" id="btnSmoke" type="button" aria-label="Р”С‹РјРѕРІР°СЏ Р·Р°РІРµСЃР°" title="Р”С‹РјРѕРІР°СЏ Р·Р°РІРµСЃР° (РџСЂРѕР±РµР» / РџРљРњ)">
+            <span class="ability__ring">
+              <svg viewBox="0 0 64 64" aria-hidden="true">
+                <circle class="ability__track" cx="32" cy="32" r="27"/>
+                <circle class="ability__progress" id="smokeProgress" cx="32" cy="32" r="27"/>
+              </svg>
+              <span class="ability__icon" aria-hidden="true">
+                <svg viewBox="0 0 32 32"><path d="M6 21c-1-4 2-6 5-6 1-4 7-5 10-2 4-1 7 2 6 6 2 2 2 5-1 6H8c-3 0-4-2-2-4z"/><path d="M10 26h13"/></svg>
+              </span>
+            </span>
+            <span class="ability__text"><b>Р”Р«Рњ</b><span id="smokeState">Р“РћРўРћР’</span></span>
+            <kbd class="ability__key">РџР РћР‘Р•Р›</kbd>
+          </button>
+        </div>
+
+        <div class="wave-banner" id="waveBanner" aria-live="polite">
+          <div class="wave-banner__kicker" id="waveBannerKicker">РџР РРљРђР— РџРћР›РЈР§Р•Рќ</div>
+          <div class="wave-banner__title" id="waveBannerTitle">Р’РћР›РќРђ 01</div>
+          <div class="wave-banner__rule"><i></i></div>
+          <div class="wave-banner__sub" id="waveBannerSub">3 Р РђР—Р’Р•Р”Р§РРљРђ</div>
+        </div>
+
+        <div class="reticle" id="reticle" aria-hidden="true">
+          <svg viewBox="0 0 56 56">
+            <circle class="reticle__ring" cx="28" cy="28" r="15"/>
+            <circle class="reticle__progress" id="reticleProgress" cx="28" cy="28" r="15"/>
+            <path class="reticle__ticks" d="M28 2v9M28 45v9M2 28h9M45 28h9"/>
+            <circle class="reticle__dot" cx="28" cy="28" r="1.7"/>
+          </svg>
+        </div>
+
+        <div class="touch-layer" id="touchLayer" aria-hidden="true">
+          <div class="stick-zone stick-zone--move" id="stickMove">
+            <span class="stick-zone__label">РҐРћР”</span>
+            <div class="stick-zone__base"><span class="stick-zone__arrows"><i></i><i></i><i></i><i></i></span></div>
+            <div class="stick-zone__knob" id="knobMove"></div>
+          </div>
+          <div class="stick-zone stick-zone--aim" id="stickAim">
+            <span class="stick-zone__label">РџР РР¦Р•Р› В· РћР“РћРќР¬</span>
+            <div class="stick-zone__base"><span class="stick-zone__cross"></span></div>
+            <div class="stick-zone__knob" id="knobAim"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- РњРћР”РђР›Р¬РќР«Р• РћРљРќРђ -->
+  <dialog class="modal modal--help" id="helpDialog" aria-labelledby="helpTitle">
+    <div class="modal-panel help-panel">
+      <div class="modal-head">
+        <div>
+          <p class="kicker">РџРћР›Р•Р’РћР™ РЈРЎРўРђР’ В· РљР РђРўРљРћ</p>
+          <h2 id="helpTitle">РљРђРљ Р’Р«Р–РРўР¬ РќРђ В«РџР•Р Р•РљР РЃРЎРўРљР•-7В»</h2>
+        </div>
+        <button class="dialog-close" id="helpClose" type="button" aria-label="Р—Р°РєСЂС‹С‚СЊ СѓСЃС‚Р°РІ">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
+        </button>
+      </div>
+      <div class="help-grid">
+        <section class="help-controls">
+          <h3><span>01</span> РЈРџР РђР’Р›Р•РќРР•</h3>
+          <div class="control-row"><span>Р”РІРёР¶РµРЅРёРµ</span><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <kbd>в†‘</kbd><kbd>в†ђ</kbd><kbd>в†“</kbd><kbd>в†’</kbd> <em>РёР»Рё Р»РµРІС‹Р№ СЃС‚РёРє</em></div></div>
+          <div class="control-row"><span>РџСЂРёС†РµР»</span><div><kbd>РњР«РЁР¬</kbd> <em>РёР»Рё РїСЂР°РІС‹Р№ СЃС‚РёРє</em></div></div>
+          <div class="control-row"><span>РћРіРѕРЅСЊ</span><div><kbd>Р›РљРњ</kbd> <kbd>J</kbd> <em>РёР»Рё РїСЂР°РІС‹Р№ СЃС‚РёРє</em></div></div>
+          <div class="control-row"><span>Р”С‹РјРѕРІР°СЏ Р·Р°РІРµСЃР°</span><div><kbd>РџР РћР‘Р•Р›</kbd> <kbd>РџРљРњ</kbd> <em>РёР»Рё РєРЅРѕРїРєР° В«Р”Р«РњВ»</em></div></div>
+          <div class="control-row"><span>РљР°РјРµСЂР° РІ 3D</span><div><kbd>Q</kbd><kbd>E</kbd></div></div>
+          <div class="control-row"><span>РџР°СѓР·Р°</span><div><kbd>ESC</kbd> <kbd>P</kbd></div></div>
+          <div class="control-row"><span>Р’С‹Р±РѕСЂ СѓР»СѓС‡С€РµРЅРёСЏ</span><div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> <em>РёР»Рё РєР»РёРє</em></div></div>
+          <p class="help-note">РќР° С‚РµР»РµС„РѕРЅРµ СѓРїСЂР°РІР»РµРЅРёРµ РїРѕСЏРІР»СЏРµС‚СЃСЏ СЃР°РјРѕ: Р»РµРІС‹Р№ СЃС‚РёРє вЂ” С…РѕРґ, РїСЂР°РІС‹Р№ вЂ” РїСЂРёС†РµР» Рё Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРёР№ РѕРіРѕРЅСЊ. Р”С‹Рј вЂ” РєРЅРѕРїРєРѕР№ РЅР°Рґ РїСЂР°РІС‹Рј СЃС‚РёРєРѕРј. РРіСЂР°С‚СЊ СѓРґРѕР±РЅРµРµ РІ Р°Р»СЊР±РѕРјРЅРѕР№ РѕСЂРёРµРЅС‚Р°С†РёРё, РЅРѕ РїРѕСЂС‚СЂРµС‚ С‚РѕР¶Рµ РїРѕРґРґРµСЂР¶РёРІР°РµС‚СЃСЏ.</p>
+        </section>
+        <section class="help-rules">
+          <h3><span>02</span> РџРЇРўР¬ РџР РђР’РР› Р‘РћРЇ</h3>
+          <ol class="rules-list">
+            <li><b>Р‘РµС‚РѕРЅ вЂ” С‚РІРѕР№ РґСЂСѓРі.</b> РЎРЅР°СЂСЏРґС‹ РЅРµ РїСЂРѕС…РѕРґСЏС‚ СЃРєРІРѕР·СЊ СѓРєСЂС‹С‚РёСЏ. РљРѕРЅС‚РµР№РЅРµСЂС‹ Рё Р±Р°СЂСЊРµСЂС‹ РјРѕР¶РЅРѕ СЂР°Р·Р±РёС‚СЊ, РєРѕРјР°РЅРґРЅС‹Рµ РїСѓРЅРєС‚С‹ вЂ” РЅРµС‚.</li>
+            <li><b>В«Р“СЂРѕР·Р°В» Р±СЊС‘С‚ РЅР°РІРµСЃРѕРј.</b> РљСЂР°СЃРЅРѕРµ РєРѕР»СЊС†Рѕ РЅР° Р·РµРјР»Рµ вЂ” С‚РѕС‡РєР° РїР°РґРµРЅРёСЏ. РЈС…РѕРґРё РёР· РЅРµРіРѕ Рё СЃР±РёРІР°Р№ РјРёРЅРѕРјС‘С‚ РїРµСЂРІС‹Рј.</li>
+            <li><b>Р‘Р°РєРё РЅРµ СЂР°Р·Р±РёСЂР°СЋС‚ СЃРІРѕРёС….</b> РћРґРёРЅ РІС‹СЃС‚СЂРµР» Р·Р°РїСѓСЃРєР°РµС‚ С†РµРїРЅСѓСЋ РґРµС‚РѕРЅР°С†РёСЋ. РќРµ СЃС‚РѕР№ СЂСЏРґРѕРј.</li>
+            <li><b>Р”С‹Рј СЃР±РёРІР°РµС‚ РЅР°РІРѕРґРєСѓ.</b> Р’ РѕР±Р»Р°РєРµ РІСЂР°РіРё С‚РµСЂСЏСЋС‚ С†РµР»СЊ Рё РЅРµ СЃС‚СЂРµР»СЏСЋС‚. РќРѕ РјРёРЅРѕРјС‘С‚ РІСЃС‘ СЂР°РІРЅРѕ РїРѕРїСЂРѕР±СѓРµС‚ СѓРіР°РґР°С‚СЊ.</li>
+            <li><b>Р‘РѕСЃСЃ РїСЂРµРґСѓРїСЂРµР¶РґР°РµС‚.</b> РџРµСЂРµРґ РєСЂСѓРіРѕРІС‹Рј Р·Р°Р»РїРѕРј В«Р“РѕР»РёР°С„В» Р·Р°РіРѕСЂР°РµС‚СЃСЏ Рё Р·Р°РјРёСЂР°РµС‚. РЈС…РѕРґРё РёР· РєРѕР»СЊС†Р° Рё Р±РµСЂРµРіРё СЂС‹РІРѕРє.</li>
+          </ol>
+          <h3 class="help-subhead"><span>03</span> РљРћР“Рћ Р–Р”РђРўР¬ РќРђ РђР Р•РќР•</h3>
+          <div class="enemy-key">
+            <div><i class="dot dot--scout"></i><b>Р РђР—Р’Р•Р”Р§РРљ</b><span>Р±С‹СЃС‚СЂС‹Р№ Рё С…СЂСѓРїРєРёР№, Р»РµР·РµС‚ СЃ С„Р»Р°РЅРіРѕРІ</span></div>
+            <div><i class="dot dot--line"></i><b>Р›РРќР•Р™РќР«Р™</b><span>РѕСЃРЅРѕРІР° РѕС‚СЂСЏРґР°, СЂРѕРІРЅС‹Р№ РѕРіРѕРЅСЊ</span></div>
+            <div><i class="dot dot--heavy"></i><b>РўРЇР–РЃР›Р«Р™</b><span>С‚РѕР»СЃС‚Р°СЏ Р±СЂРѕРЅСЏ, С‚СЏР¶С‘Р»С‹Р№ СЃРЅР°СЂСЏРґ</span></div>
+            <div><i class="dot dot--mortar"></i><b>Р“Р РћР—Рђ</b><span>РЅР°РІРµСЃРЅРѕР№ РѕРіРѕРЅСЊ РїРѕ РїР»РѕС‰Р°РґРё</span></div>
+            <div><i class="dot dot--boss"></i><b>Р“РћР›РРђР¤</b><span>Р±РѕСЃСЃ РєР°Р¶РґРѕР№ РїСЏС‚РѕР№ РІРѕР»РЅС‹</span></div>
+          </div>
+        </section>
+      </div>
+      <div class="modal-foot">
+        <span>РЎРµСЂРёСЏ СѓР±РёР№СЃС‚РІ РїРѕРІС‹С€Р°РµС‚ РјРЅРѕР¶РёС‚РµР»СЊ РѕС‡РєРѕРІ. РџРѕР»СѓС‡РµРЅРЅС‹Р№ СѓСЂРѕРЅ РµС‘ СЃР±СЂР°СЃС‹РІР°РµС‚.</span>
+        <button class="btn btn--primary" id="helpOk" type="button">РџРћРќРЇРўРќРћ, Р’ Р‘РћР™</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal modal--settings" id="settingsDialog" aria-labelledby="settingsTitle">
+    <div class="modal-panel settings-panel">
+      <div class="modal-head">
+        <div>
+          <p class="kicker">РџРћР›Р•Р’РђРЇ РЎРўРђРќР¦РРЇ</p>
+          <h2 id="settingsTitle">РќРђРЎРўР РћР™РљР</h2>
+        </div>
+        <button class="dialog-close" id="settingsClose" type="button" aria-label="Р—Р°РєСЂС‹С‚СЊ РЅР°СЃС‚СЂРѕР№РєРё">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
+        </button>
+      </div>
+      <div class="settings-body">
+        <div class="settings-group">
+          <h3>Р—Р’РЈРљ Р РљРђРњР•Р Рђ</h3>
+          <div class="setting-row">
+            <div><b>Р—РІСѓРєРѕРІС‹Рµ СЌС„С„РµРєС‚С‹</b><span>Р’С‹СЃС‚СЂРµР»С‹, РІР·СЂС‹РІС‹, РґРІРёРіР°С‚РµР»СЊ, РёРЅС‚РµСЂС„РµР№СЃ</span></div>
+            <button class="switch" type="button" role="switch" aria-checked="true" data-setting="sfx" aria-label="Р—РІСѓРєРѕРІС‹Рµ СЌС„С„РµРєС‚С‹"><i></i></button>
+          </div>
+          <div class="setting-row">
+            <div><b>РњСѓР·С‹РєР°</b><span>РџСЂРѕС†РµРґСѓСЂРЅС‹Р№ Р±РѕРµРІРѕР№ РїСѓР»СЊСЃ Рё С‚СЂРµРІРѕР¶РЅС‹Рµ С‚РµРјС‹</span></div>
+            <button class="switch" type="button" role="switch" aria-checked="true" data-setting="music" aria-label="РњСѓР·С‹РєР°"><i></i></button>
+          </div>
+          <div class="setting-row">
+            <div><b>РўСЂСЏСЃРєР° РєР°РјРµСЂС‹</b><span>РћС‚РґР°С‡Р° РѕСЂСѓРґРёСЏ, РІР·СЂС‹РІС‹, РїРѕРїР°РґР°РЅРёСЏ</span></div>
+            <button class="switch" type="button" role="switch" aria-checked="true" data-setting="shake" aria-label="РўСЂСЏСЃРєР° РєР°РјРµСЂС‹"><i></i></button>
+          </div>
+        </div>
+        <div class="settings-group">
+          <h3>Р“Р РђР¤РРљРђ</h3>
+          <div class="setting-row setting-row--stack">
+            <div><b>РљР°С‡РµСЃС‚РІРѕ</b><span>Р”РµС‚Р°Р»РёР·Р°С†РёСЏ 3D-СЃС†РµРЅС‹, С‚РµРЅРё, РїР»РѕС‚РЅРѕСЃС‚СЊ С‡Р°СЃС‚РёС† Рё СЂР°Р·СЂРµС€РµРЅРёРµ. РџСЂРёРјРµРЅСЏРµС‚СЃСЏ СЃСЂР°Р·Сѓ.</span></div>
+            <div class="quality-picker" role="radiogroup" aria-label="РљР°С‡РµСЃС‚РІРѕ РіСЂР°С„РёРєРё">
+              <button type="button" role="radio" aria-checked="false" data-quality="low">РќРР—РљРћР•</button>
+              <button type="button" role="radio" aria-checked="false" data-quality="medium">РЎР Р•Р”РќР•Р•</button>
+              <button type="button" role="radio" aria-checked="false" data-quality="high">Р’Р«РЎРћРљРћР•</button>
+            </div>
+          </div>
+          <p class="settings-note">Р•СЃР»Рё 3D СЂР°Р±РѕС‚Р°РµС‚ РјРµРґР»РµРЅРЅРѕ, РЅР°С‡РЅРёС‚Рµ СЃРѕ СЃСЂРµРґРЅРµРіРѕ РєР°С‡РµСЃС‚РІР°. 2D-СЂРµР¶РёРј Р»С‘РіРєРёР№ РЅР° Р»СЋР±РѕРј СѓСЃС‚СЂРѕР№СЃС‚РІРµ.</p>
+        </div>
+        <div class="settings-group settings-group--app">
+          <h3>РџР РР›РћР–Р•РќРР•</h3>
+          <div class="setting-row">
+            <div><b>РРіСЂР°С‚СЊ РѕС„Р»Р°Р№РЅ</b><span>РџРѕСЃР»Рµ РїРµСЂРІРѕРіРѕ Р·Р°РїСѓСЃРєР° РёРіСЂР° СЃРѕС…СЂР°РЅСЏРµС‚СЃСЏ РІ Р±СЂР°СѓР·РµСЂРµ Рё РѕС‚РєСЂС‹РІР°РµС‚СЃСЏ Р±РµР· РёРЅС‚РµСЂРЅРµС‚Р°. Р РµРєРѕСЂРґС‹ С…СЂР°РЅСЏС‚СЃСЏ С‚РѕР»СЊРєРѕ РЅР° СЌС‚РѕРј СѓСЃС‚СЂРѕР№СЃС‚РІРµ.</span></div>
+            <button class="btn btn--small" id="btnInstall" type="button" hidden>РЈРЎРўРђРќРћР’РРўР¬</button>
+          </div>
+        </div>
+        <div class="settings-danger">
+          <div><b>РЎР‘Р РћРЎРРўР¬ РџР РћР“Р Р•РЎРЎ</b><span>РЈРґР°Р»РёС‚ СЂРµРєРѕСЂРґС‹, СЃС‚Р°С‚РёСЃС‚РёРєСѓ Рё РЅР°СЃС‚СЂРѕР№РєРё РЅР° СЌС‚РѕРј СѓСЃС‚СЂРѕР№СЃС‚РІРµ.</span></div>
+          <button class="btn btn--danger" id="btnReset" type="button">РЎР‘Р РћРЎРРўР¬</button>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span>Р’РµСЂСЃРёСЏ 1.0 В· РІСЃС‘ СЂР°Р±РѕС‚Р°РµС‚ Р»РѕРєР°Р»СЊРЅРѕ, Р±РµР· СЃРµС‚Рё Рё Р°РєРєР°СѓРЅС‚РѕРІ.</span>
+        <button class="btn btn--primary" id="settingsOk" type="button">Р“РћРўРћР’Рћ</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal modal--pause" id="pauseDialog" aria-labelledby="pauseTitle">
+    <div class="modal-panel pause-panel">
+      <div class="pause-head">
+        <div>
+          <p class="kicker">Р‘РћР•Р’РћР™ РџР РћРўРћРљРћР› РџР РРћРЎРўРђРќРћР’Р›Р•Рќ</p>
+          <h2 id="pauseTitle">РџРђРЈР—Рђ</h2>
+        </div>
+        <div class="pause-stamp" aria-hidden="true">
+          <span>РЎРўРђР›Р¬</span><span>Р–Р”РЃРў</span>
+        </div>
+      </div>
+      <div class="pause-grid">
+        <div class="pause-main">
+          <div class="pause-stats">
+            <div><span>Р’РћР›РќРђ</span><b id="pauseWave">01</b></div>
+            <div><span>РЎР§РЃРў</span><b id="pauseScore">0</b></div>
+            <div><span>Р’Р Р•РњРЇ</span><b id="pauseTime">00:00</b></div>
+            <div><span>РЎР•Р РРЇ</span><b id="pauseCombo">Г—1.0</b></div>
+          </div>
+          <div class="pause-progress">
+            <div class="pause-progress__head"><span>РџР РћР§РќРћРЎРўР¬</span><span id="pauseHpText">100 / 100</span></div>
+            <div class="pause-progress__bar"><i id="pauseHpFill"></i></div>
+          </div>
+          <button class="btn btn--primary btn--wide" id="btnResume" type="button"><span>РџР РћР”РћР›Р–РРўР¬ Р‘РћР™</span><kbd>ESC</kbd></button>
+          <div class="pause-actions">
+            <button class="btn btn--ghost" id="btnRestart" type="button">Р—РђРќРћР’Рћ</button>
+            <button class="btn btn--ghost" id="btnSwitchMode" type="button"><span id="switchModeText">РџР•Р Р•Р™РўР Р’ 2D</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg></button>
+            <button class="btn btn--ghost" id="btnExit" type="button">Р’Р«Р™РўР Р’ РЁРўРђР‘</button>
+          </div>
+          <p class="pause-tip">РЎРјРµРЅР° РїСЂРѕРµРєС†РёРё СЃРѕС…СЂР°РЅРёС‚ Р±РѕР№, РІРѕР»РЅСѓ Рё РІС‹Р±СЂР°РЅРЅС‹Рµ СѓР»СѓС‡С€РµРЅРёСЏ. РЎС‡С‘С‚ РїРѕР№РґС‘С‚ РІ Р·Р°С‡С‘С‚ С‚РѕР№ РїСЂРѕРµРєС†РёРё, РІ РєРѕС‚РѕСЂРѕР№ РІС‹ Р·Р°РєРѕРЅС‡РёС‚Рµ Р±РѕР№.</p>
+        </div>
+        <aside class="pause-side">
+          <h3>Р‘Р«РЎРўР Р«Р• РќРђРЎРўР РћР™РљР</h3>
+          <div class="setting-row setting-row--compact">
+            <div><b>Р—РІСѓРє</b></div>
+            <button class="switch" type="button" role="switch" aria-checked="true" data-setting="sfx" aria-label="Р—РІСѓРєРѕРІС‹Рµ СЌС„С„РµРєС‚С‹"><i></i></button>
+          </div>
+          <div class="setting-row setting-row--compact">
+            <div><b>РњСѓР·С‹РєР°</b></div>
+            <button class="switch" type="button" role="switch" aria-checked="true" data-setting="music" aria-label="РњСѓР·С‹РєР°"><i></i></button>
+          </div>
+          <div class="setting-row setting-row--compact">
+            <div><b>РўСЂСЏСЃРєР° РєР°РјРµСЂС‹</b></div>
+            <button class="switch" type="button" role="switch" aria-checked="true" data-setting="shake" aria-label="РўСЂСЏСЃРєР° РєР°РјРµСЂС‹"><i></i></button>
+          </div>
+          <div class="pause-quality">
+            <b>РљРђР§Р•РЎРўР’Рћ Р“Р РђР¤РРљР</b>
+            <div class="quality-picker quality-picker--compact" role="radiogroup" aria-label="РљР°С‡РµСЃС‚РІРѕ РіСЂР°С„РёРєРё">
+              <button type="button" role="radio" aria-checked="false" data-quality="low">РќРР—РљРћР•</button>
+              <button type="button" role="radio" aria-checked="false" data-quality="medium">РЎР Р•Р”РќР•Р•</button>
+              <button type="button" role="radio" aria-checked="false" data-quality="high">Р’Р«РЎРћРљРћР•</button>
+            </div>
+          </div>
+          <div class="pause-keymap">
+            <h3>РџРћР”РЎРљРђР—РљРђ</h3>
+            <p><kbd>WASD</kbd> вЂ” С…РѕРґ, РјС‹С€СЊ вЂ” РїСЂРёС†РµР», <kbd>Р›РљРњ</kbd> вЂ” РѕРіРѕРЅСЊ, <kbd>РџР РћР‘Р•Р›</kbd> вЂ” РґС‹Рј. Р’ 3D РєР°РјРµСЂСѓ РјРѕР¶РЅРѕ РґРѕРІРѕСЂР°С‡РёРІР°С‚СЊ <kbd>Q</kbd> / <kbd>E</kbd>.</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal modal--upgrade" id="upgradeDialog" aria-labelledby="upgradeTitle">
+    <div class="modal-panel upgrade-panel">
+      <div class="upgrade-head">
+        <div>
+          <p class="kicker">Р’РћР›РќРђ <span id="upgradeWave">01</span> РџР РћР™Р”Р•РќРђ В· <span id="upgradeWaveName">РџРћР›Р• Р‘РћРЇ Р—РђР§РР©Р•РќРћ</span></p>
+          <h2 id="upgradeTitle">Р’Р«Р‘Р•Р РРўР• РЈР›РЈР§РЁР•РќРР•</h2>
+        </div>
+        <div class="upgrade-head__side">
+          <div class="upgrade-score"><span>Р‘РћР•Р’РћР™ РЎР§РЃРў</span><strong id="upgradeScore">0</strong></div>
+          <button class="btn btn--ghost btn--small" id="upgradePauseBtn" type="button">РџРђРЈР—Рђ</button>
+        </div>
+      </div>
+      <div class="upgrade-cards" id="upgradeCards"></div>
+      <div class="upgrade-foot">
+        <span class="upgrade-foot__hint"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> вЂ” РІС‹Р±СЂР°С‚СЊ СЃ РєР»Р°РІРёР°С‚СѓСЂС‹</span>
+        <span class="upgrade-foot__note">РћРґРёРЅ РІС‹Р±РѕСЂ Р·Р° РІРѕР»РЅСѓ. Р­С„С„РµРєС‚ РґРµР№СЃС‚РІСѓРµС‚ РґРѕ РєРѕРЅС†Р° Р±РѕСЏ.</span>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal modal--gameover" id="gameoverDialog" aria-labelledby="gameoverTitle">
+    <div class="modal-panel gameover-panel">
+      <div class="gameover-head">
+        <div>
+          <p class="kicker">РЎР’РЇР—Р¬ РЎ Р­РљРРџРђР–Р•Рњ РџРћРўР•Р РЇРќРђ</p>
+          <h2 id="gameoverTitle">РњРђРЁРРќРђ <em>РЈРќРР§РўРћР–Р•РќРђ</em></h2>
+          <p class="gameover-sub" id="goSub">Р­РєРёРїР°Р¶ РґРµСЂР¶Р°Р»СЃСЏ РґРѕ РїРѕСЃР»РµРґРЅРµР№ РІРѕР»РЅС‹.</p>
+        </div>
+        <div class="gameover-chip" id="goModeChip">3D В· РџРћР›РР“РћРќ</div>
+      </div>
+      <div class="gameover-main">
+        <div class="gameover-score">
+          <span class="hud-kicker">РРўРћР“РћР’Р«Р™ РЎР§РЃРў</span>
+          <strong id="goScore">0</strong>
+          <div class="record-badge" id="goRecord" hidden><i>в…</i> РќРћР’Р«Р™ Р Р•РљРћР Р”</div>
+          <span class="gameover-best" id="goBest">Р›РЈР§РЁРР™ Р Р•Р—РЈР›Р¬РўРђРў: 0</span>
+        </div>
+        <div class="gameover-stats">
+          <div><span>Р’РћР›РќРђ</span><b id="goWave">01</b></div>
+          <div><span>РЈРќРР§РўРћР–Р•РќРћ</span><b id="goKills">0</b></div>
+          <div><span>РўРћР§РќРћРЎРўР¬</span><b id="goAccuracy">0%</b></div>
+          <div><span>Р’Р Р•РњРЇ Р‘РћРЇ</span><b id="goTime">00:00</b></div>
+          <div><span>Р›РЈР§РЁРђРЇ РЎР•Р РРЇ</span><b id="goCombo">Г—1.0</b></div>
+          <div><span>Р‘РћРЎРЎРћР’ РџРћР’Р•Р Р–Р•РќРћ</span><b id="goBossKills">0</b></div>
+        </div>
+      </div>
+      <div class="gameover-foot">
+        <div class="gameover-actions">
+          <button class="btn btn--primary" id="btnAgain" type="button">Р’ Р‘РћР™ РЎРќРћР’Рђ <span aria-hidden="true">в†’</span></button>
+          <button class="btn btn--ghost" id="btnOtherMode" type="button">РџРћРџР РћР‘РћР’РђРўР¬ Р’ 3D</button>
+          <button class="btn btn--ghost" id="btnGoMenu" type="button">Р’ РЁРўРђР‘</button>
+        </div>
+        <span class="gameover-key">ENTER вЂ” РЅР°С‡Р°С‚СЊ Р·Р°РЅРѕРІРѕ</span>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
+
