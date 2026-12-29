@@ -1190,17 +1190,17 @@ function createMaterials(tex) {
   return M;
 }
 
-const SUN_DIR_SKY = new THREE.Vector3(-0.5, 0.175, -0.85).normalize();
-const SUN_DIR_LIGHT = new THREE.Vector3(-0.5, 0.275, -0.83).normalize();
+const SUN_DIR_SKY = new THREE.Vector3(-0.36, 0.118, -0.925).normalize();
+const SUN_DIR_LIGHT = new THREE.Vector3(-0.42, 0.286, -0.86).normalize();
 
 /** Небесный купол: градиент заката, солнце с ореолом, процедурные облака. */
 function createSky() {
   const uniforms = {
     uSunDir: { value: SUN_DIR_SKY.clone() },
-    uZenith: { value: new THREE.Color(0x27364f) },
-    uMid: { value: new THREE.Color(0x6d5e78) },
-    uHorizonSun: { value: new THREE.Color(0xffab5e) },
-    uHorizonCool: { value: new THREE.Color(0xc98470) },
+    uZenith: { value: new THREE.Color(0x243b5c) },
+    uMid: { value: new THREE.Color(0x7b5d7c) },
+    uHorizonSun: { value: new THREE.Color(0xffa254) },
+    uHorizonCool: { value: new THREE.Color(0xcf8877) },
     uTime: { value: 0 }
   };
   const material = new THREE.ShaderMaterial({
@@ -1284,13 +1284,13 @@ function createSky() {
         float n1 = fbm(vec2(uv.x * 0.9, uv.y * 2.6) + vec2(uTime * 0.004, 0.0));
         float n2 = fbm(vec2(uv.x * 1.9 + 4.1, uv.y * 4.8 - 1.2) + vec2(uTime * 0.006, 0.0));
         float n = n1 * 0.72 + n2 * 0.28;
-        float bandC = smoothstep(0.015, 0.11, h) * (1.0 - smoothstep(0.34, 0.72, h));
-        float cloud = smoothstep(0.5, 0.73, n) * bandC;
+        float bandC = smoothstep(0.012, 0.1, h) * (1.0 - smoothstep(0.38, 0.78, h));
+        float cloud = smoothstep(0.47, 0.7, n) * bandC;
         vec3 cloudDark = vec3(0.24, 0.2, 0.29);
         vec3 cloudLit = mix(vec3(0.95, 0.48, 0.32), vec3(1.6, 0.82, 0.42), sunSide);
         vec3 cloudCol = mix(cloudDark, cloudLit, 0.35 + 0.65 * sunSide);
         cloudCol += vec3(1.0, 0.62, 0.34) * pow(sd, 6.0) * 0.9;
-        col = mix(col, cloudCol, cloud * 0.72);
+        col = mix(col, cloudCol, cloud * 0.78);
 
         // дымка у самой земли — в цвет горизонта
         col = mix(col, horizon * 1.02, smoothstep(0.06, -0.02, y) * 0.9);
@@ -1314,7 +1314,7 @@ function createSky() {
  * Дальняя гряда холмов: кольцо-занавес с зубчатым верхом и градиентом к подножию.
  * Рисуется без тумана — цвет уже «атмосферный», чтобы силуэты читались слоями.
  */
-function createRidgeGeometry({ radius = 2800, baseH = 60, amp = 160, seed = 1, top = 0x8a5f60, bottom = 0x4f3a44, inner = 260 }) {
+function createRidgeGeometry({ radius = 2800, baseH = 60, amp = 160, seed = 1, top = 0x8a5f60, bottom = 0x4f3a44, inner = 260, gapAngle = null, gapWidth = 0.42, gapDepth = 0.7 }) {
   const segs = 160;
   const pos = [];
   const col = [];
@@ -1327,8 +1327,14 @@ function createRidgeGeometry({ radius = 2800, baseH = 60, amp = 160, seed = 1, t
     const n2 = 0.5 + 0.5 * Math.sin(a * 7 + seed * 2.1 + 1.3);
     const n3 = 0.5 + 0.5 * Math.sin(a * 13 + seed * 0.7 + 4.2);
     const n4 = 0.5 + 0.5 * Math.sin(a * 23 + seed * 3.1);
-    const ridge = Math.pow(n * 0.55 + n2 * 0.28 + n3 * 0.12 + n4 * 0.05, 1.5);
-    return baseH + amp * ridge + (s > 0 ? 0 : 0);
+    const ridge = Math.pow(n * 0.52 + n2 * 0.28 + n3 * 0.14 + n4 * 0.06, 1.45);
+    let h = baseH + amp * ridge;
+    if (gapAngle !== null) {
+      let d = a - gapAngle;
+      d = ((d + Math.PI) % TAU + TAU) % TAU - Math.PI;
+      h *= 1 - gapDepth * Math.exp(-(d * d) / (gapWidth * gapWidth));
+    }
+    return h;
   };
   const ring = (r, yAt, colAt) => {
     const arr = [];
@@ -1988,11 +1994,12 @@ function buildScenery(mats, tex) {
 
   // холмы: два слоя атмосферной перспективы
   const ridgeMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide });
-  const farRidge = new THREE.Mesh(createRidgeGeometry({ radius: 3900, baseH: 90, amp: 470, seed: 2.3, top: 0xa8756a, bottom: 0x7c585c, inner: 500 }), ridgeMat);
+  const sunGap = Math.atan2(-0.925, -0.36);
+  const farRidge = new THREE.Mesh(createRidgeGeometry({ radius: 4300, baseH: 64, amp: 330, seed: 2.3, top: 0xa2726c, bottom: 0x805b61, inner: 500, gapAngle: sunGap, gapWidth: 0.4, gapDepth: 0.72 }), ridgeMat);
   farRidge.renderOrder = -20;
   farRidge.frustumCulled = false;
   group.add(farRidge);
-  const nearRidge = new THREE.Mesh(createRidgeGeometry({ radius: 2900, baseH: 36, amp: 290, seed: 5.1, top: 0x6f4f55, bottom: 0x46343e, inner: 380 }), ridgeMat);
+  const nearRidge = new THREE.Mesh(createRidgeGeometry({ radius: 3350, baseH: 22, amp: 198, seed: 5.1, top: 0x5d434e, bottom: 0x3c2f39, inner: 360, gapAngle: sunGap, gapWidth: 0.32, gapDepth: 0.74 }), ridgeMat);
   nearRidge.renderOrder = -10;
   nearRidge.frustumCulled = false;
   group.add(nearRidge);
@@ -2210,13 +2217,13 @@ function buildBunker(ob, { mats, tex, glows }) {
     rb.cyl(5.5, 7, 15, 10, mats.steelDark, 0, 7.5, 0, { tint: 0xa6a79e });
     rb.box(17, 6, 11, mats.steelDark, 0, 17, 0, { tint: 0x8f9088 });
     const dishGeo = new THREE.SphereGeometry(27, 18, 7, 0, TAU, 0, Math.PI * 0.42);
-    rb.add(dishGeo, mats.steelLight, { pos: [10, 27, 0], rot: [0, 0, -1.12], scale: [1, 0.42, 1], tint: 0xbfb9aa });
+    rb.add(dishGeo, mats.steelLight, { pos: [0, 27, 12], rot: [1.12, 0, 0], scale: [1, 0.42, 1], tint: 0xd2cabb });
     // обод
-    rb.add(new THREE.TorusGeometry(26.2, 1.5, 6, 22), mats.orangePainted, { pos: [10, 27, 0], rot: [0, HALF_PI, -0.02], tint: 0xe9a46a });
+    rb.add(new THREE.TorusGeometry(26.2, 1.5, 6, 22), mats.orangePainted, { pos: [0, 27, 12], rot: [-0.45, 0, 0], tint: 0xf0b078 });
     // облучатель
-    rb.box(2.4, 2.4, 26, mats.steelDark, 17, 36, 0, { rot: [0, 0, 0] });
-    rb.box(5, 5, 5, mats.steelDark, 17, 26, 0);
-    rb.sphere(1.6, 6, 4, mats.lampRed, 17, 39, 0);
+    rb.box(1.8, 1.8, 24, mats.steelDark, 0, 32, 23, { rot: [-0.45, 0, 0] });
+    rb.box(5, 5, 5, mats.steelDark, 0, 37, 30);
+    rb.sphere(1.6, 6, 4, mats.lampRed, 0, 40.5, 32);
     radar = rb.build(mats);
     radar.position.set(isLong ? L * 0.06 : rw * 0.02, roofY + 6, isLong ? -D * 0.2 : -rd * 0.22);
     radar.userData.spin = 0.55;
@@ -3949,7 +3956,7 @@ export class Render3D {
     });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.06;
+    this.renderer.toneMappingExposure = 1.36;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.setClearColor(0x241c1a, 1);
@@ -4006,7 +4013,7 @@ export class Render3D {
 
     // --- сцена, камера ---
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2(0xcf9769, 0.00036);
+    this.scene.fog = new THREE.FogExp2(0xdfa77a, 0.0003);
     this.camera = new THREE.PerspectiveCamera(46, 1, 4, 12000);
     this.camera.position.set(ARENA.playerSpawn.x, 200, ARENA.playerSpawn.y + 450);
     this.camera.lookAt(ARENA.playerSpawn.x, 20, ARENA.playerSpawn.y - 100);
@@ -4016,10 +4023,10 @@ export class Render3D {
     this.scene.add(this.sky.mesh);
 
     // --- свет: низкое солнце + прохладная заливка + тёплый контровой fill ---
-    this.hemi = new THREE.HemisphereLight(0x9bb2d2, 0x74522f, 1.45);
+    this.hemi = new THREE.HemisphereLight(0xa9c1e0, 0x8a623b, 1.72);
     this.scene.add(this.hemi);
 
-    this.sun = new THREE.DirectionalLight(0xffb163, 3.4);
+    this.sun = new THREE.DirectionalLight(0xffb463, 4.4);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.camera.left = -760;
@@ -4034,10 +4041,10 @@ export class Render3D {
     this.scene.add(this.sun);
     this.scene.add(this.sun.target);
 
-    this.fill = new THREE.DirectionalLight(0xffd6b0, 0.72);
+    this.fill = new THREE.DirectionalLight(0xffd2a8, 0.9);
     this.fill.position.set(520, 620, 980);
     this.scene.add(this.fill);
-    this.rim = new THREE.DirectionalLight(0x9db6de, 0.34);
+    this.rim = new THREE.DirectionalLight(0x9db6de, 0.42);
     this.rim.position.set(800, 380, -500);
     this.scene.add(this.rim);
 
@@ -4297,9 +4304,9 @@ export class Render3D {
       return { dist: 660, height: 350, lead: 102, fov: 61, targetY: 18, focusLead: 0.1 };
     }
     if (a < 1.32) {
-      return { dist: 505, height: 250, lead: 148, fov: 52, targetY: 25, focusLead: 0.14 };
+      return { dist: 478, height: 226, lead: 144, fov: 50, targetY: 24, focusLead: 0.14 };
     }
-    return { dist: 418, height: 178, lead: 170, fov: 46, targetY: 25, focusLead: 0.16 };
+    return { dist: 374, height: 163, lead: 158, fov: 45.5, targetY: 23, focusLead: 0.16 };
   }
 
   _placeShadow(cx, cz) {
@@ -5583,7 +5590,7 @@ export class Render3D {
       color: c, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending,
       depthWrite: false, toneMapped: true, fog: false
     });
-    this._tracerMats = { player: mk(0xffe6b8), enemy: mk(0xff8a48), big: mk(0xffa050) };
+    this._tracerMats = { player: mk(0xffcf8a), enemy: mk(0xff6a30), big: mk(0xff8a40) };
     const rg = new THREE.RingGeometry(0.84, 1.0, 48);
     rg.rotateX(-HALF_PI);
     this._mortarRingGeo = rg;
@@ -5595,7 +5602,7 @@ export class Render3D {
     const isPlayer = s.team === 'player';
     const owner = s.ownerType || '';
     const big = owner === 'heavy' || owner === 'goliath';
-    const color = isPlayer ? 0xffd89a : owner === 'goliath' ? 0xff5a2a : 0xff8040;
+    const color = isPlayer ? 0xffd08a : owner === 'goliath' ? 0xff4a20 : 0xff6a30;
     const size = finite(s.size, 5);
     const group = new THREE.Group();
     const mat = isPlayer ? this._tracerMats.player : big ? this._tracerMats.big : this._tracerMats.enemy;
@@ -5614,8 +5621,8 @@ export class Render3D {
     return {
       kind: 'shell', group, streak, glow, glowMat: gmat, color,
       alt: 26 + (big ? 5 : 1), big,
-      glowSize: 24 + size * 5 + (big ? 22 : 0),
-      thick: (1.15 + size * 0.36) * (big ? 1.7 : 1),
+      glowSize: 20 + size * 3.6 + (big ? 18 : 0),
+      thick: (0.72 + size * 0.2) * (big ? 1.75 : 1),
       phase: Math.random() * TAU, trailT: 0
     };
   }
@@ -5641,7 +5648,7 @@ export class Render3D {
     }
     const nx = dx / len;
     const nz = dz / len;
-    const streakLen = clamp(len * 1.35 + 26, 26, 110) * (tr.big ? 1.45 : 1);
+    const streakLen = clamp(len * 1.3 + 52, 54, 130) * (tr.big ? 1.45 : 1);
     tr.group.position.set(x, tr.alt, z);
     tr.streak.position.set(-streakLen * 0.5, 0, 0);
     _v.set(nx, 0, nz);
@@ -5799,7 +5806,7 @@ export class Render3D {
     this.scene.add(group);
     const seed = hashString(String(s.id)) + 17;
     const rnd = mulberry32(seed);
-    const cols = [0xcabfad, 0xb8ad9c, 0xd8ccb6, 0xa79c8c, 0xc4b8a4];
+    const cols = [0xbdb19e, 0xa69b8a, 0xc8bba5, 0x958a7b, 0xb4a895];
     const puffs = [];
     for (let i = 0; i < n; i++) {
       const a = rnd() * TAU;
@@ -5823,7 +5830,7 @@ export class Render3D {
       sp.scale.set(base, base * 0.86, 1);
       sp.renderOrder = 8;
       group.add(sp);
-      puffs.push({ sprite: sp, mat, base, px, py, pz, phase: rnd() * TAU, rot: mat.rotation, op: 0.56 + rnd() * 0.26 });
+      puffs.push({ sprite: sp, mat, base, px, py, pz, phase: rnd() * TAU, rot: mat.rotation, op: 0.46 + rnd() * 0.22 });
     }
     return { group, puffs, seed };
   }

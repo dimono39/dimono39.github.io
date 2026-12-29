@@ -2058,3 +2058,1332 @@ test('босс tier 2 (волна 10): hp 1650, baseScore 2500; подкрепл
   assert.equal(s.score, 2500 + Math.round(RULES.waveBonus * 10));
   assertGameState(game, 'tier 2');
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 20. Дым: постановка, кулдаун, жизнь, блокировка огня ИИ
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('дым: smoke_used, клампинг, кулдаун, жизнь; блокирует огонь ИИ, но не снаряды игрока', () => {
+  const ctx = cleanArena({ seed: 31 });
+  const { game, events } = ctx;
+  const p = game.player;
+  p.x = 1000;
+  p.y = 1600;
+  p.angle = 0;
+  p.turretAngle = 0;
+  const sc = frozenEnemy(game, 'scout', 1400, 1600);
+  sc.reloadLeft = 0.05;
+  sc.turretAngle = Math.PI;
+  sc.angle = Math.PI;
+
+  // Постановка дыма: точка перед корпусом игрока (angle = 0 → восток)
+  game.update(DT, { move: { x: 0, y: 0 }, aim: { x: 1400, y: 1600 }, fire: false, smoke: true });
+  assert.equal(game.smokes.length, 1);
+  const s = game.smokes[0];
+  assert.ok(Math.abs(s.x - (1000 + RULES.smokeOffset)) < 0.01, `дым перед танком: x=${s.x}`);
+  assert.ok(Math.abs(s.y - 1600) < 0.01);
+  assert.equal(s.radius, RULES.smokeRadius);
+  assert.equal(s.radius, 170);
+  assert.ok(Math.abs(s.maxLife - RULES.smokeDuration) < 1e-9);
+  assert.ok(Math.abs(s.life - RULES.smokeDuration) < 1e-9);
+  assert.equal(s.age, 0);
+  assert.equal(typeof s.id, 'string');
+  assert.ok(Math.abs(p.smokeCooldownLeft - RULES.smokeCooldown) < 1e-9, 'кулдаун дыма = smokeCooldown');
+  const su = events.find((e) => e.type === 'smoke_used');
+  assert.ok(su);
+  assert.ok(Math.abs(su.x - s.x) < 1e-9 && Math.abs(su.y - s.y) < 1e-9);
+  assert.equal(su.radius, 170);
+  assert.equal(su.duration, RULES.smokeDuration);
+
+  // Удержание: второе облако не ставится, пока кулдаун не истёк
+  game.update(DT, { move: { x: 0, y: 0 }, aim: { x: 1400, y: 1600 }, fire: false, smoke: true });
+  assert.equal(game.smokes.length, 1);
+  assert.equal(events.filter((e) => e.type === 'smoke_used').length, 1);
+
+  // 3 секунды: враг по ту сторону дыма не стреляет
+  runFor(game, 3.0, idle(game));
+  assert.equal(events.filter((e) => e.type === 'shot' && e.ownerType === 'scout').length, 0, 'дым блокирует линию огня ИИ');
+  assert.equal(game.smokes.length, 1);
+  assert.ok(game.smokes[0].life > 0 && game.smokes[0].life < RULES.smokeDuration);
+  assert.ok(game.smokes[0].age > 2.9);
+
+  // Игрок стреляет сквозь дым и попадает: дым не мешает снарядам игрока
+  shootOnce(game, { x: 1400, y: 1600 }, 0.5);
+  assert.equal(sc.hp, 58 - 25, 'снаряд игрока прошёл сквозь дым');
+  assert.equal(events.filter((e) => e.type === 'shot' && e.team === 'player').length, 1);
+
+  // Когда дым рассеялся, враг снова видит игрока и открывает огонь
+  let guard = 0;
+  while (guard++ < 60 * 6 && !events.some((e) => e.type === 'shot' && e.ownerType === 'scout')) game.update(DT, idle(game));
+  assert.ok(events.some((e) => e.type === 'shot' && e.ownerType === 'scout'), 'после рассеивания дыма враг стреляет');
+  assert.equal(game.smokes.length, 0, 'облако удалено по истечении life');
+  assertGameState(game, 'дым');
+
+  // Клампинг в арену, кулдаун и повторная постановка
+  const ctx2 = cleanArena({ seed: 31 });
+  const g2 = ctx2.game;
+  frozenEnemy(g2, 'scout', 2300, 1720);
+  g2.player.x = 50;
+  g2.player.y = 100;
+  g2.player.angle = Math.PI; // смотрит на запад, к стене
+  g2.update(DT, { move: { x: 0, y: 0 }, aim: { x: 300, y: 100 }, fire: false, smoke: true });
+  assert.equal(g2.smokes.length, 1);
+  assert.equal(g2.smokes[0].x, 10, 'дым клампится в арену по x');
+  assert.ok(g2.smokes[0].y >= 10 && g2.smokes[0].y <= H - 10);
+  assert.ok(g2.player.smokeCooldownLeft > 0);
+  for (let i = 0; i < 30; i++) g2.update(DT, { move: { x: 0, y: 0 }, aim: { x: 300, y: 100 }, fire: false, smoke: true });
+  assert.equal(g2.smokes.length, 1, 'без сброса кулдауна второе облако не появляется');
+  g2.debug.clearCooldowns();
+  g2.update(DT, { move: { x: 0, y: 0 }, aim: { x: 300, y: 100 }, fire: false, smoke: true });
+  assert.equal(g2.smokes.length, 2, 'после сброса кулдауна дым ставится снова');
+  assert.equal(ctx2.events.filter((e) => e.type === 'smoke_used').length, 2);
+  runFor(g2, 5.2, idle(g2));
+  assert.equal(g2.smokes.length, 0, 'дым живёт ~4.8 с и исчезает');
+});
+
+test('дым: враг внутри облака стреляет с разбросом ×2.4; миномёт при дыме ошибается до 140 ед.', () => {
+  // (1) Разброс одиночных выстрелов: scout 0.07, line 0.045, heavy 0.025, goliath 0.05; в дыму ×2.4
+  const { game, events } = makeGame({ seed: 32, rng: () => 1 });
+  game.start();
+  game.debug.godMode(true);
+  game.pendingSpawns = [];
+  for (const e of game.enemies) e.alive = false;
+  game.enemies = [];
+  const p = game.player;
+  p.x = 1000;
+  p.y = 1600;
+  const expected = { scout: 0.07, line: 0.045, heavy: 0.025, goliath: 0.05 };
+  for (const [type, sp] of Object.entries(expected)) {
+    for (const e of game.enemies) e.alive = false;
+    game.enemies = [];
+    game.shells = [];
+    game.smokes = [];
+    const e = frozenEnemy(game, type, 1300, 1600);
+    e.reloadLeft = 999;
+    game.rng = () => 1; // rng→1 даёт максимальное отклонение +spread (клампится в 0.999999)
+    game._enemyFireSingle(e, 1.0);
+    let sh = events.filter((x) => x.type === 'shot').pop();
+    assert.equal(sh.ownerType, type);
+    assert.ok(Math.abs(sh.angle - 1.0 - sp) < 1e-4, `${type}: разброс ${(sh.angle - 1.0).toFixed(4)}, ожидалось ${sp}`);
+    // Враг внутри облака: это облако не блокирует ему LOS, а разброс становится шире в 2.4 раза
+    game.smokes.push({ id: 'test-smoke', x: e.x, y: e.y, radius: RULES.smokeRadius, life: 4, maxLife: 4, age: 0 });
+    assert.equal(game._enemyInSmoke(e), true);
+    game._enemyFireSingle(e, 1.0);
+    sh = events.filter((x) => x.type === 'shot').pop();
+    assert.ok(Math.abs(sh.angle - 1.0 - sp * 2.4) < 1e-3, `${type}: разброс в дыму ${(sh.angle - 1.0).toFixed(4)}, ожидалось ${sp * 2.4}`);
+  }
+
+  // (2) Миномёт: без дыма цель в пределах 32 ед. от предсказанной точки; при дыме — ошибка до 140
+  const runMortar = (seed, withSmoke) => {
+    const c = makeGame({ seed });
+    const g = c.game;
+    g.start();
+    g.debug.godMode(true);
+    g.pendingSpawns = [];
+    for (const e of g.enemies) e.alive = false;
+    g.enemies = [];
+    g.player.x = 1200;
+    g.player.y = 1400;
+    const m = g.debug.spawnEnemy('mortar', 1200, 700);
+    assert.ok(m);
+    m.speed = 0;
+    m.reloadLeft = 0.05;
+    m.turretAngle = Math.PI / 2;
+    m.angle = Math.PI / 2;
+    if (withSmoke) g.smokes.push({ id: 'test-smoke', x: 1200, y: 1400, radius: 170, life: 4.8, maxLife: 4.8, age: 0 });
+    for (let i = 0; i < 60 * 4; i++) g.update(DT, idle(g));
+    return c.events.filter((e) => e.type === 'shot' && e.ownerType === 'mortar').map((e) => Math.hypot(e.targetX - 1200, e.targetY - 1400));
+  };
+  const clearErrors = [];
+  for (let seed = 1; seed <= 3; seed++) clearErrors.push(...runMortar(seed, false));
+  assert.ok(clearErrors.length >= 4, `миномёт без дыма сделал выстрелы (${clearErrors.length})`);
+  for (const err of clearErrors) assert.ok(err <= 32 + 1e-6, `без дыма разброс ≤ 32 (${err.toFixed(1)})`);
+  const smokyErrors = [];
+  for (let seed = 1; seed <= 6; seed++) smokyErrors.push(...runMortar(seed, true));
+  assert.ok(smokyErrors.length >= 8, `миномёт в дыму сделал выстрелы (${smokyErrors.length})`);
+  let maxErr = 0;
+  for (const err of smokyErrors) {
+    assert.ok(err <= 140 + 1e-6, `при дыме ошибка цели ≤ 140 (${err.toFixed(1)})`);
+    maxErr = Math.max(maxErr, err);
+  }
+  assert.ok(maxErr > 60, `при дыме ошибка цели заметно растёт (max ${maxErr.toFixed(1)})`);
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 21. Миномёт: навесной полёт, игнорирование укрытий, splash 128 / урон 26
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('миномёт: летит 1.45 с сквозь укрытия без прямой видимости; impact kind mortar, splash 128, урон 26', () => {
+  const ctx = cleanArena({ seed: 42 });
+  const { game, events } = ctx;
+  const p = game.player;
+  p.x = 2000;
+  p.y = 1600;
+  const m = game.debug.spawnEnemy('mortar', 2000, 1280);
+  assert.ok(m);
+  m.speed = 0;
+  m.reloadLeft = 0.05;
+  m.turretAngle = Math.PI / 2;
+  m.angle = Math.PI / 2;
+  assert.equal(game._structuralLos(m.x, m.y, p.x, p.y), false, 'контейнер container-se между миномётом и игроком');
+
+  // Ждём выстрел
+  let shot = null;
+  let tShot = null;
+  let guard = 0;
+  while (guard++ < 120 && !shot) {
+    game.update(DT, idle(game));
+    shot = events.find((e) => e.type === 'shot' && e.ownerType === 'mortar');
+    if (shot) tShot = game.stats.time;
+  }
+  assert.ok(shot, 'миномёт стреляет без прямой видимости');
+  assert.equal(shot.kind, 'mortar');
+  assert.equal(shot.team, 'enemy');
+  assert.equal(shot.ownerType, 'mortar');
+  assert.ok(Math.abs(shot.flightTime - 1.45) < 1e-9);
+  assert.equal(typeof shot.angle, 'number');
+  assert.equal(typeof shot.targetX, 'number');
+  assert.equal(typeof shot.targetY, 'number');
+
+  const shell = game.shells.find((s) => s.kind === 'mortar');
+  assert.ok(shell, 'навесной снаряд лежит в game.shells');
+  for (const k of ['id', 'kind', 'team', 'ownerType', 'x', 'y', 'prevX', 'prevY', 'startX', 'startY', 'targetX', 'targetY', 't', 'flightTime', 'radius', 'size', 'damage', 'splash']) {
+    assert.ok(k in shell, `у миномётного снаряда есть поле ${k}`);
+  }
+  assert.equal(shell.kind, 'mortar');
+  assert.equal(shell.team, 'enemy');
+  assert.equal(shell.ownerType, 'mortar');
+  assert.equal(shell.startX, shot.x);
+  assert.equal(shell.startY, shot.y);
+  assert.equal(shell.targetX, shot.targetX);
+  assert.equal(shell.targetY, shot.targetY);
+  assert.equal(shell.flightTime, 1.45);
+  assert.ok(shell.t >= 0 && shell.t < 0.1, `t=${shell.t}`);
+  assert.ok(Math.abs(shell.damage - 26) < 1e-9, `урон миномёта 26 (${shell.damage})`);
+  assert.equal(shell.splash, 128);
+  assert.ok(shell.radius >= 5 && shell.radius <= 8, 'radius коллизии 5–8');
+
+  // Половина пути: интерполяция start→target, снаряд не взорвался о контейнер
+  runFor(game, 0.6, idle(game));
+  assert.equal(events.filter((e) => e.type === 'impact').length, 0, 'снаряд пролетает сквозь контейнер');
+  assert.ok(game.shells.includes(shell), 'снаряд ещё в полёте');
+  assert.ok(shell.t > 0.3 && shell.t < 0.58, `t в середине полёта: ${shell.t.toFixed(3)}`);
+  assert.ok(Math.abs(shell.x - (shell.startX + (shell.targetX - shell.startX) * shell.t)) < 1e-6, 'x = lerp(start, target, t)');
+  assert.ok(Math.abs(shell.y - (shell.startY + (shell.targetY - shell.startY) * shell.t)) < 1e-6, 'y = lerp(start, target, t)');
+  assert.ok(shell.t > shell.radius && Math.hypot(shell.x - shot.x, shell.y - shot.y) > 50, 'снаряд реально движется');
+
+  // Ждём взрыв
+  let impact = null;
+  let tImpact = null;
+  guard = 0;
+  while (guard++ < 180 && !impact) {
+    game.update(DT, idle(game));
+    impact = events.find((e) => e.type === 'impact' && e.kind === 'mortar');
+    if (impact) tImpact = game.stats.time;
+  }
+  assert.ok(impact, 'миномётный снаряд взорвался');
+  assert.equal(impact.kind, 'mortar');
+  assert.equal(impact.team, 'enemy');
+  assert.equal(impact.ownerType, 'mortar');
+  assert.equal(impact.radius, 128);
+  assert.ok(Math.abs(impact.x - shot.targetX) < 1e-6 && Math.abs(impact.y - shot.targetY) < 1e-6, 'взрыв в targetX/targetY');
+  assert.ok(Math.abs((tImpact - tShot) - 1.45) <= 0.08, `время полёта ≈1.45 с (получилось ${(tImpact - tShot).toFixed(2)})`);
+  assert.equal(game.shells.filter((s) => s.kind === 'mortar').length, 0, 'снаряд удалён после взрыва');
+
+  // Цель — предсказанная точка игрока: без дыма разброс ≤ 32; splash 128 накрывает игрока
+  const targetErr = Math.hypot(shot.targetX - 2000, shot.targetY - 1600);
+  assert.ok(targetErr <= 32 + 1e-6, `без дыма разброс миномёта ≤32 (${targetErr.toFixed(1)})`);
+  const pd = events.filter((e) => e.type === 'player_damaged');
+  assert.equal(pd.length, 1);
+  assert.ok(Math.abs(pd[0].amount - 26) < 1e-9, `урон миномёта 26 (${pd[0].amount})`);
+  assert.equal(pd[0].source, 'mortar');
+  assert.ok(Math.abs(p.damage - 26) < 1e-9);
+  assert.ok(Math.abs(p.hp - 74) < 1e-9, `hp=${p.hp}`);
+  assertGameState(game, 'миномёт');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 22. Огонь ИИ: дальность, прямая видимость, фланкирование
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('ИИ: дальность scout 650, укрытие блокирует огонь, фланг обходится; бак LOS не блокирует', () => {
+  // (1) Дальность: 700 ед. — молчит, 640 ед. — стреляет
+  const ctx = cleanArena({ seed: 41 });
+  const { game, events } = ctx;
+  const p = game.player;
+  p.x = 1200;
+  p.y = 1650;
+  const sc = frozenEnemy(game, 'scout', 500, 1650);
+  sc.reloadLeft = 0;
+  sc.turretAngle = 0;
+  sc.angle = 0;
+  assert.equal(sc.fireRange, 650);
+  runFor(game, 1.5, idle(game));
+  assert.equal(events.filter((e) => e.type === 'shot' && e.ownerType === 'scout').length, 0, 'вне дальности (700 ед.) не стреляет');
+  sc.x = 560;
+  sc._prevX = 560;
+  runFor(game, 0.6, idle(game));
+  const scShots = events.filter((e) => e.type === 'shot' && e.ownerType === 'scout');
+  assert.ok(scShots.length >= 1, 'в пределах дальности (640 < 650) стреляет');
+  assert.equal(scShots[0].team, 'enemy');
+  assert.equal(scShots[0].ownerType, 'scout');
+
+  // (2) Структурная линия огня: игрок за контейнером — враг молчит; открылась видимость — стреляет
+  const ctx2 = cleanArena({ seed: 41 });
+  const g = ctx2.game;
+  g.player.x = 2000;
+  g.player.y = 1600;
+  const e = frozenEnemy(g, 'scout', 2000, 1280);
+  e.reloadLeft = 0;
+  e.turretAngle = Math.PI / 2;
+  e.angle = Math.PI / 2;
+  assert.equal(g._structuralLos(e.x, e.y, g.player.x, g.player.y), false, 'container-se перекрывает линию огня');
+  runFor(g, 2.0, idle(g));
+  assert.equal(ctx2.events.filter((x) => x.type === 'shot' && x.ownerType === 'scout').length, 0, 'сквозь укрытие не стреляет');
+  // Перемещаем игрока на открытую позицию к северу от контейнера — враг сразу видит его
+  g.player.x = 2000;
+  g.player.y = 1200;
+  e.turretAngle = -Math.PI / 2;
+  e.reloadLeft = 0;
+  assert.equal(g._structuralLos(e.x, e.y, g.player.x, g.player.y), true);
+  runFor(g, 0.6, idle(g));
+  assert.ok(ctx2.events.filter((x) => x.type === 'shot' && x.ownerType === 'scout').length >= 1, 'как только появилась прямая видимость — стреляет');
+
+  // (3) Фланкирование: игрок за центральным КП, разведчик с юга — обходит бункер и открывает огонь
+  const ctx3 = cleanArena({ seed: 5 });
+  const g3 = ctx3.game;
+  g3.player.x = 1200;
+  g3.player.y = 700;
+  const f = g3.debug.spawnEnemy('scout', 1200, 1200);
+  assert.ok(f);
+  f.reloadLeft = 0.3;
+  assert.equal(g3._structuralLos(f.x, f.y, g3.player.x, g3.player.y), false, 'бункер перекрывает линию огня');
+  let shotAt = null;
+  let maxDev = 0;
+  let guard = 0;
+  while (guard++ < 60 * 12 && shotAt === null) {
+    g3.update(DT, idle(g3));
+    maxDev = Math.max(maxDev, Math.abs(f.x - 1200));
+    if (ctx3.events.some((x) => x.type === 'shot' && x.ownerType === 'scout')) shotAt = g3.stats.time;
+  }
+  assert.ok(shotAt !== null, 'враг обошёл укрытие и открыл огонь');
+  assert.ok(shotAt > 0.8, `сразу сквозь бункер не стреляет (первый выстрел на ${shotAt.toFixed(2)} с)`);
+  assert.ok(maxDev > 60, `враг смещается вбок в обход укрытия (${maxDev.toFixed(0)} ед.)`);
+  assertGameState(g3, 'фланкирование');
+
+  // (4) Бак не блокирует LOS (blocksLos=false), контейнер — блокирует
+  const g4 = cleanArena({ seed: 41 }).game;
+  frozenEnemy(g4, 'scout', 2260, 1720);
+  assert.equal(g4._structuralLos(1800, 1360, 1800, 1240), true, 'бак не блокирует линию огня');
+  assert.equal(g4._structuralLos(1800, 1400, 2100, 1400), false, 'контейнер блокирует линию огня');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 23. Вражеские снаряды: укрытия ×0.5, без урона врагам, полный урон игроку
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('вражеские снаряды: укрытиям 0.5 урона, другим врагам не вредят, игроку — полный урон; splash 128', () => {
+  const ctx = cleanArena({ seed: 43 });
+  const { game, events } = ctx;
+  const p = game.player;
+  p.x = 1700;
+  p.y = 1400;
+  // Разведчик стоит в 35 ед. от контейнера (в радиусе 98 от взрыва), но вражеский взрыв его не задевает
+  const sc = frozenEnemy(game, 'scout', 1850, 1400);
+  sc.x = 1850;
+  sc.y = 1400;
+  sc.vx = 0;
+  sc.vy = 0;
+  const cont = game.obstacles.find((o) => o.id === 'container-se');
+  enemyShell(game, 1800, 1400, { vx: 600, vy: 0, damage: 28, splash: 98, radius: 7, ownerType: 'heavy' });
+  runFor(game, 0.35, idle(game));
+  const imp = events.find((e) => e.type === 'impact' && e.kind === 'shell');
+  assert.ok(imp);
+  assert.equal(imp.team, 'enemy');
+  assert.equal(imp.ownerType, 'heavy');
+  assert.equal(imp.radius, 98);
+  assert.ok(imp.x <= 1885 && imp.x >= 1868, `взрыв у западной грани контейнера: x=${imp.x}`);
+  const hitCont = events.find((e) => e.type === 'hit' && e.target === 'obstacle' && e.id === 'container-se');
+  assert.ok(hitCont);
+  assert.equal(hitCont.obstacleType, 'container');
+  assert.ok(Math.abs(hitCont.damage - 14) < 1e-9, `укрытию 0.5×28=14 (получено ${hitCont.damage})`);
+  assert.ok(Math.abs(cont.hp - (180 - 14)) < 1e-9, `hp контейнера ${cont.hp}`);
+  assert.equal(sc.hp, 58, 'взрыв вражеского снаряда не вредит другому врагу');
+  assert.equal(sc.alive, true);
+  assert.equal(events.filter((e) => e.type === 'hit' && e.target === 'enemy').length, 0);
+  assert.equal(p.hp, 100, 'игрок вне радиуса 98');
+  assert.equal(events.filter((e) => e.type === 'player_damaged').length, 0);
+
+  // Прямое попадание в игрока — полный урон (28), не 0.5
+  const ctx2 = cleanArena({ seed: 43 });
+  const g2 = ctx2.game;
+  g2.player.x = 1000;
+  g2.player.y = 1650;
+  enemyShell(g2, 1100, 1650, { vx: -600, vy: 0, damage: 28, splash: 98, radius: 7, ownerType: 'heavy' });
+  runFor(g2, 0.3, idle(g2));
+  const pd = ctx2.events.filter((e) => e.type === 'player_damaged');
+  assert.equal(pd.length, 1);
+  assert.ok(Math.abs(pd[0].amount - 28) < 1e-9, 'прямое попадание = полный урон 28');
+  assert.equal(pd[0].source, 'heavy');
+  assert.ok(Math.abs(pd[0].hp - 72) < 1e-9);
+  assert.equal(g2.player.hp, 72);
+  assert.equal(ctx2.events.filter((e) => e.type === 'hit').length, 0, 'hit не эмитится для игрока');
+
+  // Миномётный splash 128: 120 ед. — задевает, 140 ед. — нет
+  const ctx3 = cleanArena({ seed: 43 });
+  const g3 = ctx3.game;
+  g3.player.x = 1000;
+  g3.player.y = 1650;
+  mortarShell(g3, { sx: 1000, sy: 1650, tx: 1120, ty: 1650, flightTime: 0.1, damage: 26, splash: 128 });
+  runFor(g3, 0.2, idle(g3));
+  assert.equal(ctx3.events.filter((e) => e.type === 'player_damaged').length, 1, '120 ед. от точки падения — в радиусе 128');
+  assert.ok(Math.abs(g3.player.hp - 74) < 1e-9);
+  runFor(g3, 0.4, idle(g3)); // окно invuln истекает
+  mortarShell(g3, { sx: 1000, sy: 1650, tx: 1140, ty: 1650, flightTime: 0.1, damage: 26, splash: 128 });
+  runFor(g3, 0.3, idle(g3));
+  assert.equal(ctx3.events.filter((e) => e.type === 'player_damaged').length, 1, '140 ед. — вне радиуса 128');
+  assert.ok(Math.abs(g3.player.hp - 74) < 1e-9);
+  assertGameState(ctx, 'вражеские снаряды');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 24. Игрок: урон, invuln, godMode, смерть, одно gameover
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('игрок: урон, invuln 0.28 с, godMode, сброс комбо от урона, debug.damagePlayer, смерть и ровно один gameover', () => {
+  const ctx = cleanArena({ seed: 51 });
+  const { game, events } = ctx;
+  const p = game.player;
+  p.x = 1000;
+  p.y = 1650;
+  // a и b — для комбо; c остаётся жив, чтобы волна не зачистилась
+  const a = frozenEnemy(game, 'scout', 1500, 1700);
+  const b = frozenEnemy(game, 'scout', 1620, 1700);
+  const c = frozenEnemy(game, 'scout', 2050, 1730);
+  assert.ok(c.alive);
+  game.debug.hurtEnemy(a.id, 1000);
+  game.debug.hurtEnemy(b.id, 1000);
+  assert.equal(game.combo, 2);
+  assert.ok(Math.abs(game.comboMult - 1.2) < 1e-9);
+  assert.equal(events.filter((e) => e.type === 'wave_clear').length, 0);
+  game.debug.godMode(false);
+
+  // (1) Первый вражеский снаряд: 9 урона, source scout
+  enemyShell(game, p.x + 120, p.y, { vx: -1000, vy: 0, damage: 9, splash: 36, radius: 5, ownerType: 'scout' });
+  runFor(game, 0.1, idle(game));
+  let pd = events.filter((e) => e.type === 'player_damaged');
+  assert.equal(pd.length, 1);
+  assert.ok(Math.abs(pd[0].amount - 9) < 1e-9, `amount=${pd[0].amount}`);
+  assert.ok(Math.abs(pd[0].hp - 91) < 1e-9);
+  assert.equal(pd[0].maxHp, 100);
+  assert.equal(pd[0].source, 'scout');
+  assert.equal(pd[0].x, p.x);
+  assert.equal(pd[0].y, p.y);
+  assert.ok(p.invuln > 0 && p.invuln <= 0.28, `invuln=${p.invuln}`);
+  assert.ok(p.hitFlash > 0);
+  assert.equal(game.combo, 0, 'урон сбрасывает комбо');
+  assert.equal(game.comboMult, 1);
+  assert.equal(game.comboTimer, 0);
+  let cr = events.filter((e) => e.type === 'combo_reset');
+  assert.equal(cr.length, 1);
+  assert.equal(cr[0].reason, 'damage');
+  assert.ok(events.indexOf(pd[0]) < events.indexOf(cr[0]), 'combo_reset после player_damaged');
+
+  // (2) Второй снаряд в окне invuln — урона нет
+  enemyShell(game, p.x + 60, p.y, { vx: -1000, vy: 0, damage: 9, splash: 36, radius: 5, ownerType: 'scout' });
+  runFor(game, 0.1, idle(game));
+  assert.equal(events.filter((e) => e.type === 'player_damaged').length, 1, 'в окне invuln урон не проходит');
+  assert.ok(Math.abs(p.hp - 91) < 1e-9);
+
+  // (3) После окна invuln — снова урон
+  runFor(game, 0.2, idle(game));
+  enemyShell(game, p.x + 120, p.y, { vx: -1000, vy: 0, damage: 9, splash: 36, radius: 5, ownerType: 'scout' });
+  runFor(game, 0.2, idle(game));
+  pd = events.filter((e) => e.type === 'player_damaged');
+  assert.equal(pd.length, 2);
+  assert.ok(Math.abs(p.hp - 82) < 1e-9);
+
+  // (4) godMode: урон не проходит ни от снарядов, ни от debug.damagePlayer
+  game.debug.godMode(true);
+  enemyShell(game, p.x + 120, p.y, { vx: -1000, vy: 0, damage: 9, splash: 36, radius: 5, ownerType: 'scout' });
+  runFor(game, 0.2, idle(game));
+  assert.equal(game.debug.damagePlayer(50), 0);
+  assert.equal(p.hp, 82);
+  assert.equal(events.filter((e) => e.type === 'player_damaged').length, 2);
+  game.debug.godMode(false);
+
+  // (5) debug.damagePlayer игнорирует invuln (но учитывает god)
+  p.invuln = 5;
+  assert.equal(game.debug.damagePlayer(10), 10);
+  assert.equal(game.debug.damagePlayer(10), 10);
+  assert.ok(Math.abs(p.hp - 62) < 1e-9);
+  pd = events.filter((e) => e.type === 'player_damaged');
+  assert.equal(pd.length, 4);
+  assert.equal(pd[2].source, 'debug');
+  assert.equal(pd[2].amount, 10);
+  assert.equal(pd[3].amount, 10);
+
+  // (6) Смертельный урон: player_damaged → player_died → gameover (ровно один), summary = getSummary
+  const hpBefore = p.hp;
+  assert.equal(game.debug.damagePlayer(1000), hpBefore);
+  assert.equal(p.hp, 0);
+  assert.equal(p.alive, false);
+  assert.equal(game.phase, 'gameover');
+  const died = events.filter((e) => e.type === 'player_died');
+  const over = events.filter((e) => e.type === 'gameover');
+  assert.equal(died.length, 1);
+  assert.equal(over.length, 1);
+  pd = events.filter((e) => e.type === 'player_damaged');
+  assert.equal(pd.length, 5);
+  assert.equal(pd[4].amount, hpBefore);
+  assert.equal(pd[4].hp, 0);
+  assert.equal(pd[4].source, 'debug');
+  assert.ok(events.indexOf(pd[4]) < events.indexOf(died[0]), 'player_damaged → player_died');
+  assert.ok(events.indexOf(died[0]) < events.indexOf(over[0]), 'player_died → gameover');
+  assert.deepEqual(died[0], { type: 'player_died', x: p.x, y: p.y });
+  assert.deepEqual(over[0].summary, game.getSummary());
+  assert.equal(over[0].summary.wave, 1);
+  assert.equal(over[0].summary.tankId, 'strela');
+  assert.equal(over[0].summary.kills, 2);
+  assert.equal(over[0].summary.maxCombo, 2);
+  assert.equal(over[0].summary.score, 220);
+
+  // (7) В gameover всё заморожено; хуки безопасны
+  const frozenEvents = events.length;
+  const frozenTime = game.stats.time;
+  game.update(1, { move: { x: 1, y: 0 }, fire: true, smoke: true });
+  game.update(0.05, idle(game));
+  assert.equal(game.stats.time, frozenTime);
+  assert.equal(events.length, frozenEvents);
+  assert.equal(game.debug.damagePlayer(50), 0);
+  assert.equal(game.debug.killAllEnemies(), 0);
+  assert.equal(game.chooseUpgrade('damage'), false);
+  assert.equal(events.filter((e) => e.type === 'gameover').length, 1, 'gameover ровно один');
+  assert.equal(game.debug.spawnPickup('rage'), null);
+  assert.equal(game.debug.spawnEnemy('scout'), null);
+  assert.equal(game.debug.hurtEnemy('enemy-1', 10), 0);
+  assertGameState(game, 'gameover');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 25. Комбо, очки, таймаут, бонус зачистки
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('комбо и очки: множитель 1+0.2·(combo−1), кэп ×3, окно 4.5 с, таймаут, бонус волны без множителя', () => {
+  const ctx = cleanArena({ seed: 52 });
+  const { game, events } = ctx;
+  const p = game.player;
+  p.x = 1000;
+  p.y = 1650;
+  const dummy = frozenEnemy(game, 'scout', 2260, 1720); // держит волну от зачистки
+
+  // 12 убийств подряд: множитель растёт до кэпа ×3
+  for (let i = 1; i <= 12; i++) {
+    const e = frozenEnemy(game, 'scout', 1900 + (i % 3) * 70, 260 + Math.floor(i / 3) * 60);
+    assert.ok(e);
+    game.debug.hurtEnemy(e.id, 1000);
+    const expectedMult = Math.min(RULES.comboCap, 1 + RULES.comboStep * (i - 1));
+    assert.equal(game.combo, i);
+    assert.ok(Math.abs(game.comboMult - expectedMult) < 1e-9, `combo ${i}: mult ${game.comboMult}`);
+    const ev = events.filter((x) => x.type === 'enemy_destroyed').pop();
+    assert.equal(ev.combo, i);
+    assert.ok(Math.abs(ev.comboMult - expectedMult) < 1e-9);
+    assert.equal(ev.score, Math.round(100 * expectedMult), `очки за ${i}-е убийство`);
+    assert.equal(ev.baseScore, 100);
+  }
+  assert.equal(game.comboMult, 3, 'кэп ×3');
+  assert.equal(game.stats.maxCombo, 12);
+  const killsScore = events.filter((x) => x.type === 'enemy_destroyed').reduce((s, x) => s + x.score, 0);
+  assert.equal(game.stats.score, killsScore);
+
+  // Окно комбо 4.5 с: до истечения живёт, потом сбрасывается с событием combo_reset(timeout)
+  runFor(game, 4.3, idle(game));
+  assert.equal(game.combo, 12, 'комбо ещё живо');
+  assert.ok(game.comboTimer > 0 && game.comboTimer <= 0.2 + 1e-9, `comboTimer=${game.comboTimer}`);
+  assert.equal(events.filter((x) => x.type === 'combo_reset').length, 0);
+  runFor(game, 0.3, idle(game));
+  assert.equal(game.combo, 0);
+  assert.equal(game.comboMult, 1);
+  assert.equal(game.comboTimer, 0);
+  const cr = events.filter((x) => x.type === 'combo_reset');
+  assert.equal(cr.length, 1);
+  assert.equal(cr[0].reason, 'timeout');
+  assert.equal(game.stats.maxCombo, 12, 'maxCombo сохраняется после сброса');
+
+  // Зачистка при комбо ×1.4: бонус волны не умножается на комбо
+  const d1 = frozenEnemy(game, 'scout', 2000, 300);
+  game.debug.hurtEnemy(d1.id, 1000);
+  const d2 = frozenEnemy(game, 'scout', 2080, 300);
+  game.debug.hurtEnemy(d2.id, 1000);
+  assert.equal(game.combo, 2);
+  assert.equal(events.filter((x) => x.type === 'wave_clear').length, 0, 'dummy ещё жив');
+  game.debug.hurtEnemy(dummy.id, 1000);
+  assert.equal(game.combo, 3);
+  const lastKill = events.filter((x) => x.type === 'enemy_destroyed').pop();
+  assert.equal(lastKill.score, 140, 'комбо 3 → ×1.4');
+  const wc = events.filter((x) => x.type === 'wave_clear');
+  assert.equal(wc.length, 1);
+  assert.equal(wc[0].wave, 1);
+  assert.equal(wc[0].bonus, 120, 'бонус зачистки не умножается на комбо (было бы 168)');
+  const killsScore2 = events.filter((x) => x.type === 'enemy_destroyed').reduce((s, x) => s + x.score, 0);
+  assert.equal(game.stats.score, killsScore2 + wc[0].bonus);
+  assert.ok(events.indexOf(lastKill) < events.indexOf(wc[0]), 'enemy_destroyed → wave_clear');
+
+  // Волна 2: бонус = 120·2 = 240 (даже при нулевом комбо)
+  runFor(game, 0.8, idle(game));
+  assert.equal(game.phase, 'choice');
+  game.upgradeChoices = ['damage'];
+  assert.equal(game.chooseUpgrade('damage'), true);
+  assert.equal(game.debug.killAllEnemies(), 0);
+  const wc2 = events.filter((x) => x.type === 'wave_clear').pop();
+  assert.equal(wc2.wave, 2);
+  assert.equal(wc2.bonus, 240);
+  assert.equal(game.stats.score, killsScore2 + 120 + 240);
+  assertGameState(game, 'комбо');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 26. Сложности: recruit / veteran / legend
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('сложности: recruit/legend масштабируют hp, урон, скорость врагов, очки за убийства и бонус волны', () => {
+  for (const [id, diff] of Object.entries(DIFFICULTIES)) {
+    const ctx = cleanArena({ seed: 60, difficulty: id });
+    const { game, events } = ctx;
+    assert.equal(game.difficulty, id);
+    assert.equal(game.diff, diff);
+    assert.equal(game.getSummary().difficultyId, id);
+    assert.equal(game.getSummary().difficulty, diff.name);
+    const e = frozenEnemy(game, 'scout', 1900, 250);
+    assert.ok(Math.abs(e.maxHp - 58 * diff.enemyHp) < 1e-9, `${id}: hp ${e.maxHp}`);
+    assert.ok(Math.abs(e.hp - 58 * diff.enemyHp) < 1e-9);
+    assert.ok(Math.abs(e.damage - 9 * diff.enemyDamage) < 1e-9, `${id}: damage ${e.damage}`);
+    assert.ok(Math.abs(e.speed - 196 * diff.enemySpeed) < 1e-9, `${id}: speed ${e.speed}`);
+    game.debug.hurtEnemy(e.id, 1000);
+    const d = events.filter((x) => x.type === 'enemy_destroyed').pop();
+    assert.equal(d.baseScore, 100, 'базовый балл не зависит от сложности');
+    assert.equal(d.score, Math.round(100 * diff.score * 1), `${id}: очки за убийство`);
+    assert.equal(game.stats.score, Math.round(100 * diff.score));
+    const wc = events.filter((x) => x.type === 'wave_clear').pop();
+    assert.equal(wc.bonus, Math.round(RULES.waveBonus * 1 * diff.score), `${id}: бонус зачистки`);
+    assert.equal(game.stats.score, Math.round(100 * diff.score) + wc.bonus);
+    // Прямой урон игроку от вражеского снаряда масштабируется сложностью (через enemy.damage)
+  }
+  // Проверка урона игроку на legend: снаряд с damage = damage врага (12.24) снимает ровно столько
+  const ctx = cleanArena({ seed: 60, difficulty: 'legend' });
+  const g = ctx.game;
+  g.player.x = 1000;
+  g.player.y = 1650;
+  const e = frozenEnemy(g, 'scout', 1900, 250);
+  assert.ok(Math.abs(e.damage - 9 * 1.36) < 1e-9);
+  g.debug.godMode(false);
+  enemyShell(g, 1100, 1650, { vx: -600, vy: 0, damage: e.damage, splash: 36, radius: 5, ownerType: 'scout' });
+  runFor(g, 0.3, idle(g));
+  const pd = ctx.events.filter((x) => x.type === 'player_damaged');
+  assert.equal(pd.length, 1);
+  assert.ok(Math.abs(pd[0].amount - 12.24) < 1e-9, `legend: урон игроку ${pd[0].amount}`);
+  assert.ok(Math.abs(g.player.hp - (100 - 12.24)) < 1e-9);
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 27. Бонусы: спавн, магнит, подбор, ремонт/ярость, жизнь, дроп
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('бонусы: спавн, магнит ~98, подбор, ремонт +26 (излишек ×2 очка), ярость, 18 с, дроп и замена ремонта при полном HP', () => {
+  const ctx = cleanArena({ seed: 70 });
+  const { game, events } = ctx;
+  const dummy = frozenEnemy(game, 'scout', 2260, 1720);
+  assert.ok(dummy);
+  const p = game.player;
+  p.x = 1000;
+  p.y = 1650;
+
+  // debug.spawnPickup: бонус рядом с игроком, в радиусе магнита
+  const pk = game.debug.spawnPickup('rage');
+  assert.ok(pk);
+  let ev = events.filter((e) => e.type === 'pickup_spawned').pop();
+  assert.equal(ev.id, pk.id);
+  assert.equal(ev.pickupType, 'rage');
+  assert.equal(ev.x, pk.x);
+  assert.equal(ev.y, pk.y);
+  assert.equal(pk.radius, RULES.pickupRadius);
+  assert.equal(pk.radius, 26);
+  assert.equal(pk.age, 0);
+  assert.equal(pk.life, RULES.pickupLifetime);
+  assert.equal(pk.type, 'rage');
+  const d0 = Math.hypot(pk.x - p.x, pk.y - p.y);
+  assert.ok(d0 > 50 && d0 <= RULES.pickupMagnet, `бонус рядом с игроком (${d0.toFixed(0)}) и в радиусе магнита`);
+  runFor(game, 0.5, idle(game));
+  const collected = events.filter((e) => e.type === 'pickup_collected');
+  assert.equal(collected.length, 1);
+  assert.equal(collected[0].pickupType, 'rage');
+  assert.equal(collected[0].hp, p.hp);
+  assert.equal(collected[0].score, 0);
+  assert.equal(game.pickups.length, 0);
+  assert.ok(p.rageTimer > 7.2 && p.rageTimer <= RULES.rageDuration, `rageTimer=${p.rageTimer}`);
+
+  // Ремонт: 50 → 76, без излишка очков не даёт
+  game.debug.godMode(false);
+  p.hp = 50;
+  const beforeScore = game.stats.score;
+  const rp = game.debug.spawnPickup('repair');
+  assert.ok(rp);
+  runFor(game, 0.5, idle(game));
+  let pc = events.filter((e) => e.type === 'pickup_collected');
+  assert.equal(pc.length, 2);
+  assert.equal(pc[1].pickupType, 'repair');
+  assert.ok(Math.abs(pc[1].hp - 76) < 1e-9);
+  assert.ok(Math.abs(p.hp - 76) < 1e-9);
+  assert.equal(pc[1].score, 0);
+  assert.equal(pc[1].hp, p.hp);
+  assert.equal(game.stats.score, beforeScore, 'без излишка очков нет');
+
+  // Полное HP: излишек 26 HP → 52 очка
+  p.hp = p.maxHp;
+  game.debug.spawnPickup('repair');
+  runFor(game, 0.5, idle(game));
+  pc = events.filter((e) => e.type === 'pickup_collected');
+  assert.equal(pc.length, 3);
+  assert.ok(Math.abs(pc[2].hp - p.maxHp) < 1e-9, 'hp остаётся на максимуме');
+  assert.equal(pc[2].score, Math.round(RULES.repairAmount * 2));
+  assert.equal(pc[2].score, 52);
+  assert.equal(game.stats.score, beforeScore + 52);
+
+  // Неверный тип — null, без событий
+  const evCount = events.length;
+  assert.equal(game.debug.spawnPickup('nope'), null);
+  assert.equal(events.length, evCount);
+
+  // Магнит: 200 ед. — не тянет; 95 ед. — тянет и подбирает
+  const far = game._spawnPickup('rage', p.x + 200, p.y);
+  assert.ok(far);
+  runFor(game, 0.6, idle(game));
+  assert.ok(game.pickups.includes(far), 'вне радиуса магнита бонус лежит на месте');
+  assert.ok(Math.abs(far.x - (p.x + 200)) < 0.5 && Math.abs(far.y - p.y) < 0.5);
+  assert.ok(Math.abs(far.age - 0.6) < 1e-9 && Math.abs(far.life - (RULES.pickupLifetime - 0.6)) < 1e-9);
+  far.x = p.x + 95;
+  far.y = p.y;
+  runFor(game, 0.6, idle(game));
+  assert.ok(!game.pickups.includes(far), 'в радиусе магнита (~98) бонус притянулся и подобран');
+  assert.equal(events.filter((e) => e.type === 'pickup_collected').length, 4);
+
+  // 18 секунд: бонус исчезает без события подбора
+  const old = game._spawnPickup('rage', 2200, 1650);
+  assert.ok(old);
+  runFor(game, 17.5, idle(game));
+  assert.ok(game.pickups.includes(old), 'через 17.5 с ещё жив');
+  runFor(game, 0.8, idle(game));
+  assert.ok(!game.pickups.includes(old), 'через 18.3 с бонус исчез');
+  assert.equal(events.filter((e) => e.type === 'pickup_collected' && e.x === old.x && e.y === old.y).length, 0);
+  assert.equal(game.phase, 'playing');
+  assertGameState(game, 'бонусы');
+
+  // Дроп: rng=0.99 → шанс 0.12 не срабатывает
+  const c2 = cleanArena({ seed: 71, rng: () => 0.99 });
+  const e2 = frozenEnemy(c2.game, 'scout', 1900, 300);
+  c2.game.debug.hurtEnemy(e2.id, 1000);
+  assert.equal(c2.events.filter((e) => e.type === 'pickup_spawned').length, 0, 'rng 0.99 — дропа нет');
+  assert.equal(c2.game.pickups.length, 0);
+
+  // rng=0 → дроп всегда; при полном HP «Ремонт» заменяется на «Ярость»
+  const c3 = cleanArena({ seed: 72, rng: () => 0 });
+  for (let i = 0; i < 4; i++) {
+    const e = frozenEnemy(c3.game, 'scout', 1900 + i * 20, 300);
+    c3.game.debug.hurtEnemy(e.id, 1000);
+  }
+  const drops = c3.events.filter((e) => e.type === 'pickup_spawned');
+  assert.equal(drops.length, 4, 'rng=0 → дроп с каждого убийства');
+  assert.ok(drops.every((d) => d.pickupType === 'rage'), 'при полном HP ремонт заменён на ярость');
+  assert.equal(c3.game.pickups.length, 4);
+  assert.ok(c3.game.pickups.every((x) => x.type === 'rage' && x.life === RULES.pickupLifetime));
+
+  // При HP < 62% — чаще «Ремонт»: rng=0 → repair
+  const c4 = cleanArena({ seed: 73, rng: () => 0 });
+  c4.game.player.hp = 40;
+  const e4 = frozenEnemy(c4.game, 'scout', 1900, 300);
+  c4.game.debug.hurtEnemy(e4.id, 1000);
+  const drop4 = c4.events.filter((e) => e.type === 'pickup_spawned');
+  assert.equal(drop4.length, 1);
+  assert.equal(drop4[0].pickupType, 'repair', 'при HP < 62% и rng=0 — «Ремонт»');
+
+  // Бонус не внутри укрытия: спавн в центре бака сдвигается на свободное место
+  const c5 = cleanArena({ seed: 74 });
+  frozenEnemy(c5.game, 'scout', 2260, 1720);
+  const atBarrel = c5.game._spawnPickup('rage', 1800, 1300);
+  assert.ok(atBarrel);
+  for (const o of c5.game.obstacles) {
+    if (!o.alive) continue;
+    assert.ok(distPointAABB(atBarrel.x, atBarrel.y, o) >= 20 - 1e-6, `бонус не внутри/впритык к укрытию ${o.id}`);
+  }
+  assert.ok(atBarrel.x >= 34 && atBarrel.x <= W - 34 && atBarrel.y >= 34 && atBarrel.y <= H - 34);
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 28. Ярость: ×0.62 перезарядка, ×1.22 урон, ×1.1 скорость, 8 с
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('ярость: перезарядка ×0.62, урон ×1.22, скорость ×1.1, 8 с; speed/damage не мутируются', () => {
+  const ctx = cleanArena({ seed: 75 });
+  const { game } = ctx;
+  const dummy = frozenEnemy(game, 'heavy', 2260, 1720);
+  assert.ok(dummy);
+  const p = game.player;
+  p.x = 1000;
+  p.y = 1650;
+  p.turretAngle = 0;
+  p.angle = 0;
+  const base = TANKS.strela;
+  p.rageTimer = RULES.rageDuration;
+
+  // Выстрел в ярости: перезарядка ×0.62, урон ×1.22
+  game.update(DT, { move: { x: 0, y: 0 }, aim: { x: 1400, y: 1650 }, fire: true, smoke: false });
+  assert.equal(game.stats.shots, 1);
+  assert.ok(Math.abs(p.reloadLeft - base.reload * RULES.rageReload) < 1e-9, `reloadLeft=${p.reloadLeft}`);
+  let sh = game.shells.find((s) => s.team === 'player');
+  assert.ok(sh);
+  assert.ok(Math.abs(sh.damage - base.damage * RULES.rageDamage) < 1e-9, `урон снаряда в ярости ${sh.damage}`);
+  assert.equal(p.damage, base.damage, 'player.damage не мутируется');
+  assert.equal(p.reload, base.reload, 'player.reload не мутируется');
+  assert.equal(p.speed, base.speed, 'player.speed не мутируется');
+
+  // Скорость ×1.1
+  runFor(game, 1.0, { move: { x: 1, y: 0 }, aim: { x: 1400, y: 1650 }, fire: false, smoke: false });
+  assert.ok(Math.abs(p.vx - base.speed * RULES.rageSpeed) < 0.8, `vx=${p.vx} при ярости (ожидалось ${base.speed * RULES.rageSpeed})`);
+  assert.ok(p.rageTimer > 6.8 && p.rageTimer < 7.1);
+  // Без ярости — обычная скорость
+  p.rageTimer = 0;
+  p.vx = 0;
+  runFor(game, 1.0, { move: { x: 1, y: 0 }, aim: { x: 1400, y: 1650 }, fire: false, smoke: false });
+  assert.ok(Math.abs(p.vx - p.speed) < 0.5, `vx=${p.vx} без ярости`);
+
+  // Выстрел без ярости — обычные значения
+  p.x = 1000;
+  p.y = 1650;
+  p.vx = 0;
+  p.vy = 0;
+  p.turretAngle = 0;
+  p.reloadLeft = 0;
+  game.shells = [];
+  game.update(DT, { move: { x: 0, y: 0 }, aim: { x: 1400, y: 1650 }, fire: true, smoke: false });
+  assert.ok(Math.abs(p.reloadLeft - base.reload) < 1e-9);
+  sh = game.shells.find((s) => s.team === 'player');
+  assert.ok(sh);
+  assert.ok(Math.abs(sh.damage - base.damage) < 1e-9);
+
+  // Ярость заканчивается по таймеру: 8 с от подбора
+  const c2 = cleanArena({ seed: 76 });
+  const g2 = c2.game;
+  frozenEnemy(g2, 'heavy', 2260, 1720);
+  const q = g2.player;
+  q.x = 1000;
+  q.y = 1650;
+  g2.debug.spawnPickup('rage');
+  runFor(g2, 0.5, idle(g2));
+  assert.ok(q.rageTimer > 7.2 && q.rageTimer <= RULES.rageDuration, `rageTimer после подбора ${q.rageTimer}`);
+  runFor(g2, 7.0, idle(g2));
+  assert.ok(q.rageTimer > 0 && q.rageTimer < 1.2, `rageTimer через 7.5 с ${q.rageTimer}`);
+  runFor(g2, 1.0, idle(g2));
+  assert.equal(q.rageTimer, 0, 'ярость длится 8 с');
+  assertGameState(ctx, 'ярость');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 29. Бак: порядок событий, урон 86/152, игроку 55%, цепная детонация
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('порядок событий: shot → impact → hit(бак) → obstacle_destroyed(бак) → impact(бак) → hit(враг) → enemy_destroyed → player_damaged → combo_reset', () => {
+  const ctx = cleanArena({ seed: 33 });
+  const { game, events } = ctx;
+  game.debug.godMode(false); // проверяем реальный урон игроку от бака
+  const p = game.player;
+  p.x = 1800;
+  p.y = 1400; // в 100 ед. от бака barrel-8 (1800,1300), в радиусе 152
+  p.angle = -Math.PI / 2;
+  p.turretAngle = -Math.PI / 2;
+  const inBlast = frozenEnemy(game, 'scout', 1700, 1300); // 100 ед. от бака — погибнет от 86
+  const survivor = frozenEnemy(game, 'scout', 1900, 1650); // вне радиусов
+  const cont = game.obstacles.find((o) => o.id === 'container-se');
+  const barSe = game.obstacles.find((o) => o.id === 'bar-se');
+
+  game.update(DT, { move: { x: 0, y: 0 }, aim: { x: 1800, y: 1300 }, fire: true, smoke: false });
+  runFor(game, 0.2, { move: { x: 0, y: 0 }, aim: { x: 1800, y: 1300 }, fire: false, smoke: false });
+
+  const idx = (fn) => events.findIndex(fn);
+  const iShot = idx((e) => e.type === 'shot' && e.team === 'player');
+  const iImpactShell = idx((e) => e.type === 'impact' && e.kind === 'shell' && e.team === 'player');
+  const iHitBarrel = idx((e) => e.type === 'hit' && e.target === 'obstacle' && e.id === 'barrel-8');
+  const iObsBarrel = idx((e) => e.type === 'obstacle_destroyed' && e.id === 'barrel-8');
+  const iImpactBarrel = idx((e) => e.type === 'impact' && e.kind === 'barrel');
+  const iHitEnemy = idx((e) => e.type === 'hit' && e.target === 'enemy' && e.id === inBlast.id);
+  const iKill = idx((e) => e.type === 'enemy_destroyed' && e.id === inBlast.id);
+  const iPlayerDmg = idx((e) => e.type === 'player_damaged' && e.source === 'barrel');
+  const iComboReset = idx((e) => e.type === 'combo_reset' && e.reason === 'damage');
+  assert.ok(iShot >= 0 && iShot < iImpactShell, 'shot → impact');
+  assert.ok(iImpactShell < iHitBarrel && iHitBarrel < iObsBarrel, 'impact → hit(бак) → obstacle_destroyed(бак)');
+  assert.ok(iObsBarrel < iImpactBarrel, 'obstacle_destroyed(бак) → impact(бак)');
+  assert.ok(iImpactBarrel < iHitEnemy && iHitEnemy < iKill, 'impact(бак) → hit(враг) → enemy_destroyed');
+  assert.ok(iKill < iPlayerDmg, 'enemy_destroyed → player_damaged');
+  assert.ok(iPlayerDmg < iComboReset, 'player_damaged → combo_reset');
+
+  // Параметры взрыва бака
+  const impB = events[iImpactBarrel];
+  assert.equal(impB.kind, 'barrel');
+  assert.equal(impB.team, 'neutral');
+  assert.equal(impB.ownerType, 'barrel');
+  assert.equal(impB.radius, RULES.barrelBlastRadius);
+  assert.equal(impB.radius, 152);
+  assert.ok(Math.abs(impB.x - 1800) < 1e-9 && Math.abs(impB.y - 1300) < 1e-9);
+
+  // Урон: игроку 55% (≈47.3), врагам и укрытиям — полные 86
+  const pd = events.find((e) => e.type === 'player_damaged');
+  assert.equal(pd.source, 'barrel');
+  assert.ok(Math.abs(pd.amount - RULES.barrelBlastDamage * RULES.barrelPlayerFactor) < 1e-9, `игроку 86×0.55=47.3 (получено ${pd.amount})`);
+  assert.ok(Math.abs(pd.amount - 47.3) < 1e-9);
+  assert.ok(Math.abs(p.hp - 52.7) < 1e-9, `hp=${p.hp}`);
+  assert.equal(p.alive, true);
+  const hitEnemy = events.find((e) => e.type === 'hit' && e.target === 'enemy' && e.id === inBlast.id);
+  assert.ok(hitEnemy);
+  assert.equal(hitEnemy.damage, 86, 'врагу — полный урон 86');
+  assert.equal(hitEnemy.boss, false);
+  assert.equal(inBlast.alive, false);
+  assert.equal(survivor.alive, true, 'враг вне радиуса 152 цел');
+  assert.equal(events.filter((e) => e.type === 'hit' && e.target === 'enemy').length, 1, 'враг задет ровно один раз');
+  const hitCont = events.find((e) => e.type === 'hit' && e.target === 'obstacle' && e.id === 'container-se');
+  assert.ok(hitCont);
+  assert.equal(hitCont.damage, 86, 'укрытию — полный урон 86');
+  assert.ok(Math.abs(cont.hp - 94) < 1e-9, `container-se hp=${cont.hp}`);
+  assert.equal(barSe.alive, false, 'баррикада в радиусе 152 разрушена');
+  const obsBar = events.find((e) => e.type === 'obstacle_destroyed' && e.id === 'bar-se');
+  assert.ok(obsBar);
+  assert.equal(obsBar.obstacleType, 'barricade');
+
+  // Снаряд игрока не нанёс урона самому игроку: единственное player_damaged — от бака
+  assert.equal(events.filter((e) => e.type === 'player_damaged').length, 1, 'свой снаряд не ранит игрока');
+  const kill = events[iKill];
+  assert.equal(kill.enemyType, 'scout');
+  assert.equal(kill.score, 100, 'комбо 1 → ×1');
+  assert.equal(kill.combo, 1);
+  assert.equal(kill.comboMult, 1);
+  assert.equal(kill.baseScore, 100);
+  assert.equal(game.combo, 0, 'урон сбросил комбо');
+  assert.equal(game.stats.maxCombo, 1);
+  assert.equal(game.stats.score, 100);
+  assert.equal(game.stats.kills, 1);
+  assertGameState(game, 'взрыв бака');
+});
+
+test('баки: цепная детонация — соседний бак взрывается от взрыва; жертва гибнет от второго взрыва', () => {
+  const ctx = cleanArena({ seed: 34 });
+  const { game, events } = ctx;
+  game.debug.godMode(false);
+  const p = game.player;
+  p.x = 1800;
+  p.y = 1480; // 180 ед. до barrel-8 — вне радиуса 152; до barrel-7 (после переноса) 216
+  p.angle = -Math.PI / 2;
+  p.turretAngle = -Math.PI / 2;
+  const b7 = game.obstacles.find((o) => o.id === 'barrel-7');
+  const b8 = game.obstacles.find((o) => o.id === 'barrel-8');
+  b7.x = 1680;
+  b7.y = 1300; // 120 ед. от barrel-8 — в радиусе 152
+  const far = frozenEnemy(game, 'scout', 1900, 1650);
+  const victim = frozenEnemy(game, 'scout', 1600, 1300); // 80 ед. от b7, 200 ед. от b8
+  assert.equal(game._structuralLos(1800, 1480, 1800, 1300), true);
+
+  game.update(DT, { move: { x: 0, y: 0 }, aim: { x: 1800, y: 1300 }, fire: true, smoke: false });
+  runFor(game, 0.2, { move: { x: 0, y: 0 }, aim: { x: 1800, y: 1300 }, fire: false, smoke: false });
+
+  const barrelImpacts = events.filter((e) => e.type === 'impact' && e.kind === 'barrel');
+  assert.equal(barrelImpacts.length, 2, 'цепная детонация: ровно два взрыва баков');
+  assert.ok(Math.abs(barrelImpacts[0].x - 1800) < 1e-9 && Math.abs(barrelImpacts[0].y - 1300) < 1e-9);
+  assert.ok(Math.abs(barrelImpacts[1].x - 1680) < 1e-9 && Math.abs(barrelImpacts[1].y - 1300) < 1e-9, 'вторым взрывается соседний бак');
+  for (const imp of barrelImpacts) {
+    assert.equal(imp.kind, 'barrel');
+    assert.equal(imp.team, 'neutral');
+    assert.equal(imp.ownerType, 'barrel');
+    assert.equal(imp.radius, 152);
+  }
+  const destroyedBarrels = events.filter((e) => e.type === 'obstacle_destroyed' && e.obstacleType === 'barrel');
+  assert.deepEqual(destroyedBarrels.map((e) => e.id).sort(), ['barrel-7', 'barrel-8']);
+  assert.equal(b7.alive, false);
+  assert.equal(b8.alive, false);
+  assert.equal(b8.hp, 0);
+  assert.equal(b7.hp, 0);
+  // Для первого бака: obstacle_destroyed раньше impact; для второго — тоже
+  const iObs8 = events.findIndex((e) => e.type === 'obstacle_destroyed' && e.id === 'barrel-8');
+  const iObs7 = events.findIndex((e) => e.type === 'obstacle_destroyed' && e.id === 'barrel-7');
+  const iImp8 = events.findIndex((e) => e.type === 'impact' && e.kind === 'barrel' && Math.abs(e.x - 1800) < 1e-9);
+  const iImp7 = events.findIndex((e) => e.type === 'impact' && e.kind === 'barrel' && Math.abs(e.x - 1680) < 1e-9);
+  assert.ok(iObs8 >= 0 && iObs8 < iImp8, 'obstacle_destroyed(barrel-8) → impact(barrel-8)');
+  assert.ok(iObs7 > iImp8 && iObs7 < iImp7, 'второй бак разрушен взрывом первого до своего impact');
+  // Жертва погибла именно от второго взрыва (86), а не от первого (вне радиуса)
+  const hitVictim = events.filter((e) => e.type === 'hit' && e.target === 'enemy' && e.id === victim.id);
+  assert.equal(hitVictim.length, 1, 'жертва задета ровно один раз');
+  assert.equal(hitVictim[0].damage, 86);
+  assert.equal(victim.alive, false);
+  assert.equal(far.alive, true, 'дальний враг цел');
+  assert.ok(events.some((e) => e.type === 'enemy_destroyed' && e.id === victim.id));
+  assert.equal(game.stats.score, 100, 'одно убийство (комбо 1)');
+  assert.equal(game.player.hp, 100, 'игрок вне радиусов обоих взрывов');
+  assert.equal(events.filter((e) => e.type === 'player_damaged').length, 0);
+  assertGameState(game, 'цепная детонация');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 30. Укрытия: разрушение, hitFlash, несокрушимый бункер
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('укрытия: barricade ломается за 4 попадания (86 hp), hitFlash затухает, bunker несокрушим', () => {
+  const ctx = cleanArena({ seed: 44 });
+  const { game, events } = ctx;
+  frozenEnemy(game, 'scout', 2260, 1720);
+  const p = game.player;
+  p.x = 1200;
+  p.y = 1300;
+  p.angle = -Math.PI / 2;
+  p.turretAngle = -Math.PI / 2;
+  const bar = game.obstacles.find((o) => o.id === 'bar-center-s');
+  assert.equal(bar.hp, 86);
+  assert.equal(bar.maxHp, 86);
+  assert.equal(bar.destructible, true);
+  assert.equal(game._structuralLos(1200, 1300, 1200, 1100), false, 'баррикада блокирует LOS');
+
+  // Движение блокируется баррикадой: танк упирается в неё (y = 1180 + 27 = 1207)
+  runFor(game, 1.0, { move: { x: 0, y: -1 }, aim: { x: 1200, y: 1100 }, fire: false, smoke: false });
+  assert.ok(Math.abs(p.y - 1207) < 0.05, `танк остановлен баррикадой: y=${p.y}`);
+  assert.ok(Math.abs(p.x - 1200) < 0.05);
+  p.x = 1200;
+  p.y = 1300;
+  p.vx = 0;
+  p.vy = 0;
+  p.angle = -Math.PI / 2;
+  p.turretAngle = -Math.PI / 2;
+
+  // 4 прямых попадания по 25 = 100 > 86
+  for (let shot = 1; shot <= 4; shot++) {
+    shootOnce(game, { x: 1200, y: 1100 }, 0.4);
+    const hits = events.filter((e) => e.type === 'hit' && e.target === 'obstacle' && e.id === 'bar-center-s');
+    assert.equal(hits.length, shot, `выстрел ${shot}: попаданий в баррикаду ${hits.length}`);
+    assert.equal(hits[shot - 1].damage, 25);
+    assert.equal(hits[shot - 1].obstacleType, 'barricade');
+    if (shot < 4) {
+      assert.ok(bar.alive, `после ${shot} попаданий баррикада ещё жива`);
+      assert.ok(Math.abs(bar.hp - (86 - 25 * shot)) < 1e-9, `hp=${bar.hp} после ${shot} попаданий`);
+      assert.equal(events.filter((e) => e.type === 'obstacle_destroyed').length, 0);
+    }
+  }
+  assert.equal(bar.alive, false);
+  assert.equal(bar.hp, 0);
+  const od = events.filter((e) => e.type === 'obstacle_destroyed');
+  assert.equal(od.length, 1);
+  assert.deepEqual({ ...od[0], type: 'obstacle_destroyed' }, { type: 'obstacle_destroyed', id: 'bar-center-s', obstacleType: 'barricade', x: 1200, y: 1160, w: 170, h: 40 });
+  assert.equal(game.obstacles.length, 27, 'массив укрытий не меняет длину');
+  assert.equal(game._structuralLos(1200, 1300, 1200, 1100), true, 'разрушенная баррикада больше не блокирует LOS');
+  assert.equal(events.filter((e) => e.type === 'hit' && e.target === 'obstacle' && e.id === 'bar-center-s').length, 4, 'после разрушения попаданий в неё нет');
+  assertGameState(game, 'разрушение баррикады');
+
+  // hitFlash: вспышка при попадании и плавное затухание до 0
+  const c2 = cleanArena({ seed: 44 });
+  const g2 = c2.game;
+  frozenEnemy(g2, 'scout', 2260, 1720);
+  const cont = g2.obstacles.find((o) => o.id === 'container-se');
+  assert.equal(cont.hitFlash, 0);
+  g2.shells.push({ id: 'test-player-shell-1', kind: 'shell', team: 'player', ownerType: 'player', x: 1800, y: 1400, prevX: 1800, prevY: 1400, vx: 600, vy: 0, radius: 5, size: 5, damage: 25, splash: 82, age: 0 });
+  let hitFrame = -1;
+  let maxFlash = 0;
+  for (let i = 0; i < 30; i++) {
+    g2.update(DT, idle(g2));
+    maxFlash = Math.max(maxFlash, cont.hitFlash);
+    if (hitFrame < 0 && c2.events.some((e) => e.type === 'hit' && e.target === 'obstacle' && e.id === 'container-se')) hitFrame = i;
+  }
+  assert.ok(hitFrame >= 0, 'снаряд попал в контейнер');
+  assert.ok(maxFlash > 0.8 && maxFlash <= 1 + 1e-9, `hitFlash после попадания ${maxFlash}`);
+  assert.equal(cont.hitFlash, 0, 'hitFlash затух до 0');
+  assert.ok(Math.abs(cont.hp - 155) < 1e-9, `контейнер 180−25=${cont.hp}`);
+
+  // Бункер несокрушим: прямой мощный снаряд игрока не меняет hp/alive; hit по нему не эмитится
+  const c3 = cleanArena({ seed: 44 });
+  const g3 = c3.game;
+  frozenEnemy(g3, 'scout', 2260, 1720);
+  const bunker = g3.obstacles.find((o) => o.id === 'bunker-center');
+  g3.shells.push({ id: 'test-player-shell-2', kind: 'shell', team: 'player', ownerType: 'player', x: 1200, y: 700, prevX: 1200, prevY: 700, vx: 0, vy: 500, radius: 5, size: 5, damage: 9999, splash: 200, age: 0 });
+  runFor(g3, 0.4, idle(g3));
+  const impB = c3.events.find((e) => e.type === 'impact');
+  assert.ok(impB, 'снаряд взорвался о бункер');
+  assert.ok(impB.y >= 800 && impB.y <= 806, `взрыв у северной грани бункера: y=${impB.y}`);
+  assert.equal(bunker.alive, true);
+  assert.equal(bunker.hp, Infinity);
+  assert.equal(bunker.maxHp, Infinity);
+  assert.equal(bunker.destructible, false);
+  assert.equal(c3.events.filter((e) => e.type === 'obstacle_destroyed').length, 0, 'бункер не разрушается');
+  assert.equal(c3.events.filter((e) => e.type === 'hit' && e.target === 'obstacle' && e.id === 'bunker-center').length, 0, 'hit по несокрушимому укрытию не эмитится');
+  assert.ok(c3.events.some((e) => e.type === 'hit' && e.target === 'obstacle' && e.id === 'bar-center-n'), 'осколки задели соседнюю баррикаду');
+  assert.ok(bunker.hitFlash > 0.05, `бункер получает визуальную вспышку hitFlash=${bunker.hitFlash}`);
+  assert.equal(g3._structuralLos(1200, 700, 1200, 1000), false, 'бункер по-прежнему блокирует LOS');
+  assertGameState(c3.game, 'бункер');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 31. getSummary
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('getSummary: поля, точность, время, доступность во всех фазах; gameover.summary = getSummary', () => {
+  // idle, нестандартные танк/сложность
+  const c0 = makeGame({ seed: 80, difficulty: 'legend', tankId: 'osa' });
+  let s = c0.game.getSummary();
+  assert.deepEqual(Object.keys(s).sort(), SUMMARY_KEYS);
+  assert.equal(s.tankId, 'osa');
+  assert.equal(s.difficultyId, 'legend');
+  assert.equal(s.difficulty, DIFFICULTIES.legend.name);
+  assert.equal(s.wave, 1);
+  assert.equal(s.score, 0);
+  assert.equal(s.kills, 0);
+  assert.equal(s.shots, 0);
+  assert.equal(s.hits, 0);
+  assert.equal(s.accuracy, 0);
+  assert.equal(s.time, 0);
+  assert.equal(s.maxCombo, 0);
+  assert.equal(s.bossKills, 0);
+  for (const k of ['score', 'wave', 'kills', 'bossKills', 'shots', 'hits', 'accuracy', 'time', 'maxCombo']) {
+    assert.ok(Number.isInteger(s[k]), `${k} — целое (${s[k]})`);
+  }
+  // getSummary возвращает новый объект, а не ссылку на внутреннее состояние
+  s.score = 99999;
+  assert.equal(c0.game.getSummary().score, 0);
+
+  const ctx = cleanArena({ seed: 80 });
+  const { game, events } = ctx;
+  const dummy = frozenEnemy(game, 'scout', 2260, 1720);
+  assert.ok(dummy);
+  const p = game.player;
+  p.x = 1000;
+  p.y = 1650;
+  p.angle = 0;
+  p.turretAngle = 0;
+  const e1 = frozenEnemy(game, 'scout', 1300, 1650);
+
+  // 2 попадания и 1 промах → shots 3, hits 2, accuracy 67
+  shootOnce(game, { x: 1300, y: 1650 });
+  shootOnce(game, { x: 1300, y: 1650 });
+  assert.ok(e1.hp > 0 && e1.alive);
+  p.turretAngle = Math.PI;
+  p.reloadLeft = 0;
+  game.update(DT, { move: { x: 0, y: 0 }, aim: { x: 400, y: 1650 }, fire: true, smoke: false });
+  runFor(game, 0.5, { move: { x: 0, y: 0 }, aim: { x: 400, y: 1650 }, fire: false, smoke: false });
+  assert.equal(game.stats.shots, 3);
+  assert.equal(game.stats.hits, 2);
+  assert.equal(game.stats.kills, 0);
+
+  // Добиваем e1 хуком и ещё одного врага → kills 2, combo 2, maxCombo 2, score 220
+  game.debug.hurtEnemy(e1.id, 1000);
+  const e2 = frozenEnemy(game, 'line', 1600, 1700);
+  game.debug.hurtEnemy(e2.id, 100000);
+  assert.equal(game.stats.kills, 2);
+  s = game.getSummary();
+  assert.equal(s.shots, 3);
+  assert.equal(s.hits, 2);
+  assert.equal(s.accuracy, 67, 'round(2/3·100) = 67');
+  assert.equal(s.kills, 2);
+  assert.equal(s.maxCombo, 2);
+  assert.equal(s.bossKills, 0);
+  assert.equal(s.score, 100 + 120);
+  assert.equal(s.wave, 1);
+  assert.equal(s.time, Math.round(game.stats.time));
+  assert.ok(Number.isInteger(s.accuracy) && Number.isInteger(s.time) && Number.isInteger(s.score));
+  assert.equal(game.phase, 'playing');
+
+  // Зачистка → choice: волна ещё 1, начислен бонус 120
+  game.debug.killAllEnemies();
+  runFor(game, 0.8, idle(game));
+  assert.equal(game.phase, 'choice');
+  s = game.getSummary();
+  assert.equal(s.wave, 1, 'в choice wave ещё равна зачищенной волне');
+  assert.equal(s.score, 100 + 120 + 120);
+  assert.equal(s.accuracy, 67);
+
+  // После выбора — волна 2, счёт и точность сохраняются
+  game.upgradeChoices = ['damage'];
+  assert.equal(game.chooseUpgrade('damage'), true);
+  s = game.getSummary();
+  assert.equal(s.wave, 2);
+  assert.equal(s.score, 340);
+  assert.equal(s.accuracy, 67);
+
+  // Смерть: gameover.summary === getSummary() на момент гибели; сводка доступна в gameover
+  game.debug.godMode(false);
+  game.debug.damagePlayer(100000);
+  assert.equal(game.phase, 'gameover');
+  const over = events.filter((e) => e.type === 'gameover');
+  assert.equal(over.length, 1);
+  assert.deepEqual(over[0].summary, game.getSummary());
+  assert.deepEqual(game.getSummary(), over[0].summary);
+  assert.equal(over[0].summary.wave, 2);
+  assert.equal(over[0].summary.shots, 3);
+  assert.equal(over[0].summary.hits, 2);
+  assert.equal(over[0].summary.accuracy, 67);
+  assert.equal(over[0].summary.kills, 2);
+  assert.equal(over[0].summary.bossKills, 0);
+  assert.equal(over[0].summary.score, 340);
+  assert.equal(over[0].summary.maxCombo, 2);
+  assert.equal(over[0].summary.time, Math.round(game.stats.time));
+  assert.equal(over[0].summary.tankId, 'strela');
+  assert.equal(over[0].summary.difficultyId, 'veteran');
+  assert.equal(over[0].summary.difficulty, DIFFICULTIES.veteran.name);
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 32. debug-хуки
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('debug-хуки: addScore, clearCooldowns, godMode, spawnPickup, spawnEnemy, hurtEnemy; безопасны в idle/choice/gameover', () => {
+  const { game, events } = makeGame({ seed: 90 });
+
+  // idle: безопасные no-op / изменения без событий
+  assert.equal(game.debug.damagePlayer(10), 0);
+  assert.equal(game.debug.killAllEnemies(), 0);
+  assert.equal(game.debug.spawnPickup('rage'), null);
+  assert.equal(game.debug.spawnEnemy('scout'), null);
+  assert.equal(game.debug.hurtEnemy('enemy-1', 10), 0);
+  assert.equal(game.debug.addScore(100), 100);
+  assert.equal(game.stats.score, 100);
+  assert.equal(game.debug.godMode(true), true);
+  assert.equal(game.debug.godMode(false), false);
+  assert.equal(game.debug.clearCooldowns(), true);
+  assert.equal(events.length, 0, 'в idle хуки ничего не эмитят');
+  game.stats.score = 0;
+
+  game.start();
+  game.debug.godMode(true);
+
+  // addScore: изменяет stats.score, клампится к ≥ 0, мусор игнорируется
+  assert.equal(game.debug.addScore(250), 250);
+  assert.equal(game.stats.score, 250);
+  assert.equal(game.debug.addScore(-100), 150);
+  assert.equal(game.debug.addScore(NaN), 150);
+  assert.equal(game.debug.addScore('abc'), 150);
+  assert.equal(game.debug.addScore(Infinity), 150);
+  assert.equal(game.debug.addScore(-10000), 0);
+  assert.equal(game.stats.score, 0);
+  assert.equal(events.length, 0, 'addScore не эмитит событий');
+
+  // clearCooldowns
+  game.player.reloadLeft = 0.5;
+  game.player.smokeCooldownLeft = 10;
+  game.debug.clearCooldowns();
+  assert.equal(game.player.reloadLeft, 0);
+  assert.equal(game.player.smokeCooldownLeft, 0);
+
+  // Неверные аргументы
+  assert.equal(game.debug.spawnEnemy('nope'), null);
+  assert.equal(game.debug.hurtEnemy('nope', 10), 0);
+  assert.equal(game.debug.hurtEnemy('enemy-1', 0), 0);
+  assert.equal(events.length, 0);
+
+  // spawnEnemy + hurtEnemy
+  const e = game.debug.spawnEnemy('line', 1900, 1650);
+  assert.ok(e);
+  assert.equal(e.type, 'line');
+  assert.equal(e.id, 'enemy-' + (e.id.split('-')[1]) ? e.id : e.id, 'id строковый');
+  assert.equal(events.filter((x) => x.type === 'enemy_spawned').length, 1);
+  assert.equal(events.filter((x) => x.type === 'enemy_spawned')[0].id, e.id);
+  assert.equal(events.filter((x) => x.type === 'enemy_spawned')[0].enemyType, 'line');
+  assert.equal(game.enemies.filter((x) => x.id === e.id).length, 1);
+  const applied = game.debug.hurtEnemy(e.id, 10);
+  assert.equal(applied, 10);
+  assert.ok(Math.abs(e.hp - (e.maxHp - 10)) < 1e-9);
+  const hpLeft = e.hp;
+  assert.equal(game.debug.hurtEnemy(e.id, 100000), hpLeft, 'возвращается фактический урон (остаток HP)');
+  assert.equal(e.hp, 0);
+  assert.equal(e.alive, false);
+  assert.equal(game.stats.kills, 1);
+  assert.equal(game.debug.hurtEnemy(e.id, 10), 0, 'мёртвому врагу урон не наносится');
+  // pendingSpawns волны ещё не пусты → волна не зачищена
+  assert.equal(events.filter((x) => x.type === 'wave_clear').length, 0);
+
+  // killAllEnemies: убирает pendingSpawns и убивает врагов
+  const killed = game.debug.killAllEnemies();
+  assert.ok(killed >= 0);
+  assert.equal(game.pendingSpawns.length, 0);
+  assert.equal(game.enemies.length, 0);
+  assert.equal(game.waveClearPending, true);
+  const wc = events.filter((x) => x.type === 'wave_clear');
+  assert.equal(wc.length, 1);
+  assert.equal(wc[0].wave, 1);
+  // повторный вызов не дублирует события
+  const evN = events.length;
+  assert.equal(game.debug.killAllEnemies(), 0);
+  assert.equal(events.length, evN);
+
+  // damagePlayer игнорирует invuln (godMode выключен)
+  game.debug.godMode(false);
+  game.player.invuln = 5;
+  const hp0 = game.player.hp;
+  assert.equal(game.debug.damagePlayer(5), 5);
+  assert.ok(Math.abs(game.player.hp - (hp0 - 5)) < 1e-9);
+
+  // choice: безопасные no-op, события не эмитятся
+  runFor(game, 0.9, idle(game));
+  assert.equal(game.phase, 'choice');
+  const evChoice = events.length;
+  const scoreChoice = game.stats.score;
+  assert.equal(game.debug.killAllEnemies(), 0);
+  assert.equal(game.debug.damagePlayer(10), 0);
+  assert.equal(game.debug.spawnEnemy('scout'), null);
+  assert.equal(game.debug.spawnPickup('rage'), null);
+  assert.equal(game.debug.hurtEnemy('enemy-1', 10), 0);
+  assert.equal(events.length, evChoice);
+  assert.equal(game.stats.score, scoreChoice);
+  assert.equal(game.debug.addScore(5), scoreChoice + 5);
+  assert.equal(events.length, evChoice, 'addScore не эмитит событий');
+
+  // выбираем улучшение → playing → смерть → gameover: хуки безопасны
+  game.upgradeChoices = ['damage'];
+  assert.equal(game.chooseUpgrade('damage'), true);
+  assert.equal(game.phase, 'playing');
+  assert.equal(game.debug.damagePlayer(100000), game.player.hp);
+  assert.equal(game.phase, 'gameover');
+  const evOver = events.length;
+  assert.equal(game.debug.damagePlayer(10), 0);
+  assert.equal(game.debug.killAllEnemies(), 0);
+  assert.equal(game.debug.spawnEnemy('scout'), null);
+  assert.equal(game.debug.spawnPickup('rage'), null);
+  assert.equal(game.debug.hurtEnemy('enemy-1', 10), 0);
+  assert.equal(game.debug.clearCooldowns(), true);
+  assert.equal(events.length, evOver, 'в gameover хуки не эмитят событий');
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 33. Пауза (снаружи core)
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('пауза: без вызова update состояние не меняется; dt ≤ 0 / нечисловой — no-op; бой продолжается', () => {
+  const { game, events } = makeGame({ seed: 91 });
+  game.start();
+  runFor(game, 2.2, idle(game));
+  const snapshot = () => JSON.stringify({
+    p: { x: game.player.x, y: game.player.y, hp: game.player.hp, reloadLeft: game.player.reloadLeft, smokeCooldownLeft: game.player.smokeCooldownLeft, angle: game.player.angle, turretAngle: game.player.turretAngle },
+    stats: game.stats,
+    combo: game.combo,
+    comboTimer: game.comboTimer,
+    enemies: game.enemies.map((e) => ({ id: e.id, x: e.x, y: e.y, hp: e.hp, reloadLeft: e.reloadLeft, angle: e.angle, turretAngle: e.turretAngle, radialCharge: e.radialCharge })),
+    pending: game.pendingSpawns.map((ps) => ({ id: ps.id, delay: ps.delay })),
+    shells: game.shells.length,
+    phase: game.phase,
+    wave: game.wave
+  });
+  const before = snapshot();
+  // «Пауза»: main просто не вызывает update — состояние само по себе не меняется
+  assert.equal(snapshot(), before);
+  // dt ≤ 0 / NaN — игнор
+  game.update(0, { move: { x: 1, y: 0 }, fire: true, smoke: true });
+  game.update(-0.5, { move: { x: 1, y: 0 }, fire: true, smoke: true });
+  game.update(NaN, { move: { x: 1, y: 0 }, fire: true, smoke: true });
+  assert.equal(snapshot(), before);
+  assert.equal(events.filter((e) => e.type === 'smoke_used').length, 0);
+  assert.equal(events.filter((e) => e.type === 'shot' && e.team === 'player').length, 0);
+  // После «снятия паузы» бой продолжается с того же места
+  const t0 = game.stats.time;
+  runFor(game, 1.0, idle(game));
+  assert.ok(game.stats.time >= t0 + 0.95, 'время боя идёт дальше');
+  assert.equal(game.phase, 'playing');
+  assertGameState(game, 'после паузы');
+});
