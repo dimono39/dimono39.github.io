@@ -532,7 +532,7 @@ export class Render2D {
     if (this.canvas.width !== bw) this.canvas.width = bw;
     if (this.canvas.height !== bh) this.canvas.height = bh;
     this.zoom = this._computeZoom(this._w, this._h);
-    this._vs = clamp(0.96 / this.zoom, 1, 1.62);
+    this._vs = clamp(1.04 / this.zoom, 1.06, 1.68);
 
     const ms = this._computeMapScale();
     if (!this._map || Math.abs(ms / (this._mapScale || 0.0001) - 1) > 0.045) this._bakeMap();
@@ -1306,7 +1306,7 @@ Object.assign(Render2D.prototype, {
 
     // титульный блок (юго-запад, виден в стартовом кадре)
     g.save();
-    g.translate(496, 1638);
+    g.translate(496, 1620);
     g.strokeStyle = ink(0.7);
     g.lineWidth = 2.2;
     g.beginPath();
