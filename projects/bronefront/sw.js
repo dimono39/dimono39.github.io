@@ -3,7 +3,7 @@
  * После первого визита игра полностью доступна офлайн: оболочка, шрифты,
  * three.js, стили, превью и иконки лежат в кэше.
  */
-const VERSION = 'bronefront-v1.1.0';
+const VERSION = 'bronefront-v1.2.0';
 const CORE = [
   './',
   './index.html',

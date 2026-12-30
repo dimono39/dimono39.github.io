@@ -36,6 +36,12 @@ export class Input {
     this.mouseFire = false;
     this.pointer = { x: window.innerWidth * 0.56, y: window.innerHeight * 0.38, known: false };
     this.smokeQueued = false;
+    // Свободная камера 3D: накопленные за кадр смещения мыши (mouse-look / ПКМ-драг).
+    this.lookDragEnabled = false;
+    this.lookDX = 0;
+    this.lookDY = 0;
+    this.rightDrag = { active: false, moved: 0, lastX: 0, lastY: 0 };
+    this.suppressFire = false;
 
     this.leftStick = { x: 0, y: 0, active: false, pointerId: null, cx: 0, cy: 0 };
     this.rightStick = { x: 0, y: 0, active: false, pointerId: null, cx: 0, cy: 0 };
@@ -104,8 +110,39 @@ export class Input {
     this.keys.clear();
     this.mouseFire = false;
     this.smokeQueued = false;
+    this.lookDX = 0;
+    this.lookDY = 0;
+    this.rightDrag.active = false;
+    this.suppressFire = false;
     this._releaseStick('left');
     this._releaseStick('right');
+  }
+
+  /**
+   * Включает режим свободной камеры: при захваченной мыши (pointer lock) любой mousemove
+   * копит обзор, без захвата — обзор работает при удержании ПКМ (перетаскивание).
+   * Короткий клик ПКМ без движения по-прежнему ставит дым.
+   */
+  setLookDragEnabled(enabled) {
+    const next = !!enabled;
+    if (this.lookDragEnabled === next) return;
+    this.lookDragEnabled = next;
+    if (!next) this.rightDrag.active = false;
+    this.lookDX = 0;
+    this.lookDY = 0;
+  }
+
+  /** Забрать накопленное смещение обзора (в пикселях мыши) и обнулить его. */
+  consumeLookDelta() {
+    const out = { x: this.lookDX, y: this.lookDY };
+    this.lookDX = 0;
+    this.lookDY = 0;
+    return out;
+  }
+
+  /** Не стрелять от клика, которым игрок захватывает мышь. */
+  suppressNextFire() {
+    this.suppressFire = true;
   }
 
   destroy() {
@@ -163,6 +200,27 @@ export class Input {
       return;
     }
     if (!this.enabled) return;
+    const locked = !!document.pointerLockElement;
+    if (this.lookDragEnabled) {
+      if (locked) {
+        // В захвате курсор не двигается — камеру вращает именно movementX/Y.
+        this.lookDX += Number.isFinite(e.movementX) ? e.movementX : 0;
+        this.lookDY += Number.isFinite(e.movementY) ? e.movementY : 0;
+        return;
+      }
+      if (this.rightDrag.active) {
+        const rd = this.rightDrag;
+        const mx = Number.isFinite(e.movementX) ? e.movementX : (e.clientX - rd.lastX);
+        const my = Number.isFinite(e.movementY) ? e.movementY : (e.clientY - rd.lastY);
+        rd.lastX = e.clientX;
+        rd.lastY = e.clientY;
+        rd.moved += Math.abs(mx) + Math.abs(my);
+        if (rd.moved > 5) {
+          this.lookDX += mx;
+          this.lookDY += my;
+        }
+      }
+    }
     this.pointer.x = e.clientX;
     this.pointer.y = e.clientY;
     this.pointer.known = true;
@@ -174,21 +232,52 @@ export class Input {
       return;
     }
     if (!this.enabled) return;
+    const locked = !!document.pointerLockElement;
+    if (e.button === 2) {
+      e.preventDefault();
+      this.pointer.x = e.clientX;
+      this.pointer.y = e.clientY;
+      this.pointer.known = true;
+      if (this.lookDragEnabled && !locked && !this._isInteractiveTarget(e.target)) {
+        // ПКМ + движение = обзор на 360°; короткий клик без движения станет дымом на pointerup.
+        this.rightDrag.active = true;
+        this.rightDrag.moved = 0;
+        this.rightDrag.lastX = e.clientX;
+        this.rightDrag.lastY = e.clientY;
+      } else {
+        this.smokeQueued = true;
+      }
+      return;
+    }
+    if (e.button !== 0) return;
     if (this._isInteractiveTarget(e.target)) return;
     this.pointer.x = e.clientX;
     this.pointer.y = e.clientY;
     this.pointer.known = true;
-    if (e.button === 0) {
+    if (locked) {
       this.mouseFire = true;
-    } else if (e.button === 2) {
-      e.preventDefault();
-      this.smokeQueued = true;
+    } else if (this.suppressFire) {
+      this.suppressFire = false;
+    } else {
+      this.mouseFire = true;
     }
   }
 
   _onPointerUp(e) {
     if (e.pointerType === 'touch') return;
-    if (e.button === 0 || e.button === undefined) this.mouseFire = false;
+    if (e.type === 'pointercancel') {
+      this.rightDrag.active = false;
+      this.suppressFire = false;
+    }
+    if (e.button === 0 || e.button === undefined) {
+      this.mouseFire = false;
+      this.suppressFire = false;
+    }
+    if (e.button === 2 && this.rightDrag.active) {
+      // Клик без перетаскивания — это дым; движение — обзор.
+      if (this.rightDrag.moved < 6) this.smokeQueued = true;
+      this.rightDrag.active = false;
+    }
   }
 
   _onContextMenu(e) {
@@ -198,6 +287,10 @@ export class Input {
   _onBlur() {
     this.keys.clear();
     this.mouseFire = false;
+    this.lookDX = 0;
+    this.lookDY = 0;
+    this.rightDrag.active = false;
+    this.suppressFire = false;
     this._releaseStick('left');
     this._releaseStick('right');
   }

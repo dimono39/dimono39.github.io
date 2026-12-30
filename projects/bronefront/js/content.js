@@ -4,7 +4,7 @@
  * Координаты мира: x → вправо, y → вниз (как на штабной карте). 0° — восток, угол растёт по часовой стрелке.
  */
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.0';
 export const SAVE_KEY = 'bronefront.save.v1';
 
 export const ARENA = {
@@ -449,13 +449,15 @@ export const DEFAULTS = {
     music: true,
     shake: true,
     quality: 'high',
-    controls: 'tank'
+    controls: 'tank',
+    sensitivity: 'medium'
   }
 };
 
 export const SETTINGS_LIMITS = {
   quality: ['low', 'medium', 'high'],
-  controls: ['tank', 'arcade']
+  controls: ['tank', 'arcade'],
+  sensitivity: ['low', 'medium', 'high']
 };
 
 /** Цвета HUD, радара, частиц и общей типографики. */

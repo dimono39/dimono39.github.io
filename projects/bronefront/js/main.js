@@ -21,6 +21,10 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const pad2 = (n) => String(Math.max(0, Math.round(Number(n) || 0))).padStart(2, '0');
 const TAU = Math.PI * 2;
 const SVG_RING = { reticle: 2 * Math.PI * 15, ability: 2 * Math.PI * 27 };
+// Свободная камера 3D (mouse-look): чувствительность в радианах на пиксель мыши.
+const LOOK_SENS = { low: 0.0015, medium: 0.0024, high: 0.0036 };
+const LOOK_PITCH_SENS = 0.0017;
+const LOOK_KEY_RATE = 2.25;
 
 function formatNumber(n) {
   return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
@@ -110,6 +114,7 @@ function loadSave() {
       }
       if (['low', 'medium', 'high'].includes(data.settings.quality)) out.settings.quality = data.settings.quality;
       if (['tank', 'arcade'].includes(data.settings.controls)) out.settings.controls = data.settings.controls;
+      if (['low', 'medium', 'high'].includes(data.settings.sensitivity)) out.settings.sensitivity = data.settings.sensitivity;
     }
     if (data.prefs && typeof data.prefs === 'object') {
       if (data.prefs.mode === '2d' || data.prefs.mode === '3d') out.prefs.mode = data.prefs.mode;
@@ -176,6 +181,12 @@ const state = {
   touch: false,
   run: null,
   lastAim: null,
+  lookYaw: -Math.PI / 2,
+  lookPitch: 0,
+  lockFailed: false,
+  wasLocked: false,
+  intentionalUnlock: false,
+  lockLostAt: 0,
   mood: 'menu',
   audioReady: false,
   pendingInstall: null
@@ -202,7 +213,7 @@ function cacheElements() {
     'hudHpGhost', 'hudHpText', 'hudHpMax', 'hudUpgrades', 'btnSmoke', 'smokeProgress',
     'smokeState', 'bossBar', 'bossFill', 'bossState', 'bossAlert', 'bossHpText', 'waveBanner',
     'waveBannerKicker', 'waveBannerTitle', 'waveBannerSub', 'hudHint', 'reticle',
-    'reticleProgress', 'damageVignette', 'rageVignette', 'lowHpOverlay', 'btnPause',
+    'reticleProgress', 'lookPrompt', 'lookPromptText', 'damageVignette', 'rageVignette', 'lowHpOverlay', 'btnPause',
     'touchLayer', 'stickMove', 'stickAim', 'knobMove', 'knobAim',
     'modeCards', 'tankOptions', 'diffOptions', 'btnStart', 'bestScore', 'bestWave', 'bestLabel',
     'bestEmpty', 'tankDesc', 'tankStatus', 'diffDesc', 'diffMark', 'startMeta',
@@ -429,8 +440,14 @@ function syncSettingsUI() {
   document.querySelectorAll('[data-quality]').forEach((btn) => {
     btn.setAttribute('aria-checked', String(state.settings.quality === btn.dataset.quality));
   });
-  document.querySelectorAll('[data-controls]').forEach((btn) => {
+  // Только кнопки: сам <html> тоже носит data-controls для CSS-подсказок.
+  document.querySelectorAll('button[data-controls]').forEach((btn) => {
     const on = state.settings.controls === btn.dataset.controls;
+    btn.setAttribute('aria-checked', String(on));
+    btn.tabIndex = on ? 0 : -1;
+  });
+  document.querySelectorAll('button[data-sensitivity]').forEach((btn) => {
+    const on = state.settings.sensitivity === btn.dataset.sensitivity;
     btn.setAttribute('aria-checked', String(on));
     btn.tabIndex = on ? 0 : -1;
   });
@@ -471,12 +488,124 @@ function setControlScheme(scheme) {
   saveSettings();
   syncSettingsUI();
   state.lastAim = null;
+  // При переходе на танковую схему в 3D сохраняем текущее направление взгляда,
+  // чтобы камера не прыгнула; при уходе в аркаду — отпускаем мышь.
+  if (scheme === 'tank' && state.run && state.run.mode === '3d' && state.run.view) {
+    if (typeof state.run.view.getLookYaw === 'function') {
+      state.lookYaw = normYaw(state.run.view.getLookYaw());
+      state.lookPitch = 0;
+      if (typeof state.run.view.follow === 'function') state.run.view.follow(0, state.lookYaw, 0);
+    }
+  }
+  if (scheme === 'arcade') exitMouseLook();
   if (state.run) {
     input.resetPointerToCenter();
+    if (scheme === 'tank' && !state.run.paused && state.run.game && state.run.game.phase === 'playing') retryMouseLook();
     showToast(scheme === 'tank'
-      ? 'Танковое управление: W/S — газ, A/D — поворот корпуса, камера следует за танком.'
-      : 'Аркадное управление: WASD — ход относительно камеры, Q/E — поворот камеры.', 2800);
+      ? 'Танковое управление: W/S — газ, A/D — поворот корпуса, мышь — камера и башня на 360°.'
+      : 'Аркадное управление: WASD — ход относительно камеры, Q/E — свободный обзор на 360°.', 2800);
   }
+}
+
+function setSensitivity(value) {
+  if (!['low', 'medium', 'high'].includes(value)) return;
+  if (state.settings.sensitivity === value) return;
+  state.settings.sensitivity = value;
+  saveSettings();
+  syncSettingsUI();
+  if (audio) audio.play('ui_toggle');
+}
+
+// -----------------------------------------------------------------------------
+// Свободная камера 3D: mouse-look / pointer lock + ПКМ-драг / Q,E как fallback
+// -----------------------------------------------------------------------------
+function normYaw(a) {
+  const x = Number(a);
+  if (!Number.isFinite(x)) return -Math.PI / 2;
+  return Math.atan2(Math.sin(x), Math.cos(x));
+}
+
+function isTouchUI() {
+  return document.body.classList.contains('is-touch');
+}
+
+function isTank3DLook() {
+  const run = state.run;
+  return !!(run && run.mode === '3d' && state.settings.controls !== 'arcade' && !isTouchUI());
+}
+
+function isPointerLocked() {
+  return !!(els.screenGame && document.pointerLockElement === els.screenGame);
+}
+
+function getLookSens() {
+  return LOOK_SENS[state.settings.sensitivity] || LOOK_SENS.medium;
+}
+
+function onPointerLockChange() {
+  const locked = isPointerLocked();
+  const run = state.run;
+  const wasLocked = state.wasLocked;
+  state.wasLocked = locked;
+  if (!locked && wasLocked) {
+    state.lockLostAt = performance.now();
+    if (!state.intentionalUnlock && run && run.mode === '3d' && state.settings.controls !== 'arcade' &&
+        !run.paused && !run.over && run.game && run.game.phase === 'playing' && !anyDialogOpen()) {
+      openPause();
+    }
+  }
+  state.intentionalUnlock = false;
+}
+
+function onPointerLockError() {
+  state.lockFailed = true;
+}
+
+function requestMouseLook() {
+  if (!isTank3DLook()) return false;
+  const run = state.run;
+  if (!run || run.paused || run.over || !run.game || run.game.phase !== 'playing') return false;
+  if (isPointerLocked()) return true;
+  if (state.lockFailed) return false;
+  if (!els.screenGame || typeof els.screenGame.requestPointerLock !== 'function') {
+    state.lockFailed = true;
+    return false;
+  }
+  try {
+    const req = els.screenGame.requestPointerLock();
+    if (req && typeof req.catch === 'function') req.catch(() => { state.lockFailed = true; });
+    return true;
+  } catch {
+    state.lockFailed = true;
+    return false;
+  }
+}
+
+function exitMouseLook() {
+  if (document.pointerLockElement === els.screenGame) {
+    state.intentionalUnlock = true;
+    try { document.exitPointerLock(); } catch { /* ignore */ }
+  }
+}
+
+function retryMouseLook() {
+  state.lockFailed = false;
+  return requestMouseLook();
+}
+
+function onStagePointerDown(e) {
+  if (e.pointerType === 'touch' || e.button !== 0) return;
+  if (!isTank3DLook() || isPointerLocked()) return;
+  const run = state.run;
+  if (!run || run.paused || run.over || !run.game || run.game.phase !== 'playing') return;
+  if (e.target && e.target.closest && e.target.closest('button, a, input, select, textarea, [role="button"], dialog')) return;
+  // Первый клик по полю захватывает мышь и не тратит снаряд.
+  // Если захват до этого не удался (вкладка была не в фокусе и т.п.) — пробуем снова,
+  // но уже не блокируем выстрел: в fallback-режиме клик должен стрелять.
+  const retry = state.lockFailed;
+  state.lockFailed = false;
+  if (!retry) input.suppressNextFire();
+  requestMouseLook();
 }
 
 // -----------------------------------------------------------------------------
@@ -539,6 +668,7 @@ function openPause() {
   if (els.pauseDialog.open) return;
   run.paused = true;
   input.setEnabled(false);
+  exitMouseLook();
   if (typeof audio.setPaused === 'function') audio.setPaused(true);
   updatePauseInfo();
   syncSettingsUI();
@@ -566,6 +696,8 @@ function resumeFromPause() {
   } else if (run.game && run.game.phase === 'playing' && !run.over) {
     input.setEnabled(true);
     focusStage();
+    // Возврат в бой: снова захватываем мышь для свободной камеры (3D, танковая схема).
+    retryMouseLook();
   }
 }
 
@@ -678,6 +810,8 @@ function destroyView(run) {
 function teardownRun() {
   const run = state.run;
   if (!run) return;
+  exitMouseLook();
+  if (input) input.setLookDragEnabled(false);
   state.run = null;
   if (run.overTimer) clearTimeout(run.overTimer);
   if (run.bannerTimer) clearTimeout(run.bannerTimer);
@@ -737,6 +871,11 @@ function startGame(config = {}) {
   };
   state.run = run;
   state.lastAim = null;
+  state.lookYaw = -Math.PI / 2;
+  state.lookPitch = 0;
+  state.lockFailed = false;
+  state.wasLocked = false;
+  state.intentionalUnlock = false;
 
   els.screenMenu.hidden = true;
   els.screenGame.hidden = false;
@@ -794,6 +933,7 @@ function startGame(config = {}) {
     showHint(run);
     run.game.start();
     updateHUD(run, 0);
+    if (mode === '3d' && state.settings.controls !== 'arcade' && !isTouchUI()) retryMouseLook();
   } catch (err) {
     reportError('game.start', err);
     if (mode === '3d') {
@@ -840,6 +980,7 @@ function elseResetHud() {
 function showMenuAfterRun() {
   state.screen = 'menu';
   els.app.dataset.screen = 'menu';
+  delete document.documentElement.dataset.runMode;
   els.screenGame.hidden = true;
   els.screenMenu.hidden = false;
   els.screenGame.classList.remove('is-playing', 'is-low-hp', 'has-boss');
@@ -915,6 +1056,13 @@ function switchProjectionInRun() {
   state.save.prefs.mode = target;
   persist();
   state.lastAim = null;
+  state.lockFailed = false;
+  if (target === '3d' && state.settings.controls !== 'arcade' && !isTouchUI() && run.game && run.game.player) {
+    // После смены проекции камера сразу смотрит вдоль корпуса; мышь снова захватывается после снятия паузы.
+    state.lookYaw = normYaw(run.game.player.angle || -Math.PI / 2);
+    state.lookPitch = 0;
+    if (run.view && typeof run.view.follow === 'function') run.view.follow(0, state.lookYaw, 0);
+  }
   input.resetPointerToCenter();
   syncHudMode(run);
   updateHUD(run, 0);
@@ -925,6 +1073,8 @@ function switchProjectionInRun() {
   if (!run.paused) {
     input.setEnabled(run.game.phase === 'playing');
     focusStage();
+    if (target === '3d' && state.settings.controls !== 'arcade' && !isTouchUI()) retryMouseLook();
+    else exitMouseLook();
   }
   return true;
 }
@@ -936,6 +1086,7 @@ function syncHudMode(run) {
   if (b) b.textContent = meta.code;
   if (span) span.textContent = meta.name;
   els.screenGame.dataset.mode = run.mode;
+  document.documentElement.dataset.runMode = run.mode;
 }
 
 // -----------------------------------------------------------------------------
@@ -1032,6 +1183,7 @@ function showWaveBanner(evt, run) {
 function handleGameover(evt, run) {
   if (run.over) return;
   run.over = true;
+  exitMouseLook();
   input.setEnabled(false);
   hideHint(run);
   if (run.bannerTimer) clearTimeout(run.bannerTimer);
@@ -1054,6 +1206,7 @@ function handleGameover(evt, run) {
 function showGameoverDialog(run) {
   const res = run && run.result;
   if (!res) return;
+  exitMouseLook();
   const s = res.summary;
   const tank = TANKS[run.tankId] || TANKS.strela;
   const meta = MODES[run.mode];
@@ -1085,6 +1238,7 @@ function showGameoverDialog(run) {
 // -----------------------------------------------------------------------------
 function openUpgrade(evt, run) {
   if (!run || !run.game) return;
+  exitMouseLook();
   run.upgrade = Array.isArray(evt.choices) ? evt.choices.slice() : [];
   input.setEnabled(false);
   hideHint(run);
@@ -1146,6 +1300,7 @@ function chooseUpgrade(id) {
     input.setEnabled(run.game.phase === 'playing');
     if (typeof audio.setPaused === 'function') audio.setPaused(false);
     focusStage();
+    retryMouseLook();
   }
   return true;
 }
@@ -1245,11 +1400,34 @@ function updateHUD(run, dt) {
 
   // Прицел
   const isTouch = document.body.classList.contains('is-touch');
+  const tank3dDesktop = state.settings.controls !== 'arcade' && run.mode === '3d' && !isTouch;
+  const locked = tank3dDesktop && isPointerLocked();
   const pointer = input.getPointer();
   const pointerReady = pointer.known && !isTouch;
-  const showReticle = pointerReady && !run.paused && !run.over && g.phase === 'playing' && !els.pauseDialog.open && !els.upgradeDialog.open;
+  const canShowReticle = !run.paused && !run.over && g.phase === 'playing' && !els.pauseDialog.open && !els.upgradeDialog.open;
+  let showReticle = false;
+  if (canShowReticle) {
+    if (tank3dDesktop && locked) {
+      // Свободная камера: перекрестие всегда в центре, мышь вращает и камеру, и башню.
+      showReticle = true;
+      // Центр SVG-перекрестия (28,28) ставим точно в центр экрана.
+      els.reticle.style.transform = `translate3d(${(window.innerWidth / 2 - 28).toFixed(1)}px, ${(window.innerHeight / 2 - 28).toFixed(1)}px, 0)`;
+    } else if (pointerReady) {
+      showReticle = true;
+      els.reticle.style.transform = `translate3d(${(pointer.x - 28).toFixed(1)}px, ${(pointer.y - 28).toFixed(1)}px, 0)`;
+    }
+  }
   els.reticle.classList.toggle('is-visible', showReticle);
-  if (pointerReady) els.reticle.style.transform = `translate3d(${pointer.x.toFixed(1)}px, ${pointer.y.toFixed(1)}px, 0)`;
+  if (els.lookPrompt) {
+    const showPrompt = tank3dDesktop && canShowReticle && !locked;
+    els.lookPrompt.hidden = !showPrompt;
+    if (showPrompt) {
+      els.lookPrompt.classList.toggle('is-fallback', !!state.lockFailed);
+      setText(els.lookPromptText, state.lockFailed
+        ? 'Удерживайте ПКМ и ведите мышью — обзор 360° · Q / E — тоже обзор'
+        : 'Кликните по полю — мышь станет камерой · обзор 360°');
+    }
+  }
   const reloadTotal = Math.max(0.01, p.reload || 0.5);
   const reloadFrac = clamp(1 - (p.reloadLeft || 0) / reloadTotal, 0, 1);
   els.reticleProgress.style.strokeDashoffset = String((SVG_RING.reticle * (1 - reloadFrac)).toFixed(2));
@@ -1420,33 +1598,71 @@ function loop(now) {
       const p = g.player;
       const paused = !!run.paused;
       const tankMode = state.settings.controls !== 'arcade';
-      let aim = state.lastAim;
-      // Танковое управление: камера в 3D сама следует за корпусом (и на паузе тоже,
-      // чтобы после смены проекции или настроек взгляд сразу был за кормой).
-      if (tankMode && run.mode === '3d' && typeof run.view.follow === 'function') {
-        run.view.follow(paused ? 0 : dt, p.angle || 0);
+      const touch = isTouchUI();
+      // Свободная камера: только 3D + танковая схема + мышь (не тач).
+      const tank3dDesktop = tankMode && run.mode === '3d' && !touch;
+      const playing = !paused && g.phase === 'playing' && !run.over;
+      const locked = tank3dDesktop && isPointerLocked();
+      input.setLookDragEnabled(tank3dDesktop);
+      let aim = null;
+      // Камера:
+      //  · 3D + танковая схема + мышь — свободный обзор на 360° (state.lookYaw/lookPitch);
+      //  · 3D + тач — камера следует за корпусом (башня целится правым стиком);
+      //  · аркадная схема — Q/E-орбита на 360° (Render3D.orbit), без принудительного follow.
+      if (tank3dDesktop) {
+        if (playing) {
+          const look = input.consumeLookDelta();
+          if (look.x || look.y) {
+            state.lookYaw = normYaw(state.lookYaw + look.x * getLookSens());
+            state.lookPitch = clamp(state.lookPitch + look.y * LOOK_PITCH_SENS, -1, 1);
+          }
+          const axis = input.getOrbitAxis();
+          if (axis) state.lookYaw = normYaw(state.lookYaw + axis * LOOK_KEY_RATE * dt);
+        } else {
+          input.consumeLookDelta();
+        }
+        if (typeof run.view.follow === 'function') run.view.follow(paused ? 0 : dt, state.lookYaw, state.lookPitch);
+      } else if (tankMode && run.mode === '3d') {
+        input.consumeLookDelta();
+        if (typeof run.view.follow === 'function') run.view.follow(paused ? 0 : dt, p.angle || 0, 0);
+      } else {
+        input.consumeLookDelta();
       }
-      if (!paused && g.phase === 'playing' && !run.over) {
+      if (playing) {
         if (!tankMode) {
           const axis = input.getOrbitAxis();
           if (axis && typeof run.view.orbit === 'function') run.view.orbit(dt, axis);
+          // Держим lookYaw в согласии с орбитой для отладки/перехода tank↔arcade.
+          if (run.mode === '3d' && typeof run.view.getLookYaw === 'function') {
+            state.lookYaw = normYaw(run.view.getLookYaw());
+          }
         }
         const move = tankMode ? null : sanitizeMove(run.view.mapMove(input.getMove()));
         const drive = tankMode ? input.getDrive() : null;
         const stick = input.getAimStick();
         const pointer = input.getPointer();
-        if (stick.active) {
+        if (tank3dDesktop && locked) {
+          // Прицел — по центру экрана (перекрестие), камера и башня смотрят в одну сторону.
+          const hit = run.view.screenToWorld(window.innerWidth / 2, window.innerHeight / 2, g);
+          if (hit && Number.isFinite(hit.x) && Number.isFinite(hit.y)) aim = hit;
+        } else if (tank3dDesktop && !pointer.known) {
+          // Свободная камера без движения мыши: целимся туда, куда смотрит камера.
+          aim = { x: p.x + Math.cos(state.lookYaw) * 400, y: p.y + Math.sin(state.lookYaw) * 400 };
+        } else if (stick.active) {
           const dir = sanitizeMove(run.view.mapMove({ x: stick.x, y: stick.y }));
           const len = Math.hypot(dir.x, dir.y) || 1;
           aim = { x: p.x + (dir.x / len) * 430, y: p.y + (dir.y / len) * 430 };
         } else if (pointer.known) {
           const hit = run.view.screenToWorld(pointer.x, pointer.y, g);
           if (hit && Number.isFinite(hit.x) && Number.isFinite(hit.y)) aim = hit;
-        } else if (state.lastAim) {
+        } else if (state.lastAim && touch) {
+          // На тач-устройстве после отпускания правого стика башня держит последний прицел.
+          // На клавиатуре без мыши прицел всегда смотрит вперёд по корпусу (см. fallback ниже).
           aim = state.lastAim;
         }
         if (!aim || !Number.isFinite(aim.x) || !Number.isFinite(aim.y)) {
-          aim = { x: p.x + Math.cos(p.angle || 0) * 400, y: p.y + Math.sin(p.angle || 0) * 400 };
+          const baseAng = tank3dDesktop ? state.lookYaw : (p.angle || 0);
+          aim = { x: p.x + Math.cos(baseAng) * 400, y: p.y + Math.sin(baseAng) * 400 };
         }
         state.lastAim = aim;
         const controls = {
@@ -1462,7 +1678,8 @@ function loop(now) {
         }
       }
       if (!aim || !Number.isFinite(aim.x) || !Number.isFinite(aim.y)) {
-        aim = { x: p.x + Math.cos(p.angle || 0) * 400, y: p.y + Math.sin(p.angle || 0) * 400 };
+        if (state.lastAim && Number.isFinite(state.lastAim.x) && Number.isFinite(state.lastAim.y)) aim = state.lastAim;
+        else aim = { x: p.x + Math.cos(p.angle || 0) * 400, y: p.y + Math.sin(p.angle || 0) * 400 };
       }
       const visualDt = paused ? 0 : dt;
       run.view.render(g, visualDt, {
@@ -1558,6 +1775,9 @@ function onGlobalKeyDown(e) {
     if (!run || run.over) return;
     if ((code === 'Escape' || code === 'KeyP') && !e.repeat) {
       if (run.game && run.game.phase === 'playing') {
+        // Esc, которым браузер только что отпустил захваченную мышь, уже открыл паузу
+        // через pointerlockchange — не даём ему повторно переключить диалог.
+        if (code === 'Escape' && performance.now() - state.lockLostAt < 350) return;
         e.preventDefault();
         openPause();
       }
@@ -1737,6 +1957,9 @@ function bindUI() {
   document.querySelectorAll('.scheme-picker').forEach((group) => {
     wireRadioGroup(group, '.scheme-option', (btn) => setControlScheme(btn.dataset.controls));
   });
+  document.querySelectorAll('.sensitivity-picker').forEach((group) => {
+    wireRadioGroup(group, '.sensitivity-option', (btn) => setSensitivity(btn.dataset.sensitivity));
+  });
   els.btnStart.addEventListener('click', () => startFromMenu());
 
   // Настройки/диалоги/меню
@@ -1779,6 +2002,9 @@ function bindUI() {
   window.addEventListener('orientationchange', onResize, { passive: true });
   window.addEventListener('blur', onWindowBlur);
   document.addEventListener('visibilitychange', onVisibility);
+  document.addEventListener('pointerlockchange', onPointerLockChange);
+  document.addEventListener('pointerlockerror', onPointerLockError);
+  els.screenGame.addEventListener('pointerdown', onStagePointerDown, true);
 
   // Закрытие диалогов по клику на фон уже настроено в setupDialogs.
   // Принудительно снимаем фокус с кнопок HUD после ресайза не нужно.
@@ -1799,6 +2025,11 @@ function createDebugApi() {
         difficulty: state.difficulty,
         settings: { ...state.settings },
         controls: state.settings.controls,
+        sensitivity: state.settings.sensitivity,
+        mouseLocked: document.pointerLockElement === els.screenGame,
+        lockFailed: !!state.lockFailed,
+        lookYaw: Number.isFinite(state.lookYaw) ? Number(state.lookYaw.toFixed(4)) : null,
+        lookPitch: Number.isFinite(state.lookPitch) ? Number(state.lookPitch.toFixed(3)) : null,
         webgl: state.webgl,
         touch: document.body.classList.contains('is-touch'),
         paused: run ? !!run.paused : false,
@@ -1838,6 +2069,7 @@ function createDebugApi() {
       if (!(key in state.settings)) return false;
       if (key === 'quality') { setQuality(value); return true; }
       if (key === 'controls') { setControlScheme(value); return state.settings.controls === value; }
+      if (key === 'sensitivity') { setSensitivity(value); return state.settings.sensitivity === value; }
       if (typeof value === 'boolean') {
         if (state.settings[key] !== value) toggleSetting(key);
         return state.settings[key] === value;
@@ -1846,6 +2078,15 @@ function createDebugApi() {
     },
     setQuality(quality) { setQuality(quality); },
     setControls(scheme) { setControlScheme(scheme); return state.settings.controls; },
+    setSensitivity(value) { setSensitivity(value); return state.settings.sensitivity; },
+    // Вспомогательный хук для автотестов/отладки: сдвинуть свободную камеру как мышью.
+    lookBy(dx = 0, dy = 0) {
+      if (!state.run) return false;
+      state.lookYaw = normYaw(state.lookYaw + (Number(dx) || 0) * getLookSens());
+      state.lookPitch = clamp(state.lookPitch + (Number(dy) || 0) * LOOK_PITCH_SENS, -1, 1);
+      return true;
+    },
+    requestMouseLook() { return retryMouseLook(); },
     openUpgradeDialog() { const run = state.run; if (run && run.game) { const g = run.game; openUpgrade({ wave: g.wave, choices: g.upgradeChoices.length ? g.upgradeChoices : ['damage', 'reload', 'hull'] }, run); } },
     toast(message) { showToast(message); }
   };

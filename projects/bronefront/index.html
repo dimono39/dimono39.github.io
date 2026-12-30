@@ -163,9 +163,9 @@
               <span class="mode-card__body">
                 <span class="mode-card__kicker">ПОЛЕВОЙ БОЙ · ЗОЛОТОЙ ЧАС</span>
                 <span class="mode-card__title" id="mode3dName">ПОЛИГОН</span>
-                <span class="mode-card__sub" id="mode3dSub">ОТ ТРЕТЬЕГО ЛИЦА <i>·</i> КАМЕРА ЗА КОРМОЙ</span>
+                <span class="mode-card__sub" id="mode3dSub">ОТ ТРЕТЬЕГО ЛИЦА <i>·</i> СВОБОДНАЯ КАМЕРА 360°</span>
                 <span class="mode-card__desc">Пыль из-под гусениц, низкое солнце и вес машины. Тот же бой — вокруг тебя.</span>
-                <span class="mode-card__tags"><span>КИНО</span><span>КАМЕРА ЗА КОРМОЙ</span><span>ПОГРУЖЕНИЕ</span></span>
+                <span class="mode-card__tags"><span>КИНО</span><span>ОБЗОР 360°</span><span>ПОГРУЖЕНИЕ</span></span>
               </span>
               <span class="mode-card__selected">ВЫБРАНО</span>
               <span class="mode-card__unavailable" id="mode3dUnavailable" hidden>WebGL НЕДОСТУПЕН</span>
@@ -294,13 +294,13 @@
             <span class="only-tank"><kbd>A</kbd><kbd>D</kbd> ПОВОРОТ</span>
             <span class="only-arcade"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ХОД</span>
             <span class="only-arcade"><kbd>Q</kbd><kbd>E</kbd> КАМЕРА</span>
-            <span><kbd>МЫШЬ</kbd> БАШНЯ</span>
+            <span><kbd>МЫШЬ</kbd> ПРИЦЕЛ</span>
             <span><kbd>ЛКМ</kbd> ОГОНЬ</span>
             <span><kbd>ПРОБЕЛ</kbd> ДЫМ</span>
             <span><kbd>ESC</kbd> ПАУЗА</span>
           </div>
           <div class="menu-foot__meta">
-            <span>РАБОТАЕТ ОФЛАЙН</span><i></i><span>БЕЗ ЗАГРУЗОК</span><i></i><span>v1.1</span>
+            <span>РАБОТАЕТ ОФЛАЙН</span><i></i><span>БЕЗ ЗАГРУЗОК</span><i></i><span>v1.2</span>
           </div>
         </footer>
       </main>
@@ -394,10 +394,16 @@
           </div>
 
           <div class="hud-hint" id="hudHint">
-            <span class="hud-hint__desktop only-tank"><kbd>W/S</kbd> газ <i>·</i> <kbd>A/D</kbd> поворот <i>·</i> <kbd>МЫШЬ</kbd> башня <i>·</i> <kbd>ЛКМ</kbd> огонь <i>·</i> <kbd>ПРОБЕЛ</kbd> дым</span>
+            <span class="hud-hint__desktop only-tank tank-hint-2d"><kbd>W/S</kbd> газ <i>·</i> <kbd>A/D</kbd> поворот <i>·</i> <kbd>МЫШЬ</kbd> башня <i>·</i> <kbd>ЛКМ</kbd> огонь <i>·</i> <kbd>ПРОБЕЛ</kbd> дым</span>
+            <span class="hud-hint__desktop only-tank tank-hint-3d"><kbd>МЫШЬ</kbd> камера и прицел <i>·</i> <kbd>W/S</kbd> газ <i>·</i> <kbd>A/D</kbd> поворот <i>·</i> <kbd>ЛКМ</kbd> огонь <i>·</i> <kbd>ПРОБЕЛ</kbd> дым <i>·</i> <kbd>ESC</kbd> пауза</span>
             <span class="hud-hint__desktop only-arcade"><kbd>WASD</kbd> ход <i>·</i> <kbd>Q/E</kbd> камера <i>·</i> <kbd>МЫШЬ</kbd> прицел <i>·</i> <kbd>ЛКМ</kbd> огонь <i>·</i> <kbd>ПРОБЕЛ</kbd> дым</span>
             <span class="hud-hint__touch only-tank">Левый стик — газ и поворот <i>·</i> правый — прицел и огонь <i>·</i> «ДЫМ» — укрыться</span>
             <span class="hud-hint__touch only-arcade">Левый стик — ход <i>·</i> правый — прицел и огонь <i>·</i> «ДЫМ» — укрыться</span>
+          </div>
+
+          <div class="look-prompt" id="lookPrompt" hidden>
+            <span class="look-prompt__dot" aria-hidden="true"></span>
+            <span id="lookPromptText">Кликните по полю — мышь станет камерой · обзор 360°</span>
           </div>
 
           <button class="ability" id="btnSmoke" type="button" aria-label="Дымовая завеса" title="Дымовая завеса (Пробел / ПКМ)">
@@ -462,14 +468,15 @@
       <div class="help-grid">
         <section class="help-controls">
           <h3><span>01</span> УПРАВЛЕНИЕ</h3>
-          <p class="scheme-note"><b>ТАНКОВОЕ — по умолчанию.</b> Корпусом управляют газ и поворот, камера в 3D сама следует за машиной. Башня целится мышью независимо.</p>
+          <p class="scheme-note"><b>ТАНКОВОЕ — по умолчанию.</b> <kbd>W</kbd>/<kbd>S</kbd> — газ, <kbd>A</kbd>/<kbd>D</kbd> — поворот корпуса. В 3D мышь свободно вращает камеру и башню на 360°: клик по полю захватывает мышь. Без захвата — <kbd>ПКМ</kbd> + движение или <kbd>Q</kbd>/<kbd>E</kbd>.</p>
           <div class="control-row"><span>Газ вперёд / назад</span><div><kbd>W</kbd> <kbd>S</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <em>или левый стик вверх/вниз</em></div></div>
           <div class="control-row"><span>Поворот корпуса</span><div><kbd>A</kbd> <kbd>D</kbd> <kbd>←</kbd> <kbd>→</kbd> <em>или левый стик влево/вправо</em></div></div>
-          <div class="control-row"><span>Башня и прицел</span><div><kbd>МЫШЬ</kbd> <em>или правый стик</em></div></div>
+          <div class="control-row"><span>Прицел и башня</span><div><kbd>МЫШЬ</kbd> <em>или правый стик</em></div></div>
+          <div class="control-row"><span>Камера в 3D</span><div><kbd>МЫШЬ</kbd> 360° <em>клик по полю — захват · ПКМ + движение / Q/E — без захвата</em></div></div>
           <div class="control-row"><span>Огонь</span><div><kbd>ЛКМ</kbd> <kbd>J</kbd> <em>или правый стик</em></div></div>
           <div class="control-row"><span>Дымовая завеса</span><div><kbd>ПРОБЕЛ</kbd> <kbd>ПКМ</kbd> <em>или кнопка «ДЫМ»</em></div></div>
           <div class="control-row"><span>Пауза / улучшение</span><div><kbd>ESC</kbd> <kbd>P</kbd> <i>·</i> <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> <em>или клик</em></div></div>
-          <p class="help-note"><b>Аркадное управление</b> (включается в настройках или на паузе): <kbd>WASD</kbd> — ход относительно камеры, <kbd>Q</kbd> / <kbd>E</kbd> — поворот камеры в 3D, корпус доворачивается сам. На телефоне левый стик управляет машиной, правый — прицелом и автоматическим огнём; дым — кнопкой над правым стиком. Играть удобнее в альбомной ориентации, но портрет тоже поддерживается.</p>
+          <p class="help-note"><b>Аркадное управление</b> (включается в настройках или на паузе): <kbd>WASD</kbd> — ход относительно камеры, <kbd>Q</kbd> / <kbd>E</kbd> — свободный обзор на 360° в 3D, корпус доворачивается сам. На телефоне левый стик — газ и поворот, правый — прицел и автоматический огонь; в 3D камера следует за корпусом; дым — кнопкой над правым стиком. Играть удобнее в альбомной ориентации, но портрет тоже поддерживается.</p>
         </section>
         <section class="help-rules">
           <h3><span>02</span> ПЯТЬ ПРАВИЛ БОЯ</h3>
@@ -529,14 +536,22 @@
           <div class="scheme-picker" role="radiogroup" aria-label="Схема управления">
             <button class="scheme-option" type="button" role="radio" aria-checked="true" data-controls="tank">
               <span class="scheme-option__top"><b>ТАНКОВОЕ</b><i>ПО УМОЛЧАНИЮ</i></span>
-              <span class="scheme-option__desc"><kbd>W</kbd> / <kbd>S</kbd> — газ вперёд и назад, <kbd>A</kbd> / <kbd>D</kbd> — поворот корпуса. Камера в 3D сама следует за танком, башня целится мышью.</span>
+              <span class="scheme-option__desc"><kbd>W</kbd> / <kbd>S</kbd> — газ, <kbd>A</kbd> / <kbd>D</kbd> — поворот корпуса. В 3D мышь свободно вращает камеру и башню на 360°, камера следует за прицелом.</span>
             </button>
             <button class="scheme-option" type="button" role="radio" aria-checked="false" data-controls="arcade">
               <span class="scheme-option__top"><b>АРКАДНОЕ</b><i>КЛАССИКА</i></span>
-              <span class="scheme-option__desc"><kbd>WASD</kbd> — ход относительно камеры, корпус доворачивается сам. <kbd>Q</kbd> / <kbd>E</kbd> — поворот камеры в 3D.</span>
+              <span class="scheme-option__desc"><kbd>WASD</kbd> — ход относительно камеры, корпус доворачивается сам. <kbd>Q</kbd> / <kbd>E</kbd> — свободный обзор на 360° в 3D.</span>
             </button>
           </div>
-          <p class="settings-note">Схему можно сменить и на паузе — бой, волна и улучшения сохранятся.</p>
+          <div class="setting-row setting-row--stack sensitivity-row">
+            <div><b>Чувствительность мыши</b><span>Скорость поворота свободной камеры и башни в 3D. Применяется сразу.</span></div>
+            <div class="quality-picker quality-picker--compact sensitivity-picker" role="radiogroup" aria-label="Чувствительность мыши">
+              <button class="sensitivity-option" type="button" role="radio" aria-checked="false" data-sensitivity="low">НИЗКАЯ</button>
+              <button class="sensitivity-option" type="button" role="radio" aria-checked="true" data-sensitivity="medium">СРЕДНЯЯ</button>
+              <button class="sensitivity-option" type="button" role="radio" aria-checked="false" data-sensitivity="high">ВЫСОКАЯ</button>
+            </div>
+          </div>
+          <p class="settings-note">Схему можно сменить и на паузе — бой, волна и улучшения сохранятся. Чувствительность — здесь.</p>
         </div>
         <div class="settings-group">
           <h3>ГРАФИКА</h3>
@@ -563,7 +578,7 @@
         </div>
       </div>
       <div class="modal-foot">
-        <span>Версия 1.1 · всё работает локально, без сети и аккаунтов.</span>
+        <span>Версия 1.2 · всё работает локально, без сети и аккаунтов.</span>
         <button class="btn btn--primary" id="settingsOk" type="button">ГОТОВО</button>
       </div>
     </div>
@@ -635,7 +650,7 @@
           </div>
           <div class="pause-keymap">
             <h3>ПОДСКАЗКА</h3>
-            <p><span class="only-tank"><kbd>W</kbd>/<kbd>S</kbd> — газ, <kbd>A</kbd>/<kbd>D</kbd> — поворот корпуса, мышь — башня, <kbd>ЛКМ</kbd> — огонь, <kbd>ПРОБЕЛ</kbd> — дым. Камера в 3D сама следует за танком.</span><span class="only-arcade"><kbd>WASD</kbd> — ход относительно камеры, мышь — башня, <kbd>ЛКМ</kbd> — огонь, <kbd>ПРОБЕЛ</kbd> — дым. <kbd>Q</kbd>/<kbd>E</kbd> — поворот камеры в 3D.</span></p>
+            <p><span class="only-tank"><kbd>W</kbd>/<kbd>S</kbd> — газ, <kbd>A</kbd>/<kbd>D</kbd> — поворот корпуса. В 3D мышь — камера и башня на 360° (клик по полю — захват); без захвата: <kbd>ПКМ</kbd> + движение или <kbd>Q</kbd>/<kbd>E</kbd> — обзор. <kbd>ЛКМ</kbd> — огонь, <kbd>ПРОБЕЛ</kbd> — дым.</span><span class="only-arcade"><kbd>WASD</kbd> — ход относительно камеры, мышь — башня, <kbd>Q</kbd>/<kbd>E</kbd> — свободный обзор на 360°, <kbd>ЛКМ</kbd> — огонь, <kbd>ПРОБЕЛ</kbd> — дым.</span></p>
           </div>
         </aside>
       </div>

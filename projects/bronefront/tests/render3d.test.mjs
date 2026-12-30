@@ -43,7 +43,7 @@ section('2. Контрактный экспорт и API (CONTRACT.md, разд�
 ok(/import \* as THREE from '\.\.\/vendor\/three\.module\.min\.js';/.test(src), 'импортирует локальный three.js из ../vendor/three.module.min.js');
 ok(/from '\.\/content\.js'/.test(src), 'импортирует данные из ./content.js');
 ok(/export class Render3D\b/.test(src), 'экспортирует класс Render3D');
-const api = ['resize', 'render', 'handleEvent', 'screenToWorld', 'mapMove', 'orbit', 'setQuality', 'destroy'];
+const api = ['resize', 'render', 'handleEvent', 'screenToWorld', 'mapMove', 'orbit', 'follow', 'getLookYaw', 'setQuality', 'destroy'];
 for (const m of api) {
   const re = new RegExp(`^  ${m}\\([^\\n]*\\) \\{`, 'm');
   ok(re.test(src), `метод ${m}(...)`);
@@ -118,7 +118,8 @@ ok(/mapMove\(v\)/.test(src) && /Math\.cos\(th\)|Math\.sin\(th\)/.test(src), 'map
 ok(/screenToWorld\(screenX, screenY, game\)/.test(src) && /unproject\(this\.camera\)/.test(src), 'screenToWorld через луч камеры на землю');
 ok(/clamp\(px, 46, ARENA\.width - 46\)/.test(src) && /maxD = 1250/.test(src), 'screenToWorld: кламп к арене и к ~1250 от игрока');
 ok(/orbit\(dt, axis\)/.test(src), 'orbit(dt, axis) для Q/E');
-ok(/_orbitTarget/.test(src) && /-1\.32, 1\.32/.test(src), 'орбита камеры ограничена (±~76°)');
+ok(!/-1\.32, 1\.32/.test(src) && /_orbitTarget = this\._orbitTarget - a \* d \* 2\.25/.test(src), 'орбита Q/E свободна на 360° (без клампа ±76°)');
+ok(/follow\(dt, yaw, pitch = 0\)/.test(src) && /_followPitch/.test(src) && /getLookYaw\(\)/.test(src), 'follow(dt, yaw, pitch): свободная камера 360° + вертикальный наклон');
 ok(/this\.software/.test(src) && /forceHardware/.test(src), 'профиль для software-рендерера + forceHardware для эталонных скриншотов');
 ok(/setQuality\(quality\)/.test(src) && /_applyViewport/.test(src), 'setQuality на лету');
 ok(/quality === 'low'|shadowOn = this\.quality !== 'low'/.test(src), 'low — без теней');

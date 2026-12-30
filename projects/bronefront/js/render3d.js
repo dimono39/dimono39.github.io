@@ -3940,6 +3940,7 @@ export class Render3D {
     this._orbit = 0;
     this._orbitTarget = 0;
     this._followMode = false;
+    this._followPitch = 0;
     this._camReady = false;
     this._shake = 0;
     this._fovKick = 0;
@@ -4353,9 +4354,20 @@ export class Render3D {
     const sin = Math.sin(orbit);
     const cos = Math.cos(orbit);
     const t = this.time;
-    let camX = focus.x + sin * q.dist;
-    let camY = q.height;
-    let camZ = focus.y + cos * q.dist;
+    // В режиме свободной камеры мышь меняет и возвышение: вверх — смотрим на горизонт,
+    // вниз — чуть более сверху. В аркадной орбите и на тач-устройстве остаётся базовый ракурс.
+    let camDist = q.dist;
+    let camHeight = q.height;
+    if (this._followMode) {
+      const baseElev = Math.atan2(q.height, q.dist);
+      const radius = Math.hypot(q.height, q.dist);
+      const elev = clamp(baseElev + finite(this._followPitch, 0) * 0.42, 0.15, 1.02);
+      camDist = Math.cos(elev) * radius;
+      camHeight = Math.sin(elev) * radius;
+    }
+    let camX = focus.x + sin * camDist;
+    let camY = camHeight;
+    let camZ = focus.y + cos * camDist;
     let tgX = focus.x - sin * q.lead;
     let tgY = q.targetY;
     let tgZ = focus.y - cos * q.lead;
@@ -4428,7 +4440,7 @@ export class Render3D {
     } else if (dt > 0) {
       this._focus.x = damp(this._focus.x, tx, 5.2, dt);
       this._focus.y = damp(this._focus.y, ty, 5.2, dt);
-      this._orbit = damp(this._orbit, this._orbitTarget, this._followMode ? 9.5 : 7.5, dt);
+      this._orbit = damp(this._orbit, this._orbitTarget, this._followMode ? 12 : 7.5, dt);
     }
     this._placeCamera(dt, reduced, q);
   }
@@ -4439,13 +4451,13 @@ export class Render3D {
     const d = clamp(finite(dt, 0), 0, 0.1);
     const a = clamp(finite(axis, 0), -1, 1);
     if (a === 0) return;
-    // После танкового следования камера могла накопить оборот — приводим угол к ближайшему эквиваленту.
-    if (Math.abs(this._orbit) > Math.PI) {
-      const wrap = Math.round(this._orbit / (Math.PI * 2)) * Math.PI * 2;
-      this._orbit -= wrap;
+    // Свободная орбита без упора: Q/E (и стрелки камеры) крутят её на все 360°.
+    this._orbitTarget = this._orbitTarget - a * d * 2.25;
+    if (Math.abs(this._orbitTarget) > Math.PI * 8) {
+      const wrap = Math.round(this._orbitTarget / (Math.PI * 2)) * Math.PI * 2;
       this._orbitTarget -= wrap;
+      this._orbit -= wrap;
     }
-    this._orbitTarget = clamp(this._orbitTarget - a * d * 1.85, -1.32, 1.32);
   }
 
   /**
@@ -4453,11 +4465,12 @@ export class Render3D {
    * yaw — мировой угол корпуса (0 = восток, +π/2 = юг). Вызывается каждый кадр из main.
    * В отличие от ручного orbit(), здесь нет клампа ±75° — камера следует за танком на 360°.
    */
-  follow(dt, yaw) {
+  follow(dt, yaw, pitch = 0) {
     if (this.destroyed) return;
     const d = clamp(finite(dt, 0), 0, 0.1);
     const a = finite(yaw, -Math.PI / 2);
     this._followMode = true;
+    this._followPitch = clamp(finite(pitch, 0), -1, 1);
     // Переводим направление взгляда камеры в угол орбиты (см. _placeCamera).
     const desired = Math.atan2(-Math.cos(a), -Math.sin(a));
     let cur = finite(this._orbit, 0);
@@ -4473,6 +4486,11 @@ export class Render3D {
     if (d <= 0 || !this._camReady) {
       this._orbit = this._orbitTarget;
     }
+  }
+
+  /** Текущее направление взгляда камеры в мировых углах (0 = восток, +π/2 = юг). */
+  getLookYaw() {
+    return Math.atan2(-Math.cos(this._orbit), -Math.sin(this._orbit));
   }
 
   mapMove(v) {
