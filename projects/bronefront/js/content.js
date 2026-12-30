@@ -4,7 +4,7 @@
  * Координаты мира: x → вправо, y → вниз (как на штабной карте). 0° — восток, угол растёт по часовой стрелке.
  */
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 export const SAVE_KEY = 'bronefront.save.v1';
 
 export const ARENA = {
@@ -123,6 +123,7 @@ export const TANKS = {
     splash: 82,
     radius: 27,
     turretRate: 18,
+    tankTurnRate: 3.0,
     stats: { armor: 3, firepower: 3, speed: 3 }
   },
   bastion: {
@@ -141,6 +142,7 @@ export const TANKS = {
     splash: 104,
     radius: 32,
     turretRate: 15,
+    tankTurnRate: 2.35,
     stats: { armor: 5, firepower: 5, speed: 2 }
   },
   osa: {
@@ -159,6 +161,7 @@ export const TANKS = {
     splash: 54,
     radius: 23,
     turretRate: 21,
+    tankTurnRate: 3.6,
     stats: { armor: 2, firepower: 2, speed: 5 }
   }
 };
@@ -390,6 +393,8 @@ export const RULES = {
   barrelBlastDamage: 86,
   /** Взрыв бака бьёт по своим мягче: игрок получает 55% урона бака, враги — полностью. */
   barrelPlayerFactor: 0.55,
+  /** Задний ход в танковом управлении: медленнее переднего. */
+  tankReverseFactor: 0.7,
   enemySpawnGap: 0.82,
   enemySpawnDelay: 1.7,
   waveClearDelay: 0.7,
@@ -443,12 +448,14 @@ export const DEFAULTS = {
     sfx: true,
     music: true,
     shake: true,
-    quality: 'high'
+    quality: 'high',
+    controls: 'tank'
   }
 };
 
 export const SETTINGS_LIMITS = {
-  quality: ['low', 'medium', 'high']
+  quality: ['low', 'medium', 'high'],
+  controls: ['tank', 'arcade']
 };
 
 /** Цвета HUD, радара, частиц и общей типографики. */

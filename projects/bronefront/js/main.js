@@ -109,6 +109,7 @@ function loadSave() {
         if (typeof data.settings[key] === 'boolean') out.settings[key] = data.settings[key];
       }
       if (['low', 'medium', 'high'].includes(data.settings.quality)) out.settings.quality = data.settings.quality;
+      if (['tank', 'arcade'].includes(data.settings.controls)) out.settings.controls = data.settings.controls;
     }
     if (data.prefs && typeof data.prefs === 'object') {
       if (data.prefs.mode === '2d' || data.prefs.mode === '3d') out.prefs.mode = data.prefs.mode;
@@ -428,6 +429,12 @@ function syncSettingsUI() {
   document.querySelectorAll('[data-quality]').forEach((btn) => {
     btn.setAttribute('aria-checked', String(state.settings.quality === btn.dataset.quality));
   });
+  document.querySelectorAll('[data-controls]').forEach((btn) => {
+    const on = state.settings.controls === btn.dataset.controls;
+    btn.setAttribute('aria-checked', String(on));
+    btn.tabIndex = on ? 0 : -1;
+  });
+  document.documentElement.dataset.controls = state.settings.controls === 'arcade' ? 'arcade' : 'tank';
   if (els.btnSound) {
     els.btnSound.setAttribute('aria-pressed', String(!!state.settings.sfx));
     els.btnSound.setAttribute('aria-label', 'Звук');
@@ -455,6 +462,21 @@ function setQuality(quality) {
     try { state.run.view.setQuality(quality); } catch (err) { reportError('view.setQuality', err); }
   }
   if (audio) audio.play('ui_toggle');
+}
+
+function setControlScheme(scheme) {
+  if (scheme !== 'tank' && scheme !== 'arcade') return;
+  if (state.settings.controls === scheme) return;
+  state.settings.controls = scheme;
+  saveSettings();
+  syncSettingsUI();
+  state.lastAim = null;
+  if (state.run) {
+    input.resetPointerToCenter();
+    showToast(scheme === 'tank'
+      ? 'Танковое управление: W/S — газ, A/D — поворот корпуса, камера следует за танком.'
+      : 'Аркадное управление: WASD — ход относительно камеры, Q/E — поворот камеры.', 2800);
+  }
 }
 
 // -----------------------------------------------------------------------------
@@ -1397,11 +1419,20 @@ function loop(now) {
       const g = run.game;
       const p = g.player;
       const paused = !!run.paused;
+      const tankMode = state.settings.controls !== 'arcade';
       let aim = state.lastAim;
+      // Танковое управление: камера в 3D сама следует за корпусом (и на паузе тоже,
+      // чтобы после смены проекции или настроек взгляд сразу был за кормой).
+      if (tankMode && run.mode === '3d' && typeof run.view.follow === 'function') {
+        run.view.follow(paused ? 0 : dt, p.angle || 0);
+      }
       if (!paused && g.phase === 'playing' && !run.over) {
-        const axis = input.getOrbitAxis();
-        if (axis && typeof run.view.orbit === 'function') run.view.orbit(dt, axis);
-        const move = sanitizeMove(run.view.mapMove(input.getMove()));
+        if (!tankMode) {
+          const axis = input.getOrbitAxis();
+          if (axis && typeof run.view.orbit === 'function') run.view.orbit(dt, axis);
+        }
+        const move = tankMode ? null : sanitizeMove(run.view.mapMove(input.getMove()));
+        const drive = tankMode ? input.getDrive() : null;
         const stick = input.getAimStick();
         const pointer = input.getPointer();
         if (stick.active) {
@@ -1419,7 +1450,7 @@ function loop(now) {
         }
         state.lastAim = aim;
         const controls = {
-          move,
+          ...(tankMode ? { drive } : { move }),
           aim,
           fire: input.isFiring(),
           smoke: input.consumeSmoke()
@@ -1703,6 +1734,9 @@ function bindUI() {
   wireRadioGroup(els.modeCards, '.mode-card', (btn) => selectMode(btn.dataset.mode));
   wireRadioGroup(els.tankOptions, '.tank-option', (btn) => selectTank(btn.dataset.tank));
   wireRadioGroup(els.diffOptions, '.diff-option', (btn) => selectDifficulty(btn.dataset.difficulty));
+  document.querySelectorAll('.scheme-picker').forEach((group) => {
+    wireRadioGroup(group, '.scheme-option', (btn) => setControlScheme(btn.dataset.controls));
+  });
   els.btnStart.addEventListener('click', () => startFromMenu());
 
   // Настройки/диалоги/меню
@@ -1764,6 +1798,7 @@ function createDebugApi() {
         tank: state.tank,
         difficulty: state.difficulty,
         settings: { ...state.settings },
+        controls: state.settings.controls,
         webgl: state.webgl,
         touch: document.body.classList.contains('is-touch'),
         paused: run ? !!run.paused : false,
@@ -1802,6 +1837,7 @@ function createDebugApi() {
     setSetting(key, value) {
       if (!(key in state.settings)) return false;
       if (key === 'quality') { setQuality(value); return true; }
+      if (key === 'controls') { setControlScheme(value); return state.settings.controls === value; }
       if (typeof value === 'boolean') {
         if (state.settings[key] !== value) toggleSetting(key);
         return state.settings[key] === value;
@@ -1809,6 +1845,7 @@ function createDebugApi() {
       return false;
     },
     setQuality(quality) { setQuality(quality); },
+    setControls(scheme) { setControlScheme(scheme); return state.settings.controls; },
     openUpgradeDialog() { const run = state.run; if (run && run.game) { const g = run.game; openUpgrade({ wave: g.wave, choices: g.upgradeChoices.length ? g.upgradeChoices : ['damage', 'reload', 'hull'] }, run); } },
     toast(message) { showToast(message); }
   };

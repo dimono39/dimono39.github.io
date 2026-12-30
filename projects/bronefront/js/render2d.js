@@ -443,6 +443,9 @@ export class Render2D {
   /** 2D-камера не вращается: no-op. */
   orbit() { /* no-op для 2D */ }
 
+  /** Танковый режим: в 2D камера и так смотрит сверху, доворот не нужен. */
+  follow() { /* no-op для 2D */ }
+
   destroy() {
     if (this.destroyed) return;
     this.destroyed = true;

@@ -468,6 +468,7 @@ export class Game {
       smokeRadius: RULES.smokeRadius,
       stacks: { damage: 0, reload: 0, hull: 0, speed: 0, splash: 0, smoke: 0, repair: 0 },
       turnRate: PLAYER_TURN_RATE[tank.id] || 7.5,
+      steerRate: tank.tankTurnRate || 3,
       turretRate: tank.turretRate
     };
     return player;
@@ -494,6 +495,7 @@ export class Game {
     p.radius = b.radius;
     p.turretRate = b.turretRate;
     p.turnRate = PLAYER_TURN_RATE[b.id] || 7.5;
+    p.steerRate = b.tankTurnRate || 3;
   }
 
   /** Применить один стак улучшения (без проверки фазы; вызывается из chooseUpgrade). */
@@ -820,48 +822,74 @@ export class Game {
   _updatePlayer(dt, controls) {
     const p = this.player;
     const c = controls || {};
-
-    // --- Вектор хода (клампим длину к 1)
-    const mv = c.move && typeof c.move === 'object' ? c.move : null;
-    let mx = mv ? finite(mv.x) : 0;
-    let my = mv ? finite(mv.y) : 0;
-    const ml = Math.hypot(mx, my);
-    if (ml > 1) {
-      mx /= ml;
-      my /= ml;
-    }
-    if (ml < 0.02) {
-      mx = 0;
-      my = 0;
-    }
-
-    // --- Разгон/торможение к move * speed (Ярость учитывается динамически, не мутируя speed)
     const rage = p.rageTimer > 0;
     const effSpeed = p.speed * (rage ? RULES.rageSpeed : 1);
-    const accel = Math.max(900, p.speed * 8.5);
-    const maxDv = accel * dt;
-    p.vx += clamp(mx * effSpeed - p.vx, -maxDv, maxDv);
-    p.vy += clamp(my * effSpeed - p.vy, -maxDv, maxDv);
-    if (Math.abs(p.vx) < 0.02) p.vx = 0;
-    if (Math.abs(p.vy) < 0.02) p.vy = 0;
+    const drive = c.drive && typeof c.drive === 'object' ? c.drive : null;
 
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    this._constrainBody(p);
+    if (drive) {
+      // --- Танковое управление: W/S — газ вперёд/назад, A/D — поворот корпуса.
+      // Камера в 3D следует за корпусом; башня независимо целится в точку прицела.
+      const throttle = clamp(finite(drive.throttle), -1, 1);
+      const steer = clamp(finite(drive.steer), -1, 1);
+      const steerRate = finite(p.steerRate, 3) || 3;
+      if (Math.abs(steer) > 0.001) {
+        p.angle = normAngle(p.angle + steer * steerRate * dt);
+      }
+      const reverse = throttle < 0 ? RULES.tankReverseFactor : 1;
+      const targetSpeed = throttle * effSpeed * reverse;
+      const targetVx = Math.cos(p.angle) * targetSpeed;
+      const targetVy = Math.sin(p.angle) * targetSpeed;
+      // Чуть более инерционный разгон, чем в аркаде, — чтобы чувствовался вес машины.
+      const accel = Math.max(650, p.speed * 5.2);
+      const maxDv = accel * dt;
+      p.vx += clamp(targetVx - p.vx, -maxDv, maxDv);
+      p.vy += clamp(targetVy - p.vy, -maxDv, maxDv);
+      if (Math.abs(p.vx) < 0.02) p.vx = 0;
+      if (Math.abs(p.vy) < 0.02) p.vy = 0;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      this._constrainBody(p);
+    } else {
+      // --- Аркадное управление: вектор хода (клампим длину к 1), корпус доворачивается к нему.
+      const mv = c.move && typeof c.move === 'object' ? c.move : null;
+      let mx = mv ? finite(mv.x) : 0;
+      let my = mv ? finite(mv.y) : 0;
+      const ml = Math.hypot(mx, my);
+      if (ml > 1) {
+        mx /= ml;
+        my /= ml;
+      }
+      if (ml < 0.02) {
+        mx = 0;
+        my = 0;
+      }
 
-    // --- Корпус доворачивается к направлению хода
-    const curSpeed = Math.hypot(p.vx, p.vy);
-    let hx = 0;
-    let hy = 0;
-    if (mx !== 0 || my !== 0) {
-      hx = mx;
-      hy = my;
-    } else if (curSpeed > 22) {
-      hx = p.vx / curSpeed;
-      hy = p.vy / curSpeed;
-    }
-    if (hx !== 0 || hy !== 0) {
-      p.angle = turnToward(p.angle, Math.atan2(hy, hx), p.turnRate * dt);
+      // --- Разгон/торможение к move * speed (Ярость учитывается динамически, не мутируя speed)
+      const accel = Math.max(900, p.speed * 8.5);
+      const maxDv = accel * dt;
+      p.vx += clamp(mx * effSpeed - p.vx, -maxDv, maxDv);
+      p.vy += clamp(my * effSpeed - p.vy, -maxDv, maxDv);
+      if (Math.abs(p.vx) < 0.02) p.vx = 0;
+      if (Math.abs(p.vy) < 0.02) p.vy = 0;
+
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      this._constrainBody(p);
+
+      // --- Корпус доворачивается к направлению хода
+      const curSpeed = Math.hypot(p.vx, p.vy);
+      let hx = 0;
+      let hy = 0;
+      if (mx !== 0 || my !== 0) {
+        hx = mx;
+        hy = my;
+      } else if (curSpeed > 22) {
+        hx = p.vx / curSpeed;
+        hy = p.vy / curSpeed;
+      }
+      if (hx !== 0 || hy !== 0) {
+        p.angle = turnToward(p.angle, Math.atan2(hy, hx), p.turnRate * dt);
+      }
     }
 
     // --- Башня независимо доворачивается к точке прицела

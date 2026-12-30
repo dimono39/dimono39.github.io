@@ -311,6 +311,29 @@ export class Input {
     return { x: 0, y: 0 };
   }
 
+  /**
+   * Танковое управление: throttle — газ (вперёд +1 / назад −1),
+   * steer — поворот корпуса (вправо +1 / влево −1).
+   * Клавиатура: W/S (или ↑/↓) — газ, A/D (или ←/→) — поворот.
+   * Левый стик: вверх/вниз — газ, влево/вправо — поворот.
+   */
+  getDrive() {
+    if (!this.enabled) return { throttle: 0, steer: 0 };
+    let throttle = 0;
+    let steer = 0;
+    if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) throttle += 1;
+    if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) throttle -= 1;
+    if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) steer += 1;
+    if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) steer -= 1;
+
+    const stick = this.leftStick;
+    if (stick.active) {
+      if (Math.abs(stick.y) > 0.01) throttle = stick.y;
+      if (Math.abs(stick.x) > 0.01) steer = stick.x;
+    }
+    return { throttle: clamp(throttle, -1, 1), steer: clamp(steer, -1, 1) };
+  }
+
   /** Правый стик: направление прицела (экранные координаты, y вверх). */
   getAimStick() {
     if (!this.enabled) return { x: 0, y: 0, active: false };

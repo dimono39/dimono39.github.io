@@ -3939,6 +3939,7 @@ export class Render3D {
     this._reduced = false;
     this._orbit = 0;
     this._orbitTarget = 0;
+    this._followMode = false;
     this._camReady = false;
     this._shake = 0;
     this._fovKick = 0;
@@ -4427,17 +4428,51 @@ export class Render3D {
     } else if (dt > 0) {
       this._focus.x = damp(this._focus.x, tx, 5.2, dt);
       this._focus.y = damp(this._focus.y, ty, 5.2, dt);
-      this._orbit = damp(this._orbit, this._orbitTarget, 7.5, dt);
+      this._orbit = damp(this._orbit, this._orbitTarget, this._followMode ? 9.5 : 7.5, dt);
     }
     this._placeCamera(dt, reduced, q);
   }
 
   orbit(dt, axis) {
     if (this.destroyed) return;
+    this._followMode = false;
     const d = clamp(finite(dt, 0), 0, 0.1);
     const a = clamp(finite(axis, 0), -1, 1);
     if (a === 0) return;
+    // После танкового следования камера могла накопить оборот — приводим угол к ближайшему эквиваленту.
+    if (Math.abs(this._orbit) > Math.PI) {
+      const wrap = Math.round(this._orbit / (Math.PI * 2)) * Math.PI * 2;
+      this._orbit -= wrap;
+      this._orbitTarget -= wrap;
+    }
     this._orbitTarget = clamp(this._orbitTarget - a * d * 1.85, -1.32, 1.32);
+  }
+
+  /**
+   * Танковое управление: камера плавно становится за корпусом и смотрит вдоль него.
+   * yaw — мировой угол корпуса (0 = восток, +π/2 = юг). Вызывается каждый кадр из main.
+   * В отличие от ручного orbit(), здесь нет клампа ±75° — камера следует за танком на 360°.
+   */
+  follow(dt, yaw) {
+    if (this.destroyed) return;
+    const d = clamp(finite(dt, 0), 0, 0.1);
+    const a = finite(yaw, -Math.PI / 2);
+    this._followMode = true;
+    // Переводим направление взгляда камеры в угол орбиты (см. _placeCamera).
+    const desired = Math.atan2(-Math.cos(a), -Math.sin(a));
+    let cur = finite(this._orbit, 0);
+    // Держим угол в компактном диапазоне, чтобы не накапливать обороты.
+    if (Math.abs(cur) > Math.PI * 4) {
+      const wrap = Math.round(cur / (Math.PI * 2)) * Math.PI * 2;
+      this._orbit -= wrap;
+      this._orbitTarget -= wrap;
+      cur = this._orbit;
+    }
+    const delta = Math.atan2(Math.sin(desired - cur), Math.cos(desired - cur));
+    this._orbitTarget = cur + delta;
+    if (d <= 0 || !this._camReady) {
+      this._orbit = this._orbitTarget;
+    }
   }
 
   mapMove(v) {
@@ -6530,4 +6565,3 @@ export class Render3D {
     this._camReady = false;
   }
 }
-
