@@ -131,7 +131,7 @@ ok(/getStats\(\)/.test(src), 'диагностика getStats() для QA');
 
 // ---------------------------------------------------------------------------------------------
 section('7. QA-стенд и браузерные тесты');
-const qaDir = path.join(root, '_qa', 'bronefront', 'render3d');
+const qaDir = path.resolve(root, '..', '..', '_qa', 'bronefront', 'render3d');
 for (const f of ['index.html', 'app.js', 'mock.js', 'shoot.mjs', 'smoke.mjs', 'perf.mjs', 'modelcheck.mjs', 'README.md']) {
   ok(fs.existsSync(path.join(qaDir, f)), `_qa/bronefront/render3d/${f}`);
 }

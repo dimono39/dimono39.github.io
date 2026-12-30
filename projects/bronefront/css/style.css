@@ -789,7 +789,7 @@ kbd {
 .diff-option span { font-family: var(--font-display); font-weight: 500; font-size: 9.5px; letter-spacing: .055em; line-height: 1.1; white-space: nowrap; }
 .diff-option:hover { border-color: rgba(236, 229, 211, .44); color: var(--paper); }
 .diff-option[aria-checked="true"] { background: var(--paper); border-color: var(--paper); color: var(--ink); }
-.diff-option[aria-checked="true"] i { color: var(--orange-deep); opacity: 1; }
+.diff-option[aria-checked="true"] i { color: #a53316; opacity: 1; }
 .diff-desc { margin-top: 8px; font-size: 10.5px; line-height: 1.45; color: var(--muted); min-height: 2.9em; }
 .loadout__launch {
   position: relative;
@@ -1228,6 +1228,7 @@ dialog.modal[open]::backdrop { animation: backdropIn .3s ease both; }
   transform: rotate(-4deg);
   opacity: .9;
 }
+.pause-stamp span { display: block; }
 .pause-grid { display: grid; grid-template-columns: 1.45fr .82fr; gap: 26px; margin-top: 17px; }
 .pause-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 11px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 13px; }
 .pause-stats span { display: block; font-family: var(--font-mono); font-size: 6.5px; letter-spacing: .1em; color: var(--muted); margin-bottom: 3px; }
@@ -1849,7 +1850,7 @@ dialog.modal[open]::backdrop { animation: backdropIn .3s ease both; }
 
 /* --- Тач-адаптация HUD --- */
 .is-touch .hud::after { height: 210px; }
-.is-touch .hud-hint { display: flex; position: absolute; left: 50%; top: 108px; bottom: auto; transform: translateX(-50%); max-width: 92vw; white-space: normal; text-align: center; font-size: 6.5px; line-height: 1.6; padding: 5px 9px; z-index: 3; }
+.is-touch .hud-hint { display: flex; position: fixed; left: 50%; top: 99px; bottom: auto; transform: translateX(-50%); max-width: 92vw; white-space: normal; text-align: center; font-size: 6.5px; line-height: 1.6; padding: 5px 9px; z-index: 13; }
 .has-boss .is-touch .hud-hint { display: none; }
 .is-touch .hud-hint__desktop { display: none; }
 .is-touch .hud-hint__touch { display: inline; }
@@ -1863,13 +1864,19 @@ dialog.modal[open]::backdrop { animation: backdropIn .3s ease both; }
   right: 17px;
   bottom: calc(170px + env(safe-area-inset-bottom));
   min-width: 0;
-  padding: 6px;
+  padding: 5px 12px 5px 5px;
   z-index: 12;
-  border-radius: 50%;
+  border-radius: 99px;
+  gap: 7px;
   background: rgba(9, 11, 8, .66);
 }
-.is-touch .ability__text, .is-touch .ability__key { display: none; }
-.is-touch .ability__ring { width: 46px; height: 46px; }
+.is-touch .ability__text { display: flex; }
+.is-touch .ability__text b { font-size: 11px; }
+.is-touch .ability__text span { font-size: 5.5px; }
+.is-touch .ability__key { display: none; }
+.is-touch .ability__ring { width: 44px; height: 44px; }
+.is-touch .hud-icon-btn { width: 43px; height: 43px; }
+.is-touch .hud-left { gap: 7px; }
 .is-touch .hud-hp {
   position: fixed;
   left: 12px;
@@ -1883,6 +1890,11 @@ dialog.modal[open]::backdrop { animation: backdropIn .3s ease both; }
 .is-touch .hud-hp__nums > span { display: none; }
 .is-touch .hud-hp__bar { margin-top: 5px; height: 6px; }
 .is-touch .ability { pointer-events: auto; }
+
+@media (max-width: 350px) {
+  .is-touch .ability { border-radius: 50%; padding: 6px; }
+  .is-touch .ability__text { display: none; }
+}
 
 /* --------------------------------------------------------------------------
    Тост
@@ -1954,9 +1966,9 @@ dialog.modal[open]::backdrop { animation: backdropIn .3s ease both; }
   .brand__name { font-size: 17px; letter-spacing: .07em; }
   .brand__sub { display: none; }
   .topbar__actions { gap: 2px; }
-  .icon-btn { width: 33px; height: 33px; }
+  .icon-btn { width: 38px; height: 38px; }
   .icon-btn svg { width: 17px; height: 17px; }
-  .text-btn { width: 33px; height: 33px; padding: 0; }
+  .text-btn { width: 38px; height: 38px; padding: 0; }
   .text-btn span { display: none; }
   .text-btn svg { width: 17px; height: 17px; }
   .hero { padding: 13px 0 11px; gap: 10px; }
@@ -2151,6 +2163,17 @@ dialog.modal[open]::backdrop { animation: backdropIn .3s ease both; }
   .wave-banner { top: 15%; }
   .wave-banner__title { font-size: 38px; }
   .wave-banner__kicker { font-size: 6px; }
+}
+
+/* Компактное меню для телефона в ландшафтной ориентации */
+@media (max-height: 560px) and (orientation: landscape) and (max-width: 1000px) {
+  .topbar { min-height: 54px; }
+  .hero { grid-template-columns: 1fr; gap: 6px; padding: 10px 0 8px; }
+  .hero__side { display: none; }
+  .hero .wordmark { font-size: clamp(48px, 9vw, 82px); }
+  .mode-card { height: 150px; }
+  .mode-card__desc, .mode-card__tags { display: none; }
+  .briefing { display: none; }
 }
 
 /* --------------------------------------------------------------------------

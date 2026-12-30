@@ -7,11 +7,17 @@
   <meta name="description" content="БРОНЕФРОНТ — бесконечная танковая арена в браузере. Одна игра, два измерения: тактическая карта 2D и полевой бой 3D. Три машины, боссы каждые пять волн, улучшения, рекорды и офлайн-режим.">
   <meta name="theme-color" content="#0d0f0c">
   <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="БРОНЕФРОНТ">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ru_RU">
   <meta property="og:title" content="БРОНЕФРОНТ — сталь не прощает ошибок">
-  <meta property="og:description" content="Одна арена. Два измерения. Танковая роуглайт-арена 2D и 3D прямо в браузере.">
+  <meta property="og:description" content="Одна арена. Два измерения. Танковая арена с улучшениями 2D и 3D прямо в браузере.">
   <meta property="og:image" content="https://dimono39.github.io/projects/bronefront/assets/previews/og-cover.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://dimono39.github.io/projects/bronefront/">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
@@ -298,7 +304,7 @@
     </div>
 
     <!-- ИГРОВОЙ ЭКРАН -->
-    <div class="screen screen--game" id="screenGame" tabindex="-1" hidden>
+    <div class="screen screen--game" id="screenGame" tabindex="-1" role="region" aria-label="Игровое поле" hidden>
       <div class="view-root" id="gameView" aria-hidden="true"></div>
 
       <div class="fx-layer" id="fxLayer" aria-hidden="true">
@@ -481,7 +487,7 @@
       </div>
       <div class="modal-foot">
         <span>Серия убийств повышает множитель очков. Полученный урон её сбрасывает.</span>
-        <button class="btn btn--primary" id="helpOk" type="button">ПОНЯТНО, В БОЙ</button>
+        <button class="btn btn--primary" id="helpOk" type="button">ПОНЯТНО</button>
       </div>
     </div>
   </dialog>
@@ -599,7 +605,7 @@
           </div>
           <div class="pause-keymap">
             <h3>ПОДСКАЗКА</h3>
-            <p><kbd>WASD</kbd> — ход, мышь — прицел, <kbd>ЛКМ</kbd> — огонь, <kbd>ПРОБЕЛ</kbd> — дым. В 3D камеру можно доворачивать <kbd>Q</kbd> / <kbd>E</kbd>.</p>
+            <p><kbd>WASD</kbd> — ход, мышь — прицел, <kbd>ЛКМ</kbd> — огонь, <kbd>ПРОБЕЛ</kbd> — дым.<br>В 3D камеру можно доворачивать <kbd>Q</kbd> / <kbd>E</kbd>.</p>
           </div>
         </aside>
       </div>

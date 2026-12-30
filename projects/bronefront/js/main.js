@@ -149,7 +149,8 @@ function loadSave() {
 function detectWebGL() {
   try {
     const c = document.createElement('canvas');
-    const gl = c.getContext('webgl2') || c.getContext('webgl');
+    // Three.js в проекте работает через WebGL2; WebGL1-устройствам предлагаем 2D.
+    const gl = c.getContext('webgl2');
     if (!gl) return false;
     const lose = gl.getExtension('WEBGL_lose_context');
     if (lose) lose.loseContext();
@@ -1451,9 +1452,12 @@ function loop(now) {
 // Клавиатура
 // -----------------------------------------------------------------------------
 function activeDialog() {
-  for (let i = els.dialogs.length - 1; i >= 0; i--) {
-    if (els.dialogs[i].open) return els.dialogs[i];
-  }
+  // Пауза может открываться поверх окна улучшений — она всегда верхняя.
+  if (els.pauseDialog && els.pauseDialog.open) return els.pauseDialog;
+  if (els.gameoverDialog && els.gameoverDialog.open) return els.gameoverDialog;
+  if (els.upgradeDialog && els.upgradeDialog.open) return els.upgradeDialog;
+  if (els.settingsDialog && els.settingsDialog.open) return els.settingsDialog;
+  if (els.helpDialog && els.helpDialog.open) return els.helpDialog;
   return null;
 }
 
@@ -1558,6 +1562,19 @@ function onVisibility() {
       openPause();
     }
   }
+}
+
+// Уход в другое окно без скрытия вкладки: ввод уже сброшен Input'ом,
+// но бой тоже стоит поставить на паузу, чтобы не потерять машину «за кадром».
+function onWindowBlur() {
+  const run = state.run;
+  if (!run || run.paused || run.over || !run.game) return;
+  if (!['playing', 'choice'].includes(run.game.phase)) return;
+  setTimeout(() => {
+    if (state.run !== run || run.paused || run.over) return;
+    if (document.hasFocus() || anyDialogOpen()) return;
+    openPause();
+  }, 90);
 }
 
 // -----------------------------------------------------------------------------
@@ -1726,6 +1743,7 @@ function bindUI() {
   window.addEventListener('keydown', onGlobalKeyDown);
   window.addEventListener('resize', onResize, { passive: true });
   window.addEventListener('orientationchange', onResize, { passive: true });
+  window.addEventListener('blur', onWindowBlur);
   document.addEventListener('visibilitychange', onVisibility);
 
   // Закрытие диалогов по клику на фон уже настроено в setupDialogs.
