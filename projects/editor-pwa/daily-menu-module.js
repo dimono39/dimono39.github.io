@@ -1834,7 +1834,7 @@ const DailyMenuModule = (function() {
 			|| '____________________';
 		
 		const schoolName = state.schoolInfo?.name || 'МОУ "Сказочная СОШ"';
-		const approvalDate = state.schoolInfo?.approval?.date || '12.01.2026';
+		const approvalDate = state.schoolInfo?.approval?.date || '12.01.2027';
 
 		const menuColor = getMenuColor(state.selectedMenuNumber);
 
@@ -2474,7 +2474,7 @@ const DailyMenuModule = (function() {
 		const agreedName = document.getElementById('dailyAgreedName')?.value || '____________________';
 		
 		const schoolName = state.schoolInfo?.name || 'МОУ "Сказочная СОШ"';
-		const approvalDate = state.schoolInfo?.approval?.date || '12.01.2026';
+		const approvalDate = state.schoolInfo?.approval?.date || '12.01.2027';
 
 		const menuColor = getMenuColor(state.selectedMenuNumber);
 

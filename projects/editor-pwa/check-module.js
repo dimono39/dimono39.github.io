@@ -928,14 +928,14 @@ const CheckModule = (function () {
 
     // ---------- работа с файлами ----------
     function handleFile(file) {
-        handleFiles([file]);
+        return handleFiles([file]);
     }
 
     function handleFiles(files) {
-        if (!files || !files.length) return;
+        if (!files || !files.length) return Promise.resolve([]);
         if (typeof XLSX === 'undefined') {
             setFileInfo('<span style="color:#b91c1c;">Библиотека XLSX не загружена — проверьте интернет.</span>');
-            return;
+            return Promise.resolve([]);
         }
 
         const newItems = [];
@@ -959,60 +959,66 @@ const CheckModule = (function () {
             state.items.push(item);
             newItems.push({ item, file });
         });
-        if (!newItems.length) return;
+        if (!newItems.length) return Promise.resolve([]);
 
         activateItem(newItems[0].item.id);
         renderBatchList();
-        newItems.forEach(entry => readCheckFile(entry.item, entry.file));
+        return Promise.all(newItems.map(entry => readCheckFile(entry.item, entry.file)));
     }
 
     function readCheckFile(item, file) {
-        const reader = new FileReader();
-        reader.onload = function (e) {
-            try {
-                const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates: true });
-                const parsed = parseWorkbook(workbook);
-                if (!parsed || parsed.error) {
+        return new Promise(resolve => {
+            const finish = () => {
+                handleItemFinished(item);
+                resolve(item);
+            };
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates: true });
+                    const parsed = parseWorkbook(workbook);
+                    if (!parsed || parsed.error) {
+                        item.status = 'error';
+                        item.error = (parsed && parsed.error) || 'Не удалось прочитать файл';
+                        finish();
+                        return;
+                    }
+                    item.actualMeals = parsed.meals;
+                    item.schoolName = parsed.schoolName || '';
+
+                    // Дата: сначала ячейка J1/«День», затем имя файла
+                    if (parsed.fileDate) {
+                        item.fileDate = parsed.fileDate;
+                        item.dateSource = parsed.dateSource || 'J1';
+                    } else {
+                        const fromName = dateFromFileName(file.name);
+                        item.fileDate = fromName || null;
+                        item.dateSource = fromName ? 'name' : null;
+                    }
+
+                    item.status = 'ready';
+                    item.error = null;
+                    applyCalendarSelection(item);
+                    if (!item.templateDayKey) {
+                        const days = listTemplateDays();
+                        if (days.length) item.templateDayKey = days[0].key;
+                    }
+                    computeItemResult(item);
+                    finish();
+                } catch (err) {
+                    console.error(err);
                     item.status = 'error';
-                    item.error = (parsed && parsed.error) || 'Не удалось прочитать файл';
-                    handleItemFinished(item);
-                    return;
+                    item.error = 'Ошибка чтения файла: ' + (err.message || err);
+                    finish();
                 }
-                item.actualMeals = parsed.meals;
-                item.schoolName = parsed.schoolName || '';
-
-                // Дата: сначала ячейка J1/«День», затем имя файла
-                if (parsed.fileDate) {
-                    item.fileDate = parsed.fileDate;
-                    item.dateSource = parsed.dateSource || 'J1';
-                } else {
-                    const fromName = dateFromFileName(file.name);
-                    item.fileDate = fromName || null;
-                    item.dateSource = fromName ? 'name' : null;
-                }
-
-                item.status = 'ready';
-                item.error = null;
-                applyCalendarSelection(item);
-                if (!item.templateDayKey) {
-                    const days = listTemplateDays();
-                    if (days.length) item.templateDayKey = days[0].key;
-                }
-                computeItemResult(item);
-                handleItemFinished(item);
-            } catch (err) {
-                console.error(err);
+            };
+            reader.onerror = function () {
                 item.status = 'error';
-                item.error = 'Ошибка чтения файла: ' + (err.message || err);
-                handleItemFinished(item);
-            }
-        };
-        reader.onerror = function () {
-            item.status = 'error';
-            item.error = 'Не удалось прочитать файл';
-            handleItemFinished(item);
-        };
-        reader.readAsArrayBuffer(file);
+                item.error = 'Не удалось прочитать файл';
+                finish();
+            };
+            reader.readAsArrayBuffer(file);
+        });
     }
 
     // ---------- календарь питания: какое меню назначено на дату ----------
@@ -1264,6 +1270,7 @@ const CheckModule = (function () {
         init: init,
         onTabShow: onTabShow,
         refreshDayList: refreshDayList,
+        addFiles: handleFiles,
         getState: function () { return state; }
     };
 })();

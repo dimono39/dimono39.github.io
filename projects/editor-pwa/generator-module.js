@@ -14,7 +14,8 @@ const GeneratorModule = (function () {
 
     const STORAGE_KEY = 'schoolMenuGeneratorData_v3_fcmpo';
 
-    const GEN_CURRENT_YEAR = new Date().getFullYear();
+    // Рабочий год проекта — 2027; далее автоматически берём текущий календарный год.
+    const GEN_CURRENT_YEAR = Math.max(new Date().getFullYear(), 2027);
 
     const GEN_REQUIRED_FILES = {
         calendar: `kp${GEN_CURRENT_YEAR}.xlsx`,
@@ -394,8 +395,8 @@ const GeneratorModule = (function () {
         }
 
         if (hasCal && hasTpl) GEN_showStatus('Все файлы ФЦМПО загружены. Можно создавать меню.', 'success');
-        else if (hasCal) GEN_showStatus('Загрузите типовое меню (tm2026-sm.xlsx)', 'info');
-        else if (hasTpl) GEN_showStatus('Загрузите календарь питания (kp2026.xlsx)', 'info');
+        else if (hasCal) GEN_showStatus(`Загрузите типовое меню (${GEN_REQUIRED_FILES.template})`, 'info');
+        else if (hasTpl) GEN_showStatus(`Загрузите календарь питания (${GEN_REQUIRED_FILES.calendar})`, 'info');
         else GEN_showStatus('Загрузите календарь и типовое меню ФЦМПО', 'info');
     }
 

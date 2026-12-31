@@ -417,6 +417,9 @@ function addCalendarUndoButtons() {
 	}
 
     const STORAGE_KEY = 'calendarData_v1';
+    // Рабочий год проекта — 2027; с 2028 далее берётся текущий календарный год.
+    // Это только год по умолчанию: данные КУЧ по-прежнему выбираются по фактическим датам.
+    const DEFAULT_CALENDAR_YEAR = 2027;
 
     // Месяцы
     const MONTHS = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь',
@@ -615,7 +618,7 @@ function addCalendarUndoButtons() {
     // Календарный год по умолчанию для кнопки «Создать календарь»
     function getDefaultCalendarYear() {
         const now = new Date().getFullYear();
-        return now >= 2000 && now <= 2100 ? now : 2026;
+        return now >= 2000 && now <= 2100 ? Math.max(now, DEFAULT_CALENDAR_YEAR) : DEFAULT_CALENDAR_YEAR;
     }
 
     function getKuchDisabledSet() {
@@ -653,7 +656,7 @@ function addCalendarUndoButtons() {
 
     function getCalendarYear() {
         let year = parseInt(state.calendarMeta?.year);
-        if (isNaN(year) || year < 2000 || year > 2100) year = 2026;
+        if (isNaN(year) || year < 2000 || year > 2100) year = DEFAULT_CALENDAR_YEAR;
         return year;
     }
 
@@ -1042,7 +1045,7 @@ function parseCalendarFromExcel(workbook) {
 
     // ===== 1. ЧИТАЕМ ШАПКУ =====
     let schoolName = 'МОУ "Рудновская ООШ"';
-    let year = '2026';
+    let year = String(DEFAULT_CALENDAR_YEAR);
     
     for (let i = 0; i < Math.min(data.length, 5); i++) {
         const row = data[i];
@@ -1186,7 +1189,7 @@ function parseCalendarFromExcel(workbook) {
     // ===== 6. ФОРМИРУЕМ РЕЗУЛЬТАТ =====
     const meta = {
         schoolName: schoolName || 'МОУ "Рудновская ООШ"',
-        year: year || '2026',
+        year: year || String(DEFAULT_CALENDAR_YEAR),
         months: getOrderedMonths(),
         academicYear: false,
         days: 31,
@@ -2792,7 +2795,7 @@ function parseCalendarFromExcel(workbook) {
 
 			const meta = state.calendarMeta;
 			const calendarData = state.calendarData;
-			const year = parseInt(meta.year) || 2026;
+			const year = parseInt(meta.year) || DEFAULT_CALENDAR_YEAR;
 
 			const workbook = new ExcelJS.Workbook();
 			const worksheet = workbook.addWorksheet('Календарь питания');

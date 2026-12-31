@@ -307,7 +307,224 @@
             transform: scale(1.02);
         }
 
-        .editor-wrapper {
+		/* Универсальный загрузчик файлов */
+		.universal-upload-zone {
+			padding: 30px 32px;
+			text-align: left;
+			cursor: pointer;
+		}
+
+		.universal-upload-zone:hover {
+			transform: none;
+			border-color: #10b981;
+		}
+
+		.universal-upload-zone.drag-over {
+			transform: none;
+			border-style: solid;
+			box-shadow: inset 0 0 0 2px rgba(16, 185, 129, 0.25);
+		}
+
+		.universal-upload-zone:focus-visible {
+			outline: 3px solid rgba(5, 150, 105, 0.3);
+			outline-offset: 3px;
+		}
+
+		.universal-upload-top {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 16px;
+			flex-wrap: wrap;
+			text-align: left;
+		}
+
+		.universal-upload-icon {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			flex: 0 0 auto;
+			width: 58px;
+			height: 58px;
+			border-radius: 18px;
+			background: linear-gradient(135deg, #059669, #34d399);
+			color: white;
+			font-size: 1.55rem;
+			box-shadow: 0 10px 20px -8px rgba(5, 150, 105, 0.55);
+		}
+
+		.universal-upload-zone h3 {
+			margin: 0 0 5px;
+			color: #0f172a;
+			font-size: 1.05rem;
+			font-weight: 800;
+		}
+
+		.universal-upload-zone p {
+			margin: 0;
+			color: #64748b;
+			font-size: 0.82rem;
+		}
+
+		.universal-type-list {
+			display: flex;
+			justify-content: center;
+			flex-wrap: wrap;
+			gap: 10px;
+			margin: 22px 0 12px;
+		}
+
+		.universal-type-chip {
+			display: inline-flex;
+			align-items: center;
+			gap: 9px;
+			padding: 9px 13px;
+			border: 1px solid #e2e8f0;
+			border-radius: 14px;
+			background: rgba(255, 255, 255, 0.82);
+			box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+			cursor: default;
+		}
+
+		.universal-type-chip > i {
+			width: 20px;
+			font-size: 1rem;
+			text-align: center;
+		}
+
+		.universal-type-chip strong {
+			display: block;
+			color: #334155;
+			font-size: 0.75rem;
+			line-height: 1.2;
+		}
+
+		.universal-type-chip small {
+			display: block;
+			margin-top: 3px;
+			color: #94a3b8;
+			font-size: 0.67rem;
+			font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+		}
+
+		.universal-type-chip.template > i { color: #059669; }
+		.universal-type-chip.calendar > i { color: #7c3aed; }
+		.universal-type-chip.daily > i { color: #0284c7; }
+
+		.universal-upload-hint {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 6px;
+			color: #94a3b8;
+			font-size: 0.7rem;
+			line-height: 1.45;
+			text-align: center;
+		}
+
+		.upload-results {
+			display: flex;
+			flex-direction: column;
+			gap: 8px;
+			margin-top: 14px;
+		}
+
+		.upload-results[hidden] {
+			display: none;
+		}
+
+		.upload-result {
+			display: flex;
+			align-items: center;
+			gap: 11px;
+			padding: 10px 12px;
+			border: 1px solid #e2e8f0;
+			border-radius: 14px;
+			background: #f8fafc;
+			font-size: 0.78rem;
+		}
+
+		.upload-result.ok {
+			border-color: #bbf7d0;
+			background: #f0fdf4;
+		}
+
+		.upload-result.error {
+			border-color: #fecaca;
+			background: #fef2f2;
+		}
+
+		.upload-result.processing {
+			border-color: #bae6fd;
+			background: #f0f9ff;
+		}
+
+		.upload-result-icon {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			flex: 0 0 auto;
+			width: 32px;
+			height: 32px;
+			border-radius: 11px;
+			background: white;
+			color: #059669;
+		}
+
+		.upload-result.error .upload-result-icon {
+			color: #dc2626;
+		}
+
+		.upload-result.processing .upload-result-icon {
+			color: #0284c7;
+		}
+
+		.upload-result-body {
+			flex: 1;
+			min-width: 0;
+		}
+
+		.upload-result-name {
+			color: #1e293b;
+			font-weight: 700;
+			overflow-wrap: anywhere;
+		}
+
+		.upload-result-meta {
+			margin-top: 2px;
+			color: #64748b;
+			font-size: 0.7rem;
+		}
+
+		.upload-result-action {
+			flex: 0 0 auto;
+			padding: 6px 9px;
+			border: none;
+			border-radius: 9px;
+			background: transparent;
+			color: #059669;
+			font-family: inherit;
+			font-size: 0.72rem;
+			font-weight: 700;
+			white-space: nowrap;
+			cursor: pointer;
+		}
+
+		.upload-result-action:hover {
+			background: rgba(5, 150, 105, 0.1);
+		}
+
+		@media (max-width: 760px) {
+			.universal-upload-zone {
+				padding: 24px 18px;
+			}
+
+			.universal-upload-top {
+				text-align: center;
+			}
+		}
+
+		.editor-wrapper {
             overflow-x: auto;
             border-radius: 20px;
             border: 1px solid #e2e8f0;
@@ -1032,6 +1249,85 @@
 			display: flex;
 			align-items: center;
 			gap: 20px;
+		}
+
+		/* Новогодняя ёлочка в шапке */
+		.holiday-tree {
+			flex: 0 0 auto;
+			width: 62px;
+			height: 82px;
+			margin-left: 4px;
+			pointer-events: auto;
+			filter: drop-shadow(0 8px 12px rgba(16, 185, 129, 0.28));
+			animation: holidayTreeSway 4.5s ease-in-out infinite;
+			transform-origin: 50% 92%;
+			user-select: none;
+		}
+
+		.holiday-tree svg {
+			display: block;
+			width: 100%;
+			height: 100%;
+			overflow: visible;
+		}
+
+		.holiday-tree-star {
+			transform-box: fill-box;
+			transform-origin: center;
+			animation: holidayStarTwinkle 2.4s ease-in-out infinite;
+		}
+
+		@keyframes holidayTreeSway {
+			0%, 100% { transform: rotate(-2deg); }
+			50% { transform: rotate(2deg); }
+		}
+
+		@keyframes holidayStarTwinkle {
+			0%, 100% { opacity: 1; transform: scale(1); }
+			50% { opacity: 0.72; transform: scale(0.86); }
+		}
+
+		@media (max-width: 760px) {
+			.logo-section {
+				flex-wrap: wrap;
+				gap: 12px;
+				max-width: 100%;
+			}
+
+			.logo-text {
+				flex: 1 1 260px;
+				min-width: 0;
+			}
+
+			.logo-text h1 {
+				flex-wrap: wrap;
+				gap: 0 6px;
+				font-size: clamp(1.3rem, 4.8vw, 1.6rem);
+			}
+
+			.logo-text h1 > span {
+				white-space: nowrap;
+			}
+
+			.holiday-tree {
+				width: 44px;
+				height: 58px;
+				margin-left: auto;
+				margin-right: 4px;
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.holiday-tree,
+			.holiday-tree-star {
+				animation: none;
+			}
+		}
+
+		@media print {
+			.holiday-tree {
+				display: none !important;
+			}
 		}
 
 		.logo-icon {
@@ -6382,6 +6678,70 @@ body.theme-dark .rounding-toggle.active .rounding-toggle-track {
     background: #34d399 !important;
 }
 
+body.theme-dark .universal-upload-zone {
+    background: linear-gradient(135deg, #111c2c, #162433) !important;
+    border-color: #334155 !important;
+}
+
+body.theme-dark #uploadCard > .card-title {
+    color: #f1f5f9 !important;
+    border-bottom-color: #2b3a4f !important;
+}
+
+body.theme-dark #uploadCard #uploadCardCollapsed > div > div:first-child {
+    color: #f1f5f9 !important;
+}
+
+body.theme-dark #uploadCardSummary {
+    color: #94a3b8 !important;
+}
+
+body.theme-dark .universal-upload-zone:hover,
+body.theme-dark .universal-upload-zone.drag-over {
+    border-color: #34d399 !important;
+    background: #142a2b !important;
+}
+
+body.theme-dark .universal-upload-zone h3,
+body.theme-dark .universal-type-chip strong,
+body.theme-dark .upload-result-name {
+    color: #e2e8f0 !important;
+}
+
+body.theme-dark .universal-upload-zone p,
+body.theme-dark .universal-upload-hint,
+body.theme-dark .upload-result-meta {
+    color: #94a3b8 !important;
+}
+
+body.theme-dark .universal-type-chip {
+    background: #1b2737 !important;
+    border-color: #334155 !important;
+}
+
+body.theme-dark .universal-type-chip small {
+    color: #94a3b8 !important;
+}
+
+body.theme-dark .upload-result {
+    background: #111c2c !important;
+    border-color: #334155 !important;
+}
+
+body.theme-dark .upload-result.ok {
+    background: #0b2a22 !important;
+    border-color: #166534 !important;
+}
+
+body.theme-dark .upload-result.error {
+    background: #2a1215 !important;
+    border-color: #7f1d1d !important;
+}
+
+body.theme-dark .upload-result-icon {
+    background: #16202e !important;
+}
+
 /* Поля ввода */
 body.theme-dark input,
 body.theme-dark select,
@@ -6817,6 +7177,45 @@ body.fullscreen-mode .tab-content {
 								<span class="badge ai"><i class="fas fa-robot"></i> от Дмитрия Алексеевича</span>
 							</div>
 						</div>
+						<div class="holiday-tree" role="img" aria-label="Новогодняя ёлочка. С Новым 2027 годом!" title="С Новым 2027 годом!">
+							<svg viewBox="0 0 72 96" aria-hidden="true" focusable="false">
+								<defs>
+									<linearGradient id="xmasTreeTop" x1="0" y1="0" x2="1" y2="1">
+										<stop offset="0%" stop-color="#6ee7b7"/>
+										<stop offset="100%" stop-color="#10b981"/>
+									</linearGradient>
+									<linearGradient id="xmasTreeMiddle" x1="0" y1="0" x2="1" y2="1">
+										<stop offset="0%" stop-color="#34d399"/>
+										<stop offset="100%" stop-color="#059669"/>
+									</linearGradient>
+									<linearGradient id="xmasTreeBottom" x1="0" y1="0" x2="1" y2="1">
+										<stop offset="0%" stop-color="#10b981"/>
+										<stop offset="100%" stop-color="#047857"/>
+									</linearGradient>
+								</defs>
+								<ellipse cx="36" cy="91.5" rx="21" ry="4" fill="#020617" opacity="0.35"/>
+								<rect x="31.5" y="73" width="9" height="19" rx="3" fill="#92400e"/>
+								<path d="M36 43 L60 78 Q62 82 57 82 H15 Q10 82 12 78 Z" fill="url(#xmasTreeBottom)" stroke="#065f46" stroke-width="1.2" stroke-linejoin="round"/>
+								<path d="M36 27 L53 52 Q55 55 51 55 H21 Q17 55 19 52 Z" fill="url(#xmasTreeMiddle)" stroke="#065f46" stroke-width="1.2" stroke-linejoin="round"/>
+								<path d="M36 12 L47 31 Q49 34 45.5 34 H26.5 Q23 34 25 31 Z" fill="url(#xmasTreeTop)" stroke="#065f46" stroke-width="1.2" stroke-linejoin="round"/>
+								<path d="M27 29 Q36 35 45 29 M22 49 Q36 58 50 49 M17 72 Q36 81 55 72" fill="none" stroke="#fde68a" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="1 4.5" opacity="0.9"/>
+								<circle cx="31" cy="26" r="1.8" fill="#fde047"/>
+								<circle cx="40" cy="31" r="1.5" fill="#fb7185"/>
+								<circle cx="29" cy="43" r="2.2" fill="#fde047"/>
+								<circle cx="43" cy="47" r="2" fill="#38bdf8"/>
+								<circle cx="35" cy="52" r="1.7" fill="#fb7185"/>
+								<circle cx="25" cy="62" r="2.4" fill="#fde047"/>
+								<circle cx="42" cy="61" r="2.1" fill="#fb7185"/>
+								<circle cx="49" cy="70" r="2.3" fill="#38bdf8"/>
+								<circle cx="31" cy="72" r="2" fill="#c084fc"/>
+								<circle cx="38" cy="77" r="1.6" fill="#fde047"/>
+								<path d="M12 88 Q25 82 36 85 Q47 82 60 88 Q52 95 36 94 Q20 95 12 88 Z" fill="#e0f2fe" opacity="0.95"/>
+								<g class="holiday-tree-star">
+									<circle cx="36" cy="9" r="8.5" fill="#fde047" opacity="0.2"/>
+									<path d="M36 1.5 L38.9 7.1 L45.1 8 L40.6 12.3 L41.7 18.5 L36 15.5 L30.3 18.5 L31.4 12.3 L26.9 8 L33.1 7.1 Z" fill="#fde047" stroke="#fef9c3" stroke-width="0.6" stroke-linejoin="round"/>
+								</g>
+							</svg>
+						</div>
 					</div>
 					<div class="stats-row" id="headerStats">
 						<div class="stat-chip">
@@ -7066,8 +7465,8 @@ body.fullscreen-mode .tab-content {
 
 		<div class="card" id="uploadCard">
 			<div class="card-title">
-				<i class="fas fa-cloud-upload-alt"></i>
-				<span id="uploadCardTitleText">1. Загрузите файл меню</span>
+				<i class="fas fa-folder-open"></i>
+				<span id="uploadCardTitleText">1. Загрузите файлы Excel</span>
 				<button type="button" id="uploadCardToggleBtn" class="btn btn-secondary" style="margin-left:auto; padding:4px 12px; font-size:0.7rem; flex-shrink:0;">
 					<i class="fas fa-chevron-up"></i> <span>Свернуть</span>
 				</button>
@@ -7075,17 +7474,28 @@ body.fullscreen-mode .tab-content {
 			<div id="uploadCardCollapsed" style="display:none; align-items:center; gap:12px; flex-wrap:wrap;">
 				<i class="fas fa-circle-check" style="color:#10b981; font-size:1.2rem;"></i>
 				<div style="flex:1; min-width:180px;">
-					<div style="font-weight:700; color:#0f172a; font-size:0.9rem;">Типовое меню загружено</div>
+					<div style="font-weight:700; color:#0f172a; font-size:0.9rem;">Файлы загружены</div>
 					<div id="uploadCardSummary" style="font-size:0.75rem; color:#64748b; margin-top:2px;"></div>
 				</div>
 			</div>
 			<div id="uploadCardBody">
-			<div class="file-zone" id="dropZone">
-				<i class="fas fa-file-excel fa-4x" style="color:#10b981; margin-bottom: 16px;"></i>
-				<h3 style="margin-bottom: 8px;">Перетащите файл <span style="color:#059669;">tm2026-sm.xlsx</span></h3>
-				<p style="color: #64748b;">или кликните для выбора</p>
-				<input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none">
+			<div class="file-zone universal-upload-zone" id="dropZone" role="button" tabindex="0" aria-label="Загрузить типовое меню, календарь питания или ежедневные меню для проверки">
+				<div class="universal-upload-top">
+					<div class="universal-upload-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+					<div>
+						<h3>Перетащите файлы Excel или выберите их</h3>
+						<p>Загрузчик сам определит тип файла и откроет нужный раздел</p>
+					</div>
+				</div>
+				<div class="universal-type-list">
+					<span class="universal-type-chip template"><i class="fas fa-table-list"></i><span><strong>Типовое меню</strong><small>tm2027-sm.xlsx</small></span></span>
+					<span class="universal-type-chip calendar"><i class="fas fa-calendar-alt"></i><span><strong>Календарь питания</strong><small>kp2027.xlsx</small></span></span>
+					<span class="universal-type-chip daily"><i class="fas fa-clipboard-check"></i><span><strong>Ежедневное меню</strong><small>2027-01-12-sm.xlsx</small></span></span>
+				</div>
+				<span class="universal-upload-hint"><i class="fas fa-layer-group"></i> Можно выбрать сразу несколько файлов — например, типовое меню, календарь и меню для проверки</span>
+				<input type="file" id="fileInput" accept=".xlsx,.xls" multiple style="display:none">
 			</div>
+			<div id="universalUploadResults" class="upload-results" hidden aria-live="polite"></div>
 			
 			<!-- НОВЫЙ БЛОК: Редактирование информации о школе -->
 			<div style="margin-top: 20px; padding: 16px; background: #f8fafc; border-radius: 20px;">
@@ -7520,7 +7930,7 @@ body.fullscreen-mode .tab-content {
 						</div>
 						<div>
 							<h2 class="card-title-premium">Календарь питания</h2>
-							<p class="card-subtitle-premium">Привязка типового меню к дням календарного года (январь–декабрь) · КУЧ 2026–2027</p>
+			<p class="card-subtitle-premium">Привязка типового меню к дням календарного года (январь–декабрь) · КУЧ: действующий учебный график</p>
 						</div>
 					</div>
 					<div class="card-header-right">
@@ -7591,7 +8001,7 @@ body.fullscreen-mode .tab-content {
 						<h3 style="color: #0f172a; margin-bottom: 8px;">Загрузите календарь питания</h3>
 						<p style="font-size: 0.9rem; color: #64748b;">
 							Нажмите <strong>«Загрузить календарь»</strong> и выберите файл Excel с календарём<br>
-							или используйте <strong>«Создать календарь»</strong> — выберите календарный год, праздники, каникулы и рабочие дни КУЧ 2026–2027 будут отмечены автоматически
+							или используйте <strong>«Создать календарь»</strong> — выберите календарный год, праздники, каникулы и рабочие дни по действующему КУЧ будут отмечены автоматически
 						</p>
 						<div style="display: flex; gap: 12px; justify-content: center; margin-top: 20px; flex-wrap: wrap;">
 							<button id="calendarUploadBtn2" class="btn btn-primary">
@@ -7714,7 +8124,7 @@ body.fullscreen-mode .tab-content {
 						<input type="file" id="genFileInput" style="display:none;" multiple accept=".xlsx,.xls">
 						<i class="fas fa-cloud-upload-alt fa-3x" style="color:#3b82f6; margin-bottom:15px;"></i>
 						<h3 style="margin-bottom: 8px;">Перетащите сюда файлы Excel</h3>
-						<p style="color: #64748b; font-size: 0.9rem;">Нужны два файла: <b>календарь (kp2026.xlsx)</b> и <b>типовое меню (tm2026-sm.xlsx)</b></p>
+						<p style="color: #64748b; font-size: 0.9rem;">Нужны два файла: <b>календарь (kp2027.xlsx)</b> и <b>типовое меню (tm2027-sm.xlsx)</b></p>
 						<button class="btn btn-secondary" style="margin-top: 15px; pointer-events: none;">Выбрать файлы</button>
 					</div>
 
@@ -7747,11 +8157,11 @@ body.fullscreen-mode .tab-content {
 					<div class="gen-simple-dates">
 						<div class="gen-date-input-group">
 							<label>С какого числа</label>
-							<input type="date" id="genStartDate" value="2026-01-01">
+							<input type="date" id="genStartDate" value="2027-01-01">
 						</div>
 						<div class="gen-date-input-group">
 							<label>По какое число</label>
-							<input type="date" id="genEndDate" value="2026-01-31">
+							<input type="date" id="genEndDate" value="2027-01-31">
 						</div>
 					</div>
 
@@ -7848,8 +8258,8 @@ body.fullscreen-mode .tab-content {
 
 			<!-- Скрытые элементы для работы логики (не удалять!) -->
 			<div style="display: none !important;">
-				<div id="genCalendarYear">2026</div>
-				<div id="genCalendarYearBadge">2026</div>
+							<div id="genCalendarYear">2027</div>
+							<div id="genCalendarYearBadge">2027</div>
 				<div id="genCalendarData"></div>
 				<div id="genMenuData"></div>
 				<button id="genToggleMenuView"></button>
@@ -8710,39 +9120,60 @@ body.fullscreen-mode .tab-content {
         let originalTemplateData = null;
         let flatItems = [];
         let allViolations = [];
-        let schoolInfo = { name: "", ageCategory: "7-11 лет", approval: { position: "Директор", name: "", date: "12.01.2026" } };
+        let schoolInfo = { name: "", ageCategory: "7-11 лет", approval: { position: "Директор", name: "", date: "12.01.2027" } };
 
         let historyStack = [];
         let historyIndex = -1;
         let isUndoRedo = false;
 
-        // ===== Компактная карточка загрузки типового меню =====
+        // ===== Компактная карточка универсального загрузчика =====
         function refreshUploadCardSummary() {
             const summaryEl = document.getElementById('uploadCardSummary');
             if (!summaryEl) return;
+            const parts = [];
             const data = currentTemplateData || window.templateMenuData;
             if (!data || !data.weeks || !Object.keys(data.weeks).length) {
-                summaryEl.textContent = 'Типовое меню не загружено';
-                return;
-            }
-            const mealTypes = ['breakfast', 'breakfast2', 'lunch', 'afternoonSnack', 'dinner', 'dinner2'];
-            let weeks = 0;
-            let days = 0;
-            let dishes = 0;
-            Object.keys(data.weeks).forEach(w => {
-                weeks++;
-                const week = data.weeks[w] || {};
-                Object.keys(week).forEach(d => {
-                    days++;
-                    const day = week[d] || {};
-                    mealTypes.forEach(mt => {
-                        const items = (day[mt] && day[mt].items) || [];
-                        dishes += items.filter(i => i && i.name && String(i.name).trim()).length;
+                parts.push('Типовое меню не загружено');
+            } else {
+                const mealTypes = ['breakfast', 'breakfast2', 'lunch', 'afternoonSnack', 'dinner', 'dinner2'];
+                let weeks = 0;
+                let days = 0;
+                let dishes = 0;
+                Object.keys(data.weeks).forEach(w => {
+                    weeks++;
+                    const week = data.weeks[w] || {};
+                    Object.keys(week).forEach(d => {
+                        days++;
+                        const day = week[d] || {};
+                        mealTypes.forEach(mt => {
+                            const items = (day[mt] && day[mt].items) || [];
+                            dishes += items.filter(i => i && i.name && String(i.name).trim()).length;
+                        });
                     });
                 });
-            });
-            const schoolName = (schoolInfo && schoolInfo.name) || data.schoolName || '';
-            summaryEl.textContent = `${schoolName ? schoolName + ' · ' : ''}недель: ${weeks} · дней: ${days} · блюд: ${dishes}`;
+                const schoolName = (schoolInfo && schoolInfo.name) || data.schoolName || '';
+                parts.push(`${schoolName ? schoolName + ' · ' : ''}недель: ${weeks} · дней: ${days} · блюд: ${dishes}`);
+            }
+
+            const calState = window.CalendarModule && window.CalendarModule.getState ? window.CalendarModule.getState() : null;
+            if (calState && calState.isLoaded && calState.calendarData) {
+                let filledDays = 0;
+                Object.values(calState.calendarData).forEach(month => {
+                    (month || []).forEach(entry => {
+                        if (entry && entry.value !== null && entry.value !== undefined && entry.value !== '') filledDays++;
+                    });
+                });
+                parts.push(`Календарь: ${(calState.calendarMeta && calState.calendarMeta.year) || '—'} · назначено дней: ${filledDays}`);
+            }
+
+            const checkState = window.CheckModule && window.CheckModule.getState ? window.CheckModule.getState() : null;
+            const checkItems = (checkState && checkState.items) || [];
+            if (checkItems.length) {
+                const ready = checkItems.filter(item => item.status === 'ready').length;
+                const errors = checkItems.filter(item => item.status === 'error').length;
+                parts.push(`Проверка меню: ${ready} из ${checkItems.length}${errors ? ` · ошибок: ${errors}` : ''}`);
+            }
+            summaryEl.textContent = parts.join(' · ');
         }
 
         function setUploadCardCollapsed(collapsed) {
@@ -8754,11 +9185,11 @@ body.fullscreen-mode .tab-content {
             const body = document.getElementById('uploadCardBody');
             const row = document.getElementById('uploadCardCollapsed');
             if (collapsed) {
-                if (title) title.textContent = '1. Типовое меню загружено';
+                if (title) title.textContent = '1. Файлы загружены';
                 if (btn) btn.innerHTML = '<i class="fas fa-chevron-down"></i> <span>Развернуть</span>';
                 refreshUploadCardSummary();
             } else {
-                if (title) title.textContent = '1. Загрузите файл меню';
+                if (title) title.textContent = '1. Загрузите файлы Excel';
                 if (btn) btn.innerHTML = '<i class="fas fa-chevron-up"></i> <span>Свернуть</span>';
             }
             if (body) body.style.display = collapsed ? 'none' : '';
@@ -8943,9 +9374,10 @@ body.fullscreen-mode .tab-content {
 		// Также обновляем при загрузке файла
 		const originalLoadTemplate = loadTemplateFromFile;
 		loadTemplateFromFile = function(file) {
-			originalLoadTemplate(file);
+			const result = originalLoadTemplate(file);
 			// После загрузки обновляем глобальные переменные
 			setTimeout(updateGlobalMenuData, 100);
+			return result;
 		};
 
 		// И при создании демо-данных
@@ -11793,7 +12225,7 @@ body.fullscreen-mode .tab-content {
 							<strong>${escapeHtml(schoolInfo.name || 'МОУ "Сказочная СОШ"')}</strong><br>
 							Возрастная категория: ${schoolInfo.ageCategory || '7-11 лет'}<br>
 							Утверждено: ${schoolInfo.approval.position || 'Директор'} ${schoolInfo.approval.name || ''}<br>
-							Дата утверждения: ${schoolInfo.approval.date || '12.01.2026'}<br>
+							Дата утверждения: ${schoolInfo.approval.date || '12.01.2027'}<br>
 							Дата печати: ${dateStr}
 						</div>
 					</div>
@@ -12348,7 +12780,7 @@ body.fullscreen-mode .tab-content {
 				daysPerWeek[w] = Object.keys(currentTemplateData.weeks[w]).map(Number).sort((a, b) => a - b);
 			}
 
-			const approvalDate = schoolInfo.approval.date || '12.01.2026';
+				const approvalDate = schoolInfo.approval.date || '12.01.2027';
 			const dateParts = approvalDate.split('.');
 
 			const goldFill = {
@@ -12387,7 +12819,7 @@ body.fullscreen-mode .tab-content {
 			worksheet.getCell('G3').value = 'дата';
 			worksheet.getCell('H3').value = parseInt(dateParts[0]) || 12;
 			worksheet.getCell('I3').value = parseInt(dateParts[1]) || 1;
-			worksheet.getCell('J3').value = parseInt(dateParts[2]) || 2026;
+				worksheet.getCell('J3').value = parseInt(dateParts[2]) || 2027;
 			['H3', 'I3', 'J3'].forEach(cell => worksheet.getCell(cell).fill = goldFill);
 
 			worksheet.getCell('H4').value = 'день';
@@ -13022,25 +13454,25 @@ body.fullscreen-mode .tab-content {
 			if (window.__suppressExcelSave) {
 				return blob;
 			}
-			saveAs(blob, `tm2026-sm_${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.xlsx`);
+			saveAs(blob, `tm2027-sm_${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.xlsx`);
 			showStatus('📥 Excel файл сгенерирован по шаблону', 'success');
 			return blob;
 		}
 
 		function parseRealTemplateFile(workbook) {
 			if (!workbook || !workbook.SheetNames || !workbook.SheetNames.length) {
-				return { weeks: {}, schoolInfo: { name: "", ageCategory: "7-11 лет", approval: { position: "Директор", name: "", date: "12.01.2026" } } };
+			return { weeks: {}, schoolInfo: { name: "", ageCategory: "7-11 лет", approval: { position: "Директор", name: "", date: "12.01.2027" } } };
 			}
 
 			const sheet = workbook.Sheets[workbook.SheetNames[0]];
 			if (!sheet) {
-				return { weeks: {}, schoolInfo: { name: "", ageCategory: "7-11 лет", approval: { position: "Директор", name: "", date: "12.01.2026" } } };
+			return { weeks: {}, schoolInfo: { name: "", ageCategory: "7-11 лет", approval: { position: "Директор", name: "", date: "12.01.2027" } } };
 			}
 
 			const data = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
 			
 			if (!data || !data.length) {
-				return { weeks: {}, schoolInfo: { name: "", ageCategory: "7-11 лет", approval: { position: "Директор", name: "", date: "12.01.2026" } } };
+			return { weeks: {}, schoolInfo: { name: "", ageCategory: "7-11 лет", approval: { position: "Директор", name: "", date: "12.01.2027" } } };
 			}
 
 			// ===== ЧТЕНИЕ ИНФОРМАЦИИ О ШКОЛЕ =====
@@ -13049,7 +13481,7 @@ body.fullscreen-mode .tab-content {
 			let approvalName = "";
 			let approvalDay = "12";
 			let approvalMonth = "1";
-			let approvalYear = "2026";
+			let approvalYear = "2027";
 			
 			// Функция для безопасного получения значения ячейки
 			function getCellValue(row, colIndex, defaultValue = "") {
@@ -13248,53 +13680,320 @@ body.fullscreen-mode .tab-content {
 		}
 
 		function loadTemplateFromFile(file) {
-			const reader = new FileReader();
-			reader.onload = function(e) {
-				try {
-					const data = new Uint8Array(e.target.result);
-					const wb = XLSX.read(data, { type: 'array' });
-					const result = parseRealTemplateFile(wb);
-					
-					if (result.template && result.template.weeks && Object.keys(result.template.weeks).length > 0) {
-						// ===== ПРИМЕНЯЕМ ДЕЙСТВУЮЩИЙ РЕЖИМ ОКРУГЛЕНИЯ К ЗАГРУЖЕННЫМ ДАННЫМ =====
-						const preparedTemplate = applyActiveRounding(result.template);
-						currentTemplateData = preparedTemplate;
-						originalTemplateData = JSON.parse(JSON.stringify(preparedTemplate));
+			return new Promise(resolve => {
+				const reader = new FileReader();
+				reader.onload = function(e) {
+					let loaded = false;
+					try {
+						const data = new Uint8Array(e.target.result);
+						const wb = XLSX.read(data, { type: 'array' });
+						const result = parseRealTemplateFile(wb);
 						
-						schoolInfo = result.schoolInfo;
-						updateSchoolInfoUI();
-						localStorage.setItem('schoolInfo', JSON.stringify(schoolInfo));
-						
-						historyStack = [JSON.parse(JSON.stringify(preparedTemplate))];
-						historyIndex = 0;
-						flatItems = buildFlatFromTemplate(currentTemplateData);
-						renderEditor();
-						addAddMealButtonToUI();
-						addTotalPriceButton();
-						
-						// Обновляем глобальные переменные
-						window.templateMenuData = currentTemplateData;
-						window.schoolInfo = schoolInfo;
-						if (typeof AnalyticsModule !== 'undefined' && AnalyticsModule.reload) {
-							setTimeout(function() {
-								AnalyticsModule.reload();
-							}, 300);
+						if (result.template && result.template.weeks && Object.keys(result.template.weeks).length > 0) {
+							// ===== ПРИМЕНЯЕМ ДЕЙСТВУЮЩИЙ РЕЖИМ ОКРУГЛЕНИЯ К ЗАГРУЖЕННЫМ ДАННЫМ =====
+							const preparedTemplate = applyActiveRounding(result.template);
+							currentTemplateData = preparedTemplate;
+							originalTemplateData = JSON.parse(JSON.stringify(preparedTemplate));
+
+							schoolInfo = result.schoolInfo;
+							updateSchoolInfoUI();
+							localStorage.setItem('schoolInfo', JSON.stringify(schoolInfo));
+
+							historyStack = [JSON.parse(JSON.stringify(preparedTemplate))];
+							historyIndex = 0;
+							flatItems = buildFlatFromTemplate(currentTemplateData);
+							renderEditor();
+							addAddMealButtonToUI();
+							addTotalPriceButton();
+
+							// Обновляем глобальные переменные
+							window.templateMenuData = currentTemplateData;
+							window.schoolInfo = schoolInfo;
+							if (typeof AnalyticsModule !== 'undefined' && AnalyticsModule.reload) {
+								setTimeout(function() {
+									AnalyticsModule.reload();
+								}, 300);
+							}
+
+							showStatus(`✅ Файл "${file.name}" загружен! Найдено ${flatItems.length} блюд.`, 'success');
+							autoCollapseUploadCard();
+							loaded = true;
+						} else {
+							showStatus('❌ Не удалось прочитать меню из файла. Проверьте структуру.', 'error');
 						}
-						
-						showStatus(`✅ Файл "${file.name}" загружен! Найдено ${flatItems.length} блюд.`, 'success');
-						autoCollapseUploadCard();
-					} else {
-						showStatus('❌ Не удалось прочитать меню из файла. Проверьте структуру.', 'error');
+					} catch (error) {
+						console.error(error);
+						showStatus('❌ Ошибка чтения файла. Убедитесь, что это корректный Excel-файл.', 'error');
 					}
-				} catch (error) {
-					console.error(error);
-					showStatus('❌ Ошибка чтения файла. Убедитесь, что это корректный Excel-файл.', 'error');
+					resolve(loaded);
+				};
+				reader.onerror = function() {
+					showStatus('❌ Ошибка при чтении файла', 'error');
+					resolve(false);
+				};
+				reader.readAsArrayBuffer(file);
+			});
+		}
+
+		// ============================================================
+		// УНИВЕРСАЛЬНЫЙ ЗАГРУЗЧИК: ТИПОВОЕ МЕНЮ + КАЛЕНДАРЬ + ЕЖЕДНЕВНОЕ МЕНЮ
+		// ============================================================
+		const UNIVERSAL_UPLOAD_TYPES = {
+			template: { label: 'Типовое меню', icon: 'fa-table-list', tab: 'main', action: 'Открыть редактор' },
+			calendar: { label: 'Календарь питания', icon: 'fa-calendar-alt', tab: 'calendar', action: 'Открыть календарь' },
+			daily: { label: 'Ежедневное меню', icon: 'fa-clipboard-check', tab: 'check', action: 'Открыть проверку' }
+		};
+		let universalUploadEntries = [];
+		let universalUploadRunning = false;
+
+		function normalizeUploadCell(value) {
+			return String(value === undefined || value === null ? '' : value).replace(/\u00a0/g, ' ').trim();
+		}
+
+		// Тип определяется по содержимому книги Excel, а имя файла используется только как подсказка.
+		function detectUniversalFileType(workbook, fileName) {
+			if (!workbook || !workbook.SheetNames || !workbook.SheetNames.length) return 'unknown';
+			const sheet = workbook.Sheets[workbook.SheetNames[0]];
+			if (!sheet) return 'unknown';
+			const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: true, blankrows: false });
+			if (!rows.length) return 'unknown';
+
+			const lowerName = String(fileName || '').toLowerCase();
+			const firstColumns = rows.slice(0, 30).map(row => normalizeUploadCell(row && row[0]).toLowerCase());
+			if (firstColumns.some(cell => cell.includes('месяц'))) return 'calendar';
+
+			const headRows = rows.slice(0, 20).map(row => (row || []).map(cell => normalizeUploadCell(cell).toLowerCase()));
+			const hasTypicalHeader = headRows.some(cells => {
+				const hasWeek = cells.some(cell => cell === 'неделя' || cell.startsWith('неделя '));
+				const hasDish = cells.some(cell => cell.includes('блюд'));
+				return hasWeek && hasDish;
+			});
+			if (hasTypicalHeader) return 'template';
+
+			const hasDailyHeader = headRows.some(cells => {
+				const hasMeal = cells.some(cell => cell.includes('прием') || cell.includes('приём'));
+				const hasDish = cells.some(cell => cell.includes('блюдо') || cell.includes('наименование'));
+				return hasMeal && hasDish;
+			});
+			const nameLooksLikeTemplate = /^tm[\s_-]*\d{4}/.test(lowerName) || lowerName.includes('типов');
+			if (hasDailyHeader) return nameLooksLikeTemplate ? 'template' : 'daily';
+
+			if (/^kp[\s_-]*\d{4}/.test(lowerName) || lowerName.includes('календар')) return 'calendar';
+			if (nameLooksLikeTemplate) return 'template';
+			if (/\d{4}-\d{2}-\d{2}/.test(lowerName) || /-sm\.xls[x]?$/.test(lowerName)) return 'daily';
+			return 'unknown';
+		}
+
+		function readWorkbookForUpload(file) {
+			return new Promise((resolve, reject) => {
+				const reader = new FileReader();
+				reader.onload = function(e) {
+					try {
+						resolve(XLSX.read(new Uint8Array(e.target.result), { type: 'array' }));
+					} catch (error) {
+						reject(error);
+					}
+				};
+				reader.onerror = () => reject(new Error('Не удалось прочитать файл'));
+				reader.readAsArrayBuffer(file);
+			});
+		}
+
+		function openTabByKey(tabKey) {
+			const btn = document.querySelector(`.tab-btn[data-tab="${tabKey}"]`);
+			if (btn) btn.click();
+		}
+
+		function renderUniversalUploadResults() {
+			const host = document.getElementById('universalUploadResults');
+			if (!host) return;
+			if (!universalUploadEntries.length) {
+				host.hidden = true;
+				host.innerHTML = '';
+				return;
+			}
+			host.hidden = false;
+			host.innerHTML = universalUploadEntries.map(entry => {
+				const info = UNIVERSAL_UPLOAD_TYPES[entry.type] || { label: 'Тип не распознан', icon: 'fa-file-circle-question' };
+				const icon = entry.status === 'error' ? 'fa-circle-xmark' : entry.status === 'processing' ? 'fa-spinner fa-spin' : info.icon;
+				const action = entry.status === 'ok' && info.tab
+					? `<button type="button" class="upload-result-action" data-upload-open="${info.tab}">${info.action} <i class="fas fa-arrow-right" aria-hidden="true"></i></button>`
+					: '';
+				return `<div class="upload-result ${entry.status}">
+					<div class="upload-result-icon"><i class="fas ${icon}" aria-hidden="true"></i></div>
+					<div class="upload-result-body">
+						<div class="upload-result-name">${escapeHtml(entry.fileName)}</div>
+						<div class="upload-result-meta">${escapeHtml(info.label)}${entry.message ? ' · ' + escapeHtml(entry.message) : ''}</div>
+					</div>
+					${action}
+				</div>`;
+			}).join('');
+			host.querySelectorAll('[data-upload-open]').forEach(btn => {
+				btn.addEventListener('click', () => openTabByKey(btn.dataset.uploadOpen));
+			});
+		}
+
+		async function handleUniversalFiles(fileList) {
+			const files = Array.from(fileList || []);
+			if (!files.length) return;
+			if (universalUploadRunning) {
+				showStatus('Дождитесь завершения текущей загрузки файлов', 'info');
+				return;
+			}
+			if (typeof XLSX === 'undefined') {
+				showStatus('❌ Библиотека для чтения Excel не загружена — проверьте интернет и обновите страницу.', 'error');
+				return;
+			}
+			universalUploadRunning = true;
+			universalUploadEntries = files.map(file => ({
+				fileName: file.name,
+				status: 'processing',
+				type: 'unknown',
+				message: 'Определяем тип файла…'
+			}));
+			renderUniversalUploadResults();
+
+			try {
+				// 1. Читаем книги и определяем тип. Файлы с ошибкой остаются в списке с понятной причиной.
+				const classified = await Promise.all(files.map(async (file, index) => {
+					const entry = universalUploadEntries[index];
+					if (!/\.(xlsx|xls)$/i.test(file.name)) {
+						entry.status = 'error';
+						entry.message = 'Поддерживаются только файлы .xlsx и .xls';
+						return null;
+					}
+					try {
+						const workbook = await readWorkbookForUpload(file);
+						const type = detectUniversalFileType(workbook, file.name);
+						if (type === 'unknown') {
+							entry.status = 'error';
+							entry.message = 'Не удалось распознать тип файла. Возможно, файл повреждён или не является меню, календарём либо ежедневным меню';
+							return null;
+						}
+						entry.type = type;
+						entry.message = 'Загружаем…';
+						return { entry, file, type, workbook };
+					} catch (error) {
+						entry.status = 'error';
+						entry.message = 'Не удалось прочитать Excel-файл';
+						return null;
+					}
+				}));
+				renderUniversalUploadResults();
+
+				// 2. Типовое меню — первым: проверка ежедневных меню должна использовать уже новый шаблон.
+				for (const item of classified.filter(x => x && x.type === 'template')) {
+					try {
+						const loaded = await loadTemplateFromFile(item.file);
+						if (loaded) {
+							item.entry.status = 'ok';
+							item.entry.message = `загружено · блюд: ${flatItems.length}`;
+						} else {
+							item.entry.status = 'error';
+							item.entry.message = 'Не удалось прочитать типовое меню';
+						}
+					} catch (error) {
+						item.entry.status = 'error';
+						item.entry.message = 'Не удалось загрузить типовое меню';
+					}
+					renderUniversalUploadResults();
 				}
-			};
-			reader.onerror = function() {
-				showStatus('❌ Ошибка при чтении файла', 'error');
-			};
-			reader.readAsArrayBuffer(file);
+
+				// 3. Календарь питания.
+				for (const item of classified.filter(x => x && x.type === 'calendar')) {
+					try {
+						const parsed = window.CalendarModule && window.CalendarModule.parseExcel
+							? window.CalendarModule.parseExcel(item.workbook)
+							: null;
+						if (parsed && parsed.meta) {
+							if (window.CalendarModule.render) window.CalendarModule.render();
+							item.entry.status = 'ok';
+							item.entry.message = `календарь на ${parsed.meta.year} год`;
+						} else {
+							item.entry.status = 'error';
+							item.entry.message = 'Не удалось прочитать календарь питания';
+						}
+					} catch (error) {
+						console.error('Ошибка загрузки календаря:', error);
+						item.entry.status = 'error';
+						item.entry.message = 'Не удалось загрузить календарь питания';
+					}
+					renderUniversalUploadResults();
+				}
+
+				// 4. Ежедневные меню — в пакетную проверку.
+				const dailyItems = classified.filter(x => x && x.type === 'daily');
+				if (dailyItems.length) {
+					try {
+						if (!window.CheckModule || !window.CheckModule.addFiles) {
+							throw new Error('Модуль проверки меню не загружен');
+						}
+						const checkedItems = await window.CheckModule.addFiles(dailyItems.map(x => x.file));
+						const checked = Array.isArray(checkedItems) ? checkedItems : [];
+						dailyItems.forEach((item, index) => {
+							const result = checked[index];
+							if (result && result.status === 'ready') {
+								item.entry.status = 'ok';
+								const overall = result.result && typeof result.result.overall === 'number' ? ` · соответствие ${result.result.overall}%` : '';
+								item.entry.message = `добавлено в проверку${overall}`;
+							} else {
+								item.entry.status = 'error';
+								item.entry.message = (result && result.error) || 'Не удалось прочитать ежедневное меню';
+							}
+						});
+					} catch (error) {
+						console.error('Ошибка загрузки ежедневного меню:', error);
+						dailyItems.forEach(item => {
+							item.entry.status = 'error';
+							item.entry.message = error.message || 'Не удалось загрузить ежедневное меню';
+						});
+					}
+					renderUniversalUploadResults();
+				}
+
+				const okEntries = universalUploadEntries.filter(entry => entry.status === 'ok');
+				const errorEntries = universalUploadEntries.filter(entry => entry.status === 'error');
+				const okTypes = new Set(okEntries.map(entry => entry.type));
+				refreshUploadCardSummary();
+
+				// Если всё прошло успешно — сворачиваем карточку, чтобы не занимать экран.
+				// При ошибках оставляем список открытым, чтобы пользователь видел причину.
+				if (okEntries.length && !errorEntries.length) {
+					setUploadCardCollapsed(true);
+				} else if (okEntries.length && errorEntries.length) {
+					setUploadCardCollapsed(false);
+				}
+
+				if (okTypes.has('daily')) openTabByKey('check');
+				else if (okTypes.has('calendar')) openTabByKey('calendar');
+				else if (okTypes.has('template')) openTabByKey('main');
+
+				if (errorEntries.length) {
+					showStatus(
+						okEntries.length
+							? `Загружено файлов: ${okEntries.length}, с ошибками: ${errorEntries.length}. Подробности — в списке загрузки.`
+							: `Не удалось загрузить файлы: ${errorEntries.length}. Подробности — в списке загрузки.`,
+						okEntries.length ? 'warning' : 'error'
+					);
+				} else {
+					const labels = [...new Set(okEntries.map(entry => UNIVERSAL_UPLOAD_TYPES[entry.type].label))];
+					showStatus(`✅ Загружено: ${labels.join(', ')}${okEntries.length > 1 ? ` · файлов: ${okEntries.length}` : ''}`, 'success');
+				}
+			} catch (error) {
+				console.error('Ошибка универсальной загрузки:', error);
+				universalUploadEntries.forEach(entry => {
+					if (entry.status === 'processing') {
+						entry.status = 'error';
+						entry.message = 'Не удалось обработать файл';
+					}
+				});
+				renderUniversalUploadResults();
+				refreshUploadCardSummary();
+				setUploadCardCollapsed(false);
+				showStatus('Не удалось завершить загрузку файлов. Подробности — в списке загрузки.', 'error');
+			} finally {
+				universalUploadRunning = false;
+			}
 		}
 
         function showStatus(msg, type) {
@@ -16131,7 +16830,7 @@ body.fullscreen-mode .tab-content {
 			const newName = nameInput?.value || '';
 			
 			// Конвертируем дату из YYYY-MM-DD в DD.MM.YYYY
-			let newDate = '12.01.2026';
+			let newDate = '12.01.2027';
 			if (dateInput?.value) {
 				const dateParts = dateInput.value.split('-');
 				if (dateParts.length === 3) {
@@ -16207,7 +16906,7 @@ body.fullscreen-mode .tab-content {
 						approval: {
 							position: savedInfo.approval?.position || "Директор",
 							name: savedInfo.approval?.name || "",
-							date: savedInfo.approval?.date || "12.01.2026"
+					date: savedInfo.approval?.date || "12.01.2027"
 						}
 					};
 				} catch(e) {}
@@ -16884,22 +17583,33 @@ body.fullscreen-mode .tab-content {
         const dropZone = document.getElementById('dropZone');
         const fileInput = document.getElementById('fileInput');
 
-        dropZone.addEventListener('click', () => fileInput.click());
-        dropZone.addEventListener('dragover', e => {
-            e.preventDefault();
-            dropZone.classList.add('drag-over');
-        });
-        dropZone.addEventListener('dragleave', () => {
-            dropZone.classList.remove('drag-over');
-        });
-        dropZone.addEventListener('drop', e => {
-            e.preventDefault();
-            dropZone.classList.remove('drag-over');
-            if (e.dataTransfer.files[0]) loadTemplateFromFile(e.dataTransfer.files[0]);
-        });
-        fileInput.addEventListener('change', e => {
-            if (e.target.files[0]) loadTemplateFromFile(e.target.files[0]);
-        });
+        if (dropZone && fileInput) {
+            dropZone.addEventListener('click', () => fileInput.click());
+            dropZone.addEventListener('keydown', e => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    fileInput.click();
+                }
+            });
+            ['dragenter', 'dragover'].forEach(evt => dropZone.addEventListener(evt, e => {
+                e.preventDefault();
+                dropZone.classList.add('drag-over');
+            }));
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('drag-over');
+            });
+            dropZone.addEventListener('drop', e => {
+                e.preventDefault();
+                dropZone.classList.remove('drag-over');
+                const files = e.dataTransfer && e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
+                if (files.length) handleUniversalFiles(files);
+            });
+            fileInput.addEventListener('change', e => {
+                const files = e.target.files ? Array.from(e.target.files) : [];
+                e.target.value = '';
+                if (files.length) handleUniversalFiles(files);
+            });
+        }
 		// Добавь эти строки рядом с другими обработчиками
 		document.getElementById('exportHtmlReportBtn').addEventListener('click', exportReportToHTML);
 		document.getElementById('exportTxtReportBtn').addEventListener('click', exportReportToTXT);
@@ -17966,7 +18676,7 @@ body.fullscreen-mode .tab-content {
 		const originalLoadTemplateForAnalytics = window.loadTemplateFromFile;
 		if (originalLoadTemplateForAnalytics) {
 			window.loadTemplateFromFile = function(file) {
-				originalLoadTemplateForAnalytics(file);
+				const result = originalLoadTemplateForAnalytics(file);
 				setTimeout(function() {
 					// Обновляем глобальные переменные
 					window.templateMenuData = currentTemplateData;
@@ -17982,6 +18692,7 @@ body.fullscreen-mode .tab-content {
 						window.AnalyticsModule.reload();
 					}
 				}, 500);
+				return result;
 			};
 		}
 
@@ -18021,7 +18732,7 @@ body.fullscreen-mode .tab-content {
 		const originalLoadTemplateForSync = loadTemplateFromFile;
 		if (typeof loadTemplateFromFile === 'function') {
 			loadTemplateFromFile = function(file) {
-				originalLoadTemplateForSync(file);
+				const result = originalLoadTemplateForSync(file);
 				setTimeout(function() {
 					syncGlobalData();
 					// Если активна вкладка аналитики, обновляем её
@@ -18032,6 +18743,7 @@ body.fullscreen-mode .tab-content {
 						}
 					}
 				}, 300);
+				return result;
 			};
 		}
 
@@ -20338,12 +21050,13 @@ body.fullscreen-mode .tab-content {
 			const originalLoad = window.loadTemplateFromFile;
 			if (originalLoad) {
 				window.loadTemplateFromFile = function(file) {
-					originalLoad(file);
+					const result = originalLoad(file);
 					setTimeout(() => {
 						if (currentTemplateData) {
 							checkAllMenu();
 						}
 					}, 800);
+					return result;
 				};
 			}
 			
@@ -20482,8 +21195,9 @@ body.fullscreen-mode .tab-content {
 	const originalLoadTemplate1 = loadTemplateFromFile;
 	if (typeof loadTemplateFromFile === 'function') {
 		loadTemplateFromFile = function(file) {
-			originalLoadTemplate1(file);
+			const result = originalLoadTemplate1(file);
 			setTimeout(onDataLoaded, 300);
+			return result;
 		};
 	}
 
